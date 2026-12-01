@@ -1,6 +1,8 @@
 package io.github.m3rcury02.liftlog.ui.day
 
 import io.github.m3rcury02.liftlog.data.CurrentPlan
+import io.github.m3rcury02.liftlog.data.ExerciseEntity
+import io.github.m3rcury02.liftlog.data.Mappers
 import io.github.m3rcury02.liftlog.engine.Checks
 import io.github.m3rcury02.liftlog.engine.EffectiveLift
 import io.github.m3rcury02.liftlog.engine.Notes
@@ -12,6 +14,7 @@ import io.github.m3rcury02.liftlog.engine.SessionLog
 import io.github.m3rcury02.liftlog.engine.Status
 import io.github.m3rcury02.liftlog.engine.Step
 import io.github.m3rcury02.liftlog.engine.Suggestion
+import io.github.m3rcury02.liftlog.plan.ExerciseDef
 import io.github.m3rcury02.liftlog.plan.PlanBlock
 import io.github.m3rcury02.liftlog.plan.PlanDay
 import kotlinx.datetime.LocalDate
@@ -22,8 +25,13 @@ data class WorkoutData(
     val history: List<SessionLog>,
     val settings: ProgramSettings,
     val today: LocalDate,
+    /** Every exercise ever seen, current and past. */
+    val exercises: List<ExerciseEntity> = emptyList(),
 ) {
     val program: Program? by lazy { plan?.let { Program(it.plan, settings) } }
+
+    /** An exercise's definition: from the current plan, else from the exercise table (past lifts). */
+    fun exerciseDef(id: String): ExerciseDef? = plan?.plan?.exercise(id) ?: exercises.firstOrNull { it.id == id }?.let { Mappers.def(it) }
 }
 
 data class LiftModel(

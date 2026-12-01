@@ -56,12 +56,14 @@ import io.github.m3rcury02.liftlog.debug.DebugTools
 import io.github.m3rcury02.liftlog.engine.Dates
 import io.github.m3rcury02.liftlog.engine.Order
 import io.github.m3rcury02.liftlog.permissions.TimerReliabilityBanner
+import io.github.m3rcury02.liftlog.ui.all.AllLiftsScreen
 import io.github.m3rcury02.liftlog.ui.day.DayModel
 import io.github.m3rcury02.liftlog.ui.day.DayScreen
 import io.github.m3rcury02.liftlog.ui.day.WorkoutData
 import io.github.m3rcury02.liftlog.ui.plan.ImportScreen
 import io.github.m3rcury02.liftlog.ui.plan.PlanScreen
 import io.github.m3rcury02.liftlog.ui.plan.PlanViewModel
+import io.github.m3rcury02.liftlog.ui.progress.ProgressScreen
 import io.github.m3rcury02.liftlog.ui.rest.RestBar
 import io.github.m3rcury02.liftlog.ui.theme.Lift
 
@@ -71,6 +73,9 @@ object Screens {
     const val TIMER_TEST = "timer-test"
     const val PLAN = "plan"
     const val IMPORT = "import"
+    const val PROGRESS = "progress:"
+
+    fun progress(exerciseId: String) = PROGRESS + exerciseId
 }
 
 @Composable
@@ -94,7 +99,12 @@ fun AppRoot(container: AppContainer) {
                 },
                 onBack = { screen = Screens.PLAN },
             )
-        else -> WorkoutShell(container, vm, onNavigate = { screen = it })
+        else ->
+            if (screen.startsWith(Screens.PROGRESS)) {
+                ProgressScreen(vm, screen.removePrefix(Screens.PROGRESS), onBack = home)
+            } else {
+                WorkoutShell(container, vm, onNavigate = { screen = it })
+            }
     }
 }
 
@@ -157,8 +167,21 @@ fun WorkoutShell(container: AppContainer, vm: WorkoutViewModel, onNavigate: (Str
                 )
             else -> {
                 val dayId = vm.currentDayId(d) ?: return@Scaffold
-                val model = remember(d, dayId) { DayModel.build(d, dayId) } ?: return@Scaffold
-                DayScreen(vm, model, padding, header = { TimerReliabilityBanner(container.permissions) })
+                if (dayId == WorkoutViewModel.ALL) {
+                    AllLiftsScreen(vm, d, padding, onLogIt = { day, ex ->
+                        vm.selectTab(day)
+                        vm.openLift = ex
+                    })
+                } else {
+                    val model = remember(d, dayId) { DayModel.build(d, dayId) } ?: return@Scaffold
+                    DayScreen(
+                        vm,
+                        model,
+                        padding,
+                        header = { TimerReliabilityBanner(container.permissions) },
+                        onProgress = { onNavigate(Screens.progress(it)) },
+                    )
+                }
             }
         }
     }
@@ -201,7 +224,7 @@ private fun Header(data: WorkoutData?, vm: WorkoutViewModel, menu: List<Pair<Str
         if (data != null && plan != null) {
             val selected = vm.currentDayId(data)
             val next = Order.nextDay(plan.days, data.history, data.today).id
-            val tabs = plan.days.map { it.id to it.name }
+            val tabs = plan.days.map { it.id to it.name } + (WorkoutViewModel.ALL to "All lifts")
             val index = tabs.indexOfFirst { it.first == selected }.coerceAtLeast(0)
             val tabContent: @Composable () -> Unit = {
                 tabs.forEach { (id, name) ->
@@ -223,7 +246,7 @@ private fun Header(data: WorkoutData?, vm: WorkoutViewModel, menu: List<Pair<Str
                 }
             }
             // Up to 4 days fit as fixed tabs at 320 dp; more scroll sideways (DECISIONS P29).
-            if (tabs.size <= 4) {
+            if (plan.days.size <= 4) {
                 PrimaryTabRow(selectedTabIndex = index, containerColor = c.bg) { tabContent() }
             } else {
                 PrimaryScrollableTabRow(selectedTabIndex = index, containerColor = c.bg, edgePadding = 8.dp) { tabContent() }

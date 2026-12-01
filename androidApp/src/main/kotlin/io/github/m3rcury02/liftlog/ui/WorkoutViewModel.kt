@@ -60,8 +60,14 @@ class WorkoutViewModel(
     private val pending = MutableStateFlow<List<SessionLog>>(emptyList())
 
     val data: StateFlow<WorkoutData?> =
-        combine(c.plans.current, c.log.history, c.settings.settings, today, pending) { plan, history, settings, t, p ->
-            WorkoutData(plan, merge(history, p), settings, t)
+        combine(
+            combine(c.plans.current, c.plans.exercises) { plan, ex -> plan to ex },
+            c.log.history,
+            c.settings.settings,
+            today,
+            pending,
+        ) { (plan, ex), history, settings, t, p ->
+            WorkoutData(plan, merge(history, p), settings, t, ex)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /** Selected tab: a day id, "all", or null for "the next day". */
@@ -254,6 +260,33 @@ class WorkoutViewModel(
             }
         correction = null
         return null
+    }
+
+    /** History edit (SPEC 8.4): replace an entry's sets. */
+    fun editEntry(e: SessionLog, sets: List<Triple<Double, Int, Int?>>) {
+        dropPending(e.exerciseId, e.date, e.dayId)
+        viewModelScope.launch {
+            c.log.replaceEntry(e.exerciseId, e.date, e.dayId, sets, now())
+            _messages.tryEmit("Updated the entry from ${io.github.m3rcury02.liftlog.engine.Dates.day(e.date, today.value)}")
+        }
+    }
+
+    /** History delete (SPEC 8.4, DECISIONS P43): a user action, after a second tap. */
+    fun deleteEntry(e: SessionLog) {
+        dropPending(e.exerciseId, e.date, e.dayId)
+        if (e.date == today.value) drafts.remove(key(e.dayId, e.exerciseId))
+        viewModelScope.launch {
+            c.log.deleteEntry(e.exerciseId, e.date, e.dayId)
+            _messages.tryEmit("Deleted the entry from ${io.github.m3rcury02.liftlog.engine.Dates.day(e.date, today.value)}")
+        }
+    }
+
+    /** Block start and early deload (SPEC 6.4, 8.5). */
+    fun saveProgramSettings(s: io.github.m3rcury02.liftlog.engine.ProgramSettings, message: String) {
+        viewModelScope.launch {
+            c.settings.save(s)
+            _messages.tryEmit(message)
+        }
     }
 
     /** Forget optimistic sets for an entry (after it's deleted from history). */

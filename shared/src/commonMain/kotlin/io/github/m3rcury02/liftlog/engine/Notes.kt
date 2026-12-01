@@ -367,6 +367,22 @@ object Notes {
         return parts.joinToString(" ")
     }
 
+    /**
+     * The program block card's next milestones (prototype programHTML): "Full targets from
+     * 26 Oct · next deload: week of 23 Nov." Null when there's nothing to say.
+     */
+    fun scheduleLine(program: Program, today: kotlinx.datetime.LocalDate, short: (kotlinx.datetime.LocalDate) -> String): String? {
+        val ph = program.phaseAt(today) ?: return null
+        if (ph.isDeload) return null
+        val lines = mutableListOf<String>()
+        program.nextWeekWhere(today) { it != null && !it.isDeload && it.phase.name != ph.phase.name }?.let {
+            lines += "${program.phaseAt(it)!!.phase.name} from ${short(it)}"
+        }
+        program.nextWeekWhere(today) { it?.isDeload == true }?.let { lines += "next deload: week of ${short(it)}" }
+        if (lines.isEmpty()) return null
+        return lines.joinToString(" · ").replaceFirstChar { it.uppercase() } + "."
+    }
+
     /** "Same weight, +3 reps since 29 Sep" for All lifts (prototype changeInfo). */
     fun changeSince(
         load: Load,

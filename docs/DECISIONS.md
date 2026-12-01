@@ -255,3 +255,15 @@ diff and Accept, so there's one safe path that never touches logs.
 
 **P50. The Plan screen is in the menu (⋮ → Plan).** With no plan yet, the empty Day screen links
 straight to it. The conversion prompt is bundled from `prompts/` as an app asset.
+
+### Added in milestone 7
+**P51. Progress opens as its own screen** from an open lift ("Progress · N"). All lifts expands
+each lift in place with the same chart and history, plus "Log it on Day X". History can be
+edited and deleted in both places; delete needs a second tap within 4 s, as in the prototype.
+
+**P52. Past lifts are archived exercises that have history**, newest name first by A–Z, with
+"Last logged …". Their chart reads its target band from their last rep range in history,
+since they're no longer in the plan.
+
+**P53. With no block schedule**, the program block card says every week runs the written
+targets and offers no date picker or deload button.

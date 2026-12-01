@@ -44,3 +44,15 @@ Test the conversion prompt in Claude or ChatGPT first (PROMPTS.md tip), then:
 - [ ] If the LLM renamed an exercise id, you get "Possible duplicate" with "Treat as the same
       lift". Choosing it keeps that lift's history.
 - [ ] Accept: back on the Day screen, your history is all still there; Plan shows a new version.
+
+## Milestone 7: progress and All lifts
+- [ ] All lifts tab: "N sessions logged since 29 Sep", the block card shows this week's phase
+      and the next milestones, the weekly sets chart has bars and a dashed plan line.
+- [ ] Tap a lift: the weight step line and reps chart appear; tap or drag across the chart and
+      the line above it reads that session. With TalkBack, swipe up/down on the chart offers
+      "Previous session" / "Next session".
+- [ ] History under the chart: Edit a past session's sets, then Delete one (needs two taps).
+- [ ] Past lifts lists bench press, cable curl and hammer curl with their history.
+- [ ] Change the block start date (it can't be in the future): the phase banner on the Day
+      screen follows. "Deload this week" needs two taps; "Undo the deload" puts it back.
+- [ ] On an open lift, "Progress · N" opens the lift's chart and history.
