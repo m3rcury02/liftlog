@@ -227,3 +227,21 @@ Robolectric's migration tests read them from there. Release builds don't include
 **P43. Deleting a history entry** removes that exercise's sets from that session, and the
 session too if nothing else is left in it. It's a user action with a confirm step (SPEC 8.4),
 never an import side effect.
+
+### Added in milestone 5
+**P44. Corrections go through one path:** tap a saved set ("✓ Saved") to open a small dialog
+with its weight, reps and RIR. Saved sets aren't edited inline, so a stray tap can't change
+them. Saving keeps the set's time and doesn't restart the timer (SPEC 8.2).
+
+**P45. "Progress" and "Edit lift"** under an open lift appear once their screens exist
+(milestones 7 and 8), so no button does nothing.
+
+**P46. Logging is optimistic.** A saved set shows at once and the cursor moves on; the database
+write follows a moment later. The screen and the "next set" logic read the same merged view,
+so two quick taps can't log the same set twice.
+
+**P47. The logger shows at most 4 set columns per row.** A lift with more sets wraps to a
+second row; the prototype's single row doesn't fit 320 dp.
+
+**P32 (update).** The prototype's colours are in. Bundling its fonts is deferred to the
+milestone-9 visual pass; until then the app uses the system sans-serif and monospace fonts.

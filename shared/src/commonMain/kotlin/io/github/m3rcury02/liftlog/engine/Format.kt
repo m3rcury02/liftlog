@@ -27,6 +27,17 @@ object Format {
         return "${s / 60}:${(s % 60).toString().padStart(2, '0')}"
     }
 
+    /**
+     * A typed weight (prototype parseWeight): up to 4 digits and 3 decimals, comma or dot, at
+     * most 1000 kg. Null if it isn't one.
+     */
+    fun parseWeight(raw: String?): Double? {
+        val s = raw.orEmpty().trim().replace(',', '.')
+        if (!Regex("""^\d{1,4}(\.\d{0,3})?$""").matches(s)) return null
+        val n = s.toDouble()
+        return if (n <= 1000) (n * 1000).roundHalfUp() / 1000 else null
+    }
+
     /** JavaScript's Math.round: halves go up (towards +∞). */
     fun Double.roundHalfUp(): Double = kotlin.math.floor(this + 0.5)
 }

@@ -41,11 +41,41 @@ import io.github.m3rcury02.liftlog.timer.RestTimerMath
 import io.github.m3rcury02.liftlog.timer.TimerMode
 import io.github.m3rcury02.liftlog.ui.theme.ClockNumber
 import io.github.m3rcury02.liftlog.ui.theme.Lift
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Debug-only tools (DECISIONS P33). */
 object DebugTools {
     const val ENABLED = true
+
+    /** Debug menu items: load the lifter's real history (examples/, bundled as debug assets) and the timer test. */
+    fun menu(
+        container: AppContainer,
+        scope: CoroutineScope,
+        message: (String) -> Unit,
+        openTimerTest: () -> Unit,
+    ): List<Pair<String, () -> Unit>> =
+        listOf(
+            "Load sample backup (debug)" to {
+                scope.launch { message(loadSampleBackup(container)) }
+                Unit
+            },
+            "Rest timer test (debug)" to openTimerTest,
+        )
+
+    suspend fun loadSampleBackup(container: AppContainer): String =
+        withContext(Dispatchers.IO) {
+            val text = container.appContext.assets.open("history-backup.json").bufferedReader().use { it.readText() }
+            val p = container.backups.preview(text)
+            val b = p.check.backup ?: return@withContext "The sample backup has errors: ${p.check.errors.firstOrNull()}"
+            val m = p.merge!!
+            if (m.nothingToAdd) return@withContext "The sample backup is already loaded."
+            container.backups.apply(b, m, System.currentTimeMillis())
+            "Loaded ${m.addEntries.size} entries (${m.setsToAdd} sets)" + if (m.adoptPlan) " and the plan." else "."
+        }
 
     /**
      * Milestone 1's bare timer screen: proves the rest timer rings with the screen off before

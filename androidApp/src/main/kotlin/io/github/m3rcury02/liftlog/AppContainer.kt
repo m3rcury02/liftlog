@@ -18,6 +18,7 @@ import java.io.File
 /** Hand-written dependency container (SPEC 2: keep DI simple). One per process. */
 class AppContainer(context: Context, dbOverride: LiftLogDatabase? = null) {
     private val app = context.applicationContext
+    val appContext: Context get() = app
 
     val prefs = TimerPrefs(app)
     val notifications = TimerNotifications(app)

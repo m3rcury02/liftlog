@@ -57,6 +57,22 @@ object History {
 }
 
 object Dates {
+    private val MONTHS = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+    private val WEEKDAYS = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+
+    private fun yearSuffix(d: LocalDate, today: LocalDate) = if (d.year != today.year) " ${d.year}" else ""
+
+    /** "Today", "Yesterday", "Mon 16 Nov" (prototype fmtDay). */
+    fun day(d: LocalDate, today: LocalDate): String =
+        when {
+            d == today -> "Today"
+            d == today.minus(1, DateTimeUnit.DAY) -> "Yesterday"
+            else -> "${WEEKDAYS[d.dayOfWeek.isoDayNumber - 1]} ${d.day} ${MONTHS[d.month.ordinal]}${yearSuffix(d, today)}"
+        }
+
+    /** "16 Nov" (prototype fmtShort). */
+    fun short(d: LocalDate, today: LocalDate): String = "${d.day} ${MONTHS[d.month.ordinal]}${yearSuffix(d, today)}"
+
     /** Weeks start on Monday (SPEC 2). */
     fun mondayOf(d: LocalDate): LocalDate = d.minus(d.dayOfWeek.isoDayNumber - 1, DateTimeUnit.DAY)
 
