@@ -58,6 +58,8 @@ android {
     sourceSets {
         // Room's MigrationTestHelper reads the exported schemas as assets. Robolectric sees the debug
         // variant's assets, so they go there: debug builds only, never release.
+        // The conversion prompt, for "Copy conversion prompt" (SPEC 8 screen 6).
+        getByName("main").assets.srcDir("$rootDir/prompts")
         getByName("debug").assets.srcDir("$projectDir/schemas")
         // The lifter's real plan and history, for "Load sample backup" (debug builds only).
         getByName("debug").assets.srcDir("$rootDir/examples")

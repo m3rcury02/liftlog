@@ -30,3 +30,17 @@ sessions should appear, and the summary line should say which day is next.
 - [ ] Dark mode (system setting) looks right; TalkBack reads the Done buttons as
       "Save set 2 and start 1:30 rest".
 - [ ] Anything that annoys you during the session: note it and paste the list back.
+
+## Milestone 6: plan import
+Test the conversion prompt in Claude or ChatGPT first (PROMPTS.md tip), then:
+- [ ] Menu (⋮) → Plan shows your plan: days with sets and estimated minutes, 65 sets a week,
+      the block schedule, the converter's choices.
+- [ ] "Copy conversion prompt" → paste it into a notes app: the CURRENT PLAN section holds your
+      plan's JSON.
+- [ ] Paste the LLM's whole reply (chatter and all) into Import plan → Check plan: the summary
+      and the changes look right; nothing has changed yet.
+- [ ] Paste something broken (delete a comma): every problem is listed with where it is, and
+      nothing is imported.
+- [ ] If the LLM renamed an exercise id, you get "Possible duplicate" with "Treat as the same
+      lift". Choosing it keeps that lift's history.
+- [ ] Accept: back on the Day screen, your history is all still there; Plan shows a new version.

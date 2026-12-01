@@ -245,3 +245,13 @@ second row; the prototype's single row doesn't fit 320 dp.
 
 **P32 (update).** The prototype's colours are in. Bundling its fonts is deferred to the
 milestone-9 visual pass; until then the app uses the system sans-serif and monospace fonts.
+
+### Added in milestone 6
+**P48. A possible duplicate starts as "Keep separate".** "Treat as the same lift" has to be
+chosen. Merging histories is the step that's hard to undo, so it's never the default.
+
+**P49. Making an old plan version current goes through the import review.** The same summary,
+diff and Accept, so there's one safe path that never touches logs.
+
+**P50. The Plan screen is in the menu (⋮ → Plan).** With no plan yet, the empty Day screen links
+straight to it. The conversion prompt is bundled from `prompts/` as an app asset.

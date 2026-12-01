@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -58,6 +59,9 @@ import io.github.m3rcury02.liftlog.permissions.TimerReliabilityBanner
 import io.github.m3rcury02.liftlog.ui.day.DayModel
 import io.github.m3rcury02.liftlog.ui.day.DayScreen
 import io.github.m3rcury02.liftlog.ui.day.WorkoutData
+import io.github.m3rcury02.liftlog.ui.plan.ImportScreen
+import io.github.m3rcury02.liftlog.ui.plan.PlanScreen
+import io.github.m3rcury02.liftlog.ui.plan.PlanViewModel
 import io.github.m3rcury02.liftlog.ui.rest.RestBar
 import io.github.m3rcury02.liftlog.ui.theme.Lift
 
@@ -65,17 +69,31 @@ import io.github.m3rcury02.liftlog.ui.theme.Lift
 object Screens {
     const val WORKOUT = "workout"
     const val TIMER_TEST = "timer-test"
+    const val PLAN = "plan"
+    const val IMPORT = "import"
 }
 
 @Composable
 fun AppRoot(container: AppContainer) {
     val vm: WorkoutViewModel = viewModel(factory = WorkoutViewModel.factory(container))
+    val planVm: PlanViewModel = viewModel(factory = PlanViewModel.factory(container))
     var screen by rememberSaveable { mutableStateOf(Screens.WORKOUT) }
+    val home = { screen = Screens.WORKOUT }
     when (screen) {
         Screens.TIMER_TEST -> {
-            BackHandler { screen = Screens.WORKOUT }
+            BackHandler(onBack = home)
             DebugTools.TimerTestScreen(container)
         }
+        Screens.PLAN -> PlanScreen(planVm, onImport = { screen = Screens.IMPORT }, onBack = home)
+        Screens.IMPORT ->
+            ImportScreen(
+                planVm,
+                onDone = { msg ->
+                    vm.message(msg)
+                    home()
+                },
+                onBack = { screen = Screens.PLAN },
+            )
         else -> WorkoutShell(container, vm, onNavigate = { screen = it })
     }
 }
@@ -90,7 +108,8 @@ fun WorkoutShell(container: AppContainer, vm: WorkoutViewModel, onNavigate: (Str
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshToday() }
 
     val menu =
-        buildList {
+        buildList<Pair<String, () -> Unit>> {
+            add("Plan" to { onNavigate(Screens.PLAN) })
             addAll(DebugTools.menu(container, scope, vm::message) { onNavigate(Screens.TIMER_TEST) })
         }
 
@@ -130,9 +149,11 @@ fun WorkoutShell(container: AppContainer, vm: WorkoutViewModel, onNavigate: (Str
             d.plan == null ->
                 Notice(
                     "No lifts yet",
-                    "Import your training plan from the menu (⋮) to get started." +
-                        if (DebugTools.ENABLED) " In this debug build you can also load the sample backup from the menu." else "",
+                    "Bring in your training plan: on the Plan screen, copy the conversion prompt, paste it into Claude or " +
+                        "ChatGPT with your plan, then import the reply." +
+                        if (DebugTools.ENABLED) " In this debug build you can also load the sample backup from the menu (⋮)." else "",
                     padding,
+                    action = "Go to Plan" to { onNavigate(Screens.PLAN) },
                 )
             else -> {
                 val dayId = vm.currentDayId(d) ?: return@Scaffold
@@ -233,7 +254,7 @@ private fun summary(d: WorkoutData) =
     }
 
 @Composable
-fun Notice(title: String, body: String, padding: PaddingValues) {
+fun Notice(title: String, body: String, padding: PaddingValues, action: Pair<String, () -> Unit>? = null) {
     val c = Lift.colors
     Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
         Column(
@@ -245,6 +266,11 @@ fun Notice(title: String, body: String, padding: PaddingValues) {
         ) {
             Text(title.uppercase(), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
             Text(body, color = c.muted)
+            action?.let { (label, onClick) ->
+                Button(onClick = onClick, modifier = Modifier.padding(top = 8.dp).testTag("notice-action")) {
+                    Text(label, fontWeight = FontWeight.Bold)
+                }
+            }
         }
     }
 }
