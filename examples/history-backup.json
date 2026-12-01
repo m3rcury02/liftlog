@@ -1,0 +1,2028 @@
+{
+  "format": "liftlog-backup/1",
+  "exported_at": "2026-11-19T06:12:57+00:00",
+  "settings": {
+    "block_start": "2026-09-28",
+    "early_deload_week": null
+  },
+  "exercises": [
+    {
+      "id": "assisted-pull-up",
+      "name": "Assisted pull-up",
+      "load": "assisted",
+      "increment_kg": 5,
+      "swaps": [
+        "Pull-up",
+        "Weighted pull-up"
+      ]
+    },
+    {
+      "id": "bayesian-curl",
+      "name": "Bayesian cable curl",
+      "load": "total",
+      "increment_kg": 2.5,
+      "unilateral": true
+    },
+    {
+      "id": "bb-lateral-raise",
+      "name": "Cable lateral raise (behind body)",
+      "load": "total",
+      "increment_kg": 2.5,
+      "unilateral": true,
+      "swaps": [
+        "DB lateral raise"
+      ]
+    },
+    {
+      "id": "bench-press",
+      "name": "Bench press",
+      "load": "total",
+      "increment_kg": 2.5,
+      "bar_kg": 20,
+      "archived": true
+    },
+    {
+      "id": "cable-curl",
+      "name": "Cable curl",
+      "load": "total",
+      "increment_kg": 2.5,
+      "archived": true
+    },
+    {
+      "id": "cable-lateral-raise",
+      "name": "Cable lateral raise",
+      "load": "total",
+      "increment_kg": 2.5,
+      "unilateral": true,
+      "swaps": [
+        "DB lateral raise"
+      ]
+    },
+    {
+      "id": "chest-supported-row",
+      "name": "Chest-supported row",
+      "load": "total",
+      "increment_kg": 2.5,
+      "swaps": [
+        "Machine row"
+      ]
+    },
+    {
+      "id": "db-oh-triceps-ext",
+      "name": "DB overhead triceps extension",
+      "load": "per_dumbbell",
+      "increment_kg": 2.5,
+      "unilateral": true,
+      "swaps": [
+        "Cable overhead extension",
+        "EZ-bar skull crusher"
+      ]
+    },
+    {
+      "id": "hack-squat",
+      "name": "Hack squat",
+      "load": "total",
+      "increment_kg": 2.5,
+      "swaps": [
+        "Smith squat",
+        "High-bar squat"
+      ]
+    },
+    {
+      "id": "hammer-curl",
+      "name": "Hammer curl",
+      "load": "per_dumbbell",
+      "increment_kg": 2.5,
+      "archived": true
+    },
+    {
+      "id": "incline-db-curl",
+      "name": "Incline DB curl",
+      "load": "per_dumbbell",
+      "increment_kg": 2.5,
+      "unilateral": true
+    },
+    {
+      "id": "incline-db-press",
+      "name": "Incline DB press",
+      "load": "per_dumbbell",
+      "increment_kg": 2.5
+    },
+    {
+      "id": "lat-pulldown",
+      "name": "Lat pulldown",
+      "load": "total",
+      "increment_kg": 5
+    },
+    {
+      "id": "lateral-raise",
+      "name": "Seated DB lateral raise",
+      "load": "per_dumbbell",
+      "increment_kg": 2.5,
+      "unilateral": true
+    },
+    {
+      "id": "leg-extension",
+      "name": "Leg extension",
+      "load": "total",
+      "increment_kg": 5
+    },
+    {
+      "id": "leg-press",
+      "name": "Leg press",
+      "load": "total",
+      "increment_kg": 5,
+      "swaps": [
+        "Bulgarian split squat"
+      ]
+    },
+    {
+      "id": "lying-leg-curl",
+      "name": "Lying leg curl",
+      "load": "total",
+      "increment_kg": 5,
+      "swaps": [
+        "Seated leg curl"
+      ]
+    },
+    {
+      "id": "machine-chest-press",
+      "name": "Machine chest press",
+      "load": "total",
+      "increment_kg": 5,
+      "swaps": [
+        "Flat DB bench"
+      ]
+    },
+    {
+      "id": "oh-triceps-ext",
+      "name": "Overhead cable triceps extension",
+      "load": "total",
+      "increment_kg": 2.5,
+      "unilateral": true
+    },
+    {
+      "id": "pec-deck",
+      "name": "Pec deck",
+      "load": "total",
+      "increment_kg": 5,
+      "swaps": [
+        "Cable fly"
+      ]
+    },
+    {
+      "id": "preacher-curl",
+      "name": "Preacher curl",
+      "load": "total",
+      "increment_kg": 2.5,
+      "unilateral": true,
+      "swaps": [
+        "DB preacher curl"
+      ]
+    },
+    {
+      "id": "rdl",
+      "name": "Romanian deadlift",
+      "load": "total",
+      "increment_kg": 2.5,
+      "bar_kg": 20,
+      "swaps": [
+        "DB Romanian deadlift"
+      ]
+    },
+    {
+      "id": "reverse-pec-deck",
+      "name": "Reverse pec deck",
+      "load": "total",
+      "increment_kg": 5,
+      "swaps": [
+        "Rear-delt cable fly"
+      ]
+    },
+    {
+      "id": "seated-cable-row",
+      "name": "Seated cable row",
+      "load": "total",
+      "increment_kg": 5
+    },
+    {
+      "id": "seated-calf-raise",
+      "name": "Seated calf raise",
+      "load": "total",
+      "increment_kg": 5,
+      "swaps": [
+        "Standing calf raise"
+      ]
+    },
+    {
+      "id": "seated-leg-curl",
+      "name": "Seated leg curl",
+      "load": "total",
+      "increment_kg": 5,
+      "swaps": [
+        "Lying leg curl"
+      ]
+    },
+    {
+      "id": "standing-calf-raise",
+      "name": "Standing calf raise",
+      "load": "total",
+      "increment_kg": 5,
+      "swaps": [
+        "Leg-press calf raise"
+      ]
+    },
+    {
+      "id": "triceps-pushdown",
+      "name": "Rope pushdown",
+      "load": "total",
+      "increment_kg": 2.5
+    }
+  ],
+  "plan": {
+    "format": "liftplan/1",
+    "name": "3-day full body with antagonist supersets",
+    "exercises": [
+      {
+        "id": "assisted-pull-up",
+        "name": "Assisted pull-up",
+        "load": "assisted",
+        "increment_kg": 5,
+        "swaps": [
+          "Pull-up",
+          "Weighted pull-up"
+        ]
+      },
+      {
+        "id": "bayesian-curl",
+        "name": "Bayesian cable curl",
+        "load": "total",
+        "increment_kg": 2.5,
+        "unilateral": true
+      },
+      {
+        "id": "bb-lateral-raise",
+        "name": "Cable lateral raise (behind body)",
+        "load": "total",
+        "increment_kg": 2.5,
+        "unilateral": true,
+        "swaps": [
+          "DB lateral raise"
+        ]
+      },
+      {
+        "id": "cable-lateral-raise",
+        "name": "Cable lateral raise",
+        "load": "total",
+        "increment_kg": 2.5,
+        "unilateral": true,
+        "swaps": [
+          "DB lateral raise"
+        ]
+      },
+      {
+        "id": "chest-supported-row",
+        "name": "Chest-supported row",
+        "load": "total",
+        "increment_kg": 2.5,
+        "swaps": [
+          "Machine row"
+        ]
+      },
+      {
+        "id": "db-oh-triceps-ext",
+        "name": "DB overhead triceps extension",
+        "load": "per_dumbbell",
+        "increment_kg": 2.5,
+        "unilateral": true,
+        "swaps": [
+          "Cable overhead extension",
+          "EZ-bar skull crusher"
+        ]
+      },
+      {
+        "id": "hack-squat",
+        "name": "Hack squat",
+        "load": "total",
+        "increment_kg": 2.5,
+        "swaps": [
+          "Smith squat",
+          "High-bar squat"
+        ]
+      },
+      {
+        "id": "incline-db-curl",
+        "name": "Incline DB curl",
+        "load": "per_dumbbell",
+        "increment_kg": 2.5,
+        "unilateral": true
+      },
+      {
+        "id": "incline-db-press",
+        "name": "Incline DB press",
+        "load": "per_dumbbell",
+        "increment_kg": 2.5
+      },
+      {
+        "id": "lat-pulldown",
+        "name": "Lat pulldown",
+        "load": "total",
+        "increment_kg": 5
+      },
+      {
+        "id": "lateral-raise",
+        "name": "Seated DB lateral raise",
+        "load": "per_dumbbell",
+        "increment_kg": 2.5,
+        "unilateral": true
+      },
+      {
+        "id": "leg-extension",
+        "name": "Leg extension",
+        "load": "total",
+        "increment_kg": 5
+      },
+      {
+        "id": "leg-press",
+        "name": "Leg press",
+        "load": "total",
+        "increment_kg": 5,
+        "swaps": [
+          "Bulgarian split squat"
+        ]
+      },
+      {
+        "id": "lying-leg-curl",
+        "name": "Lying leg curl",
+        "load": "total",
+        "increment_kg": 5,
+        "swaps": [
+          "Seated leg curl"
+        ]
+      },
+      {
+        "id": "machine-chest-press",
+        "name": "Machine chest press",
+        "load": "total",
+        "increment_kg": 5,
+        "swaps": [
+          "Flat DB bench"
+        ]
+      },
+      {
+        "id": "oh-triceps-ext",
+        "name": "Overhead cable triceps extension",
+        "load": "total",
+        "increment_kg": 2.5,
+        "unilateral": true
+      },
+      {
+        "id": "pec-deck",
+        "name": "Pec deck",
+        "load": "total",
+        "increment_kg": 5,
+        "swaps": [
+          "Cable fly"
+        ]
+      },
+      {
+        "id": "preacher-curl",
+        "name": "Preacher curl",
+        "load": "total",
+        "increment_kg": 2.5,
+        "unilateral": true,
+        "swaps": [
+          "DB preacher curl"
+        ]
+      },
+      {
+        "id": "rdl",
+        "name": "Romanian deadlift",
+        "load": "total",
+        "increment_kg": 2.5,
+        "bar_kg": 20,
+        "swaps": [
+          "DB Romanian deadlift"
+        ]
+      },
+      {
+        "id": "reverse-pec-deck",
+        "name": "Reverse pec deck",
+        "load": "total",
+        "increment_kg": 5,
+        "swaps": [
+          "Rear-delt cable fly"
+        ]
+      },
+      {
+        "id": "seated-cable-row",
+        "name": "Seated cable row",
+        "load": "total",
+        "increment_kg": 5
+      },
+      {
+        "id": "seated-calf-raise",
+        "name": "Seated calf raise",
+        "load": "total",
+        "increment_kg": 5,
+        "swaps": [
+          "Standing calf raise"
+        ]
+      },
+      {
+        "id": "seated-leg-curl",
+        "name": "Seated leg curl",
+        "load": "total",
+        "increment_kg": 5,
+        "swaps": [
+          "Lying leg curl"
+        ]
+      },
+      {
+        "id": "standing-calf-raise",
+        "name": "Standing calf raise",
+        "load": "total",
+        "increment_kg": 5,
+        "swaps": [
+          "Leg-press calf raise"
+        ]
+      },
+      {
+        "id": "triceps-pushdown",
+        "name": "Rope pushdown",
+        "load": "total",
+        "increment_kg": 2.5
+      }
+    ],
+    "days": [
+      {
+        "id": "A",
+        "name": "Day A",
+        "blocks": [
+          {
+            "lifts": [
+              {
+                "exercise": "hack-squat",
+                "sets": 3,
+                "reps": [
+                  6,
+                  10
+                ],
+                "rir": "1-2",
+                "rest_after_sec": 60,
+                "rest_text": "2–3 min",
+                "warmup": "ramp",
+                "cue": "Go deep for the quad and glute stretch"
+              },
+              {
+                "exercise": "standing-calf-raise",
+                "sets": 3,
+                "reps": [
+                  8,
+                  12
+                ],
+                "rir": "0-1",
+                "rest_after_sec": 75,
+                "rest_text": "inside squat rest",
+                "cue": "2 s pause in the bottom stretch. Do it in the squat rest"
+              }
+            ]
+          },
+          {
+            "lifts": [
+              {
+                "exercise": "incline-db-press",
+                "sets": 3,
+                "reps": [
+                  8,
+                  12
+                ],
+                "rir": "1-2",
+                "rest_after_sec": 90,
+                "rest_text": "60–90 s",
+                "warmup": "light",
+                "cue": "30° bench, deep stretch at the bottom"
+              },
+              {
+                "exercise": "chest-supported-row",
+                "sets": 3,
+                "reps": [
+                  8,
+                  12
+                ],
+                "rir": "1-2",
+                "rest_after_sec": 90,
+                "rest_text": "60–90 s",
+                "warmup": "light",
+                "cue": "Machine or T-bar, full stretch forward"
+              }
+            ]
+          },
+          {
+            "lifts": [
+              {
+                "exercise": "seated-leg-curl",
+                "sets": 3,
+                "reps": [
+                  10,
+                  15
+                ],
+                "rir": "0-1",
+                "rest_after_sec": 60,
+                "rest_text": "60 s",
+                "cue": "Sitting keeps the hamstrings long"
+              },
+              {
+                "exercise": "bb-lateral-raise",
+                "sets": 3,
+                "reps": [
+                  12,
+                  15
+                ],
+                "rir": "0-1",
+                "rest_after_sec": 60,
+                "rest_text": "60 s",
+                "cue": "Cable behind your body"
+              }
+            ]
+          },
+          {
+            "lifts": [
+              {
+                "exercise": "oh-triceps-ext",
+                "sets": 2,
+                "reps": [
+                  10,
+                  15
+                ],
+                "rir": "0-1",
+                "rest_after_sec": 60,
+                "rest_text": "45–60 s",
+                "technique": "drop",
+                "cue": "Long stretch behind the head"
+              },
+              {
+                "exercise": "incline-db-curl",
+                "sets": 2,
+                "reps": [
+                  10,
+                  15
+                ],
+                "rir": "0-1",
+                "rest_after_sec": 60,
+                "rest_text": "45–60 s",
+                "cue": "Arms hang behind you: long biceps"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "B",
+        "name": "Day B",
+        "blocks": [
+          {
+            "lifts": [
+              {
+                "exercise": "rdl",
+                "sets": 3,
+                "reps": [
+                  6,
+                  10
+                ],
+                "rir": "2",
+                "rest_after_sec": 150,
+                "rest_text": "2–2.5 min",
+                "warmup": "ramp",
+                "cue": "Never to failure. Stop when the hinge breaks down"
+              }
+            ]
+          },
+          {
+            "lifts": [
+              {
+                "exercise": "machine-chest-press",
+                "sets": 3,
+                "reps": [
+                  6,
+                  10
+                ],
+                "rir": "1-2",
+                "rest_after_sec": 90,
+                "rest_text": "60–90 s",
+                "warmup": "light"
+              },
+              {
+                "exercise": "lat-pulldown",
+                "sets": 3,
+                "reps": [
+                  8,
+                  12
+                ],
+                "rir": "1-2",
+                "rest_after_sec": 90,
+                "rest_text": "60–90 s",
+                "warmup": "light",
+                "cue": "Neutral or medium grip, full stretch overhead"
+              }
+            ]
+          },
+          {
+            "lifts": [
+              {
+                "exercise": "leg-extension",
+                "sets": 3,
+                "reps": [
+                  10,
+                  15
+                ],
+                "rir": "0-1",
+                "rest_after_sec": 60,
+                "rest_text": "60 s",
+                "technique": "myo",
+                "cue": "Seat reclined if it adjusts"
+              },
+              {
+                "exercise": "lateral-raise",
+                "sets": 2,
+                "reps": [
+                  12,
+                  20
+                ],
+                "rir": "0-1",
+                "rest_after_sec": 60,
+                "rest_text": "60 s",
+                "technique": "partials"
+              },
+              {
+                "exercise": "reverse-pec-deck",
+                "sets": 2,
+                "reps": [
+                  12,
+                  20
+                ],
+                "rir": "0-1",
+                "rest_after_sec": 60,
+                "rest_text": "60 s",
+                "cue": "Rear delts"
+              }
+            ]
+          },
+          {
+            "lifts": [
+              {
+                "exercise": "bayesian-curl",
+                "sets": 2,
+                "reps": [
+                  10,
+                  15
+                ],
+                "rir": "0-1",
+                "rest_after_sec": 60,
+                "rest_text": "45–60 s",
+                "cue": "Face away from the cable"
+              },
+              {
+                "exercise": "triceps-pushdown",
+                "sets": 2,
+                "reps": [
+                  10,
+                  15
+                ],
+                "rir": "0-1",
+                "rest_after_sec": 60,
+                "rest_text": "45–60 s",
+                "cue": "Rope attachment"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "C",
+        "name": "Day C",
+        "blocks": [
+          {
+            "lifts": [
+              {
+                "exercise": "leg-press",
+                "sets": 3,
+                "reps": [
+                  8,
+                  12
+                ],
+                "rir": "1-2",
+                "rest_after_sec": 45,
+                "rest_text": "2 min",
+                "warmup": "ramp",
+                "cue": "Deep, feet mid-platform"
+              },
+              {
+                "exercise": "seated-calf-raise",
+                "sets": 3,
+                "reps": [
+                  10,
+                  15
+                ],
+                "rir": "0-1",
+                "rest_after_sec": 30,
+                "rest_text": "inside leg-press rest",
+                "cue": "Pause in the bottom stretch. Do it in the leg-press rest"
+              }
+            ]
+          },
+          {
+            "lifts": [
+              {
+                "exercise": "assisted-pull-up",
+                "sets": 3,
+                "reps": [
+                  6,
+                  10
+                ],
+                "rir": "1-2",
+                "rest_after_sec": 90,
+                "rest_text": "60–90 s",
+                "warmup": "light",
+                "cue": "Dead hang at the bottom"
+              },
+              {
+                "exercise": "pec-deck",
+                "sets": 3,
+                "reps": [
+                  10,
+                  15
+                ],
+                "rir": "0-1",
+                "rest_after_sec": 90,
+                "rest_text": "60–90 s",
+                "warmup": "light",
+                "cue": "Stretch emphasis"
+              }
+            ]
+          },
+          {
+            "lifts": [
+              {
+                "exercise": "lying-leg-curl",
+                "sets": 2,
+                "reps": [
+                  10,
+                  15
+                ],
+                "rir": "0-1",
+                "rest_after_sec": 60,
+                "rest_text": "60 s"
+              },
+              {
+                "exercise": "seated-cable-row",
+                "sets": 2,
+                "reps": [
+                  10,
+                  12
+                ],
+                "rir": "1",
+                "rest_after_sec": 60,
+                "rest_text": "60 s",
+                "cue": "Wide grip, elbows out"
+              },
+              {
+                "exercise": "cable-lateral-raise",
+                "sets": 3,
+                "reps": [
+                  12,
+                  15
+                ],
+                "rir": "0-1",
+                "rest_after_sec": 60,
+                "rest_text": "60 s",
+                "technique": "drop"
+              }
+            ]
+          },
+          {
+            "lifts": [
+              {
+                "exercise": "preacher-curl",
+                "sets": 2,
+                "reps": [
+                  8,
+                  12
+                ],
+                "rir": "0-1",
+                "rest_after_sec": 60,
+                "rest_text": "45–60 s",
+                "cue": "Machine or DB"
+              },
+              {
+                "exercise": "db-oh-triceps-ext",
+                "sets": 2,
+                "reps": [
+                  8,
+                  12
+                ],
+                "rir": "0-1",
+                "rest_after_sec": 60,
+                "rest_text": "45–60 s"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "block_schedule": {
+      "first_block": [
+        {
+          "name": "Re-entry",
+          "weeks": 2,
+          "sets": "cap2",
+          "rir": "3",
+          "techniques": false
+        },
+        {
+          "name": "Build",
+          "weeks": 2,
+          "sets": "base",
+          "rir": "2",
+          "techniques": false
+        },
+        {
+          "name": "Full targets",
+          "weeks": 4,
+          "sets": "base",
+          "rir": null,
+          "techniques": true
+        },
+        {
+          "name": "Deload",
+          "weeks": 1,
+          "sets": "half",
+          "rir": "3-4",
+          "techniques": false,
+          "hold_load": true
+        }
+      ],
+      "later_blocks": [
+        {
+          "name": "Full targets",
+          "weeks": 8,
+          "sets": "base",
+          "rir": null,
+          "techniques": true
+        },
+        {
+          "name": "Deload",
+          "weeks": 1,
+          "sets": "half",
+          "rir": "3-4",
+          "techniques": false,
+          "hold_load": true
+        }
+      ]
+    },
+    "decisions": [
+      "Machine or T-bar row: kept the chest-supported row already in the log.",
+      "Cable or pec-deck fly (Day C): kept pec deck, which has history.",
+      "Seated or standing calf raise (Day C): seated, so Day A standing (8-12) and Day C seated (10-15) keep separate histories.",
+      "Overhead extension or skull crusher (Day C): DB overhead extension, first option named.",
+      "Calf raises sit inside the squat and leg-press rest: rest_after_sec 60/75 on Day A and 45/30 on Day C give about 3 and 2 min between leg sets."
+    ],
+    "warnings": []
+  },
+  "log": [
+    {
+      "exercise": "hack-squat",
+      "date": "2026-09-29",
+      "day": "A",
+      "sets": [
+        {
+          "weight_kg": 50,
+          "reps": 8,
+          "rir": null
+        },
+        {
+          "weight_kg": 50,
+          "reps": 8,
+          "rir": null
+        },
+        {
+          "weight_kg": 50,
+          "reps": 8,
+          "rir": null
+        }
+      ],
+      "t": 1790687040303
+    },
+    {
+      "exercise": "incline-db-press",
+      "date": "2026-09-29",
+      "day": "A",
+      "sets": [
+        {
+          "weight_kg": 17.5,
+          "reps": 7,
+          "rir": null
+        },
+        {
+          "weight_kg": 17.5,
+          "reps": 7,
+          "rir": null
+        },
+        {
+          "weight_kg": 17.5,
+          "reps": 7,
+          "rir": null
+        }
+      ],
+      "t": 1790687077037
+    },
+    {
+      "exercise": "lat-pulldown",
+      "date": "2026-09-29",
+      "day": "A",
+      "sets": [
+        {
+          "weight_kg": 35,
+          "reps": 8,
+          "rir": null
+        },
+        {
+          "weight_kg": 35,
+          "reps": 8,
+          "rir": null
+        },
+        {
+          "weight_kg": 35,
+          "reps": 8,
+          "rir": null
+        }
+      ],
+      "t": 1790687185672
+    },
+    {
+      "exercise": "seated-leg-curl",
+      "date": "2026-09-29",
+      "day": "A",
+      "sets": [
+        {
+          "weight_kg": 25,
+          "reps": 7,
+          "rir": null
+        },
+        {
+          "weight_kg": 25,
+          "reps": 6,
+          "rir": null
+        },
+        {
+          "weight_kg": 25,
+          "reps": 8,
+          "rir": null
+        }
+      ],
+      "t": 1790689162580
+    },
+    {
+      "exercise": "lateral-raise",
+      "date": "2026-09-29",
+      "day": "A",
+      "sets": [
+        {
+          "weight_kg": 0,
+          "reps": 7,
+          "rir": null
+        },
+        {
+          "weight_kg": 0,
+          "reps": 8,
+          "rir": null
+        },
+        {
+          "weight_kg": 0,
+          "reps": 8,
+          "rir": null
+        }
+      ],
+      "t": 1790689599472
+    },
+    {
+      "exercise": "incline-db-curl",
+      "date": "2026-09-29",
+      "day": "A",
+      "sets": [
+        {
+          "weight_kg": 5,
+          "reps": 8,
+          "rir": null
+        },
+        {
+          "weight_kg": 5,
+          "reps": 8,
+          "rir": null
+        }
+      ],
+      "t": 1790690231719
+    },
+    {
+      "exercise": "rdl",
+      "date": "2026-10-05",
+      "day": "B",
+      "sets": [
+        {
+          "weight_kg": 60,
+          "reps": 7,
+          "rir": null
+        },
+        {
+          "weight_kg": 60,
+          "reps": 8,
+          "rir": null
+        },
+        {
+          "weight_kg": 60,
+          "reps": 8,
+          "rir": null
+        }
+      ],
+      "t": 1791209788689
+    },
+    {
+      "exercise": "bench-press",
+      "date": "2026-10-05",
+      "day": "B",
+      "sets": [
+        {
+          "weight_kg": 35,
+          "reps": 8,
+          "rir": null
+        },
+        {
+          "weight_kg": 35,
+          "reps": 8,
+          "rir": null
+        },
+        {
+          "weight_kg": 35,
+          "reps": 7,
+          "rir": null
+        }
+      ],
+      "t": 1791211495919
+    },
+    {
+      "exercise": "chest-supported-row",
+      "date": "2026-10-05",
+      "day": "B",
+      "sets": [
+        {
+          "weight_kg": 30,
+          "reps": 7,
+          "rir": null
+        },
+        {
+          "weight_kg": 30,
+          "reps": 8,
+          "rir": null
+        },
+        {
+          "weight_kg": 30,
+          "reps": 7,
+          "rir": null
+        }
+      ],
+      "t": 1791211734117
+    },
+    {
+      "exercise": "leg-extension",
+      "date": "2026-10-05",
+      "day": "B",
+      "sets": [
+        {
+          "weight_kg": 25,
+          "reps": 13,
+          "rir": null
+        },
+        {
+          "weight_kg": 25,
+          "reps": 14,
+          "rir": null
+        },
+        {
+          "weight_kg": 25,
+          "reps": 13,
+          "rir": null
+        }
+      ],
+      "t": 1791212929126
+    },
+    {
+      "exercise": "standing-calf-raise",
+      "date": "2026-10-05",
+      "day": "B",
+      "sets": [
+        {
+          "weight_kg": 10,
+          "reps": 15,
+          "rir": null
+        },
+        {
+          "weight_kg": 10,
+          "reps": 15,
+          "rir": null
+        },
+        {
+          "weight_kg": 10,
+          "reps": 14,
+          "rir": null
+        }
+      ],
+      "t": 1791213148953
+    },
+    {
+      "exercise": "triceps-pushdown",
+      "date": "2026-10-05",
+      "day": "B",
+      "sets": [
+        {
+          "weight_kg": 15,
+          "reps": 10,
+          "rir": null
+        },
+        {
+          "weight_kg": 15,
+          "reps": 12,
+          "rir": null
+        }
+      ],
+      "t": 1791213876415
+    },
+    {
+      "exercise": "hammer-curl",
+      "date": "2026-10-05",
+      "day": "B",
+      "sets": [
+        {
+          "weight_kg": 15,
+          "reps": 10,
+          "rir": null
+        },
+        {
+          "weight_kg": 15,
+          "reps": 10,
+          "rir": null
+        }
+      ],
+      "t": 1791214005482
+    },
+    {
+      "exercise": "leg-press",
+      "date": "2026-10-07",
+      "day": "C",
+      "sets": [
+        {
+          "weight_kg": 110,
+          "reps": 9,
+          "rir": null
+        },
+        {
+          "weight_kg": 110,
+          "reps": 9,
+          "rir": null
+        },
+        {
+          "weight_kg": 110,
+          "reps": 9,
+          "rir": null
+        }
+      ],
+      "t": 1791387298158
+    },
+    {
+      "exercise": "assisted-pull-up",
+      "date": "2026-10-07",
+      "day": "C",
+      "sets": [
+        {
+          "weight_kg": 30,
+          "reps": 8,
+          "rir": null
+        },
+        {
+          "weight_kg": 30,
+          "reps": 7,
+          "rir": null
+        },
+        {
+          "weight_kg": 30,
+          "reps": 6,
+          "rir": null
+        }
+      ],
+      "t": 1791387913408
+    },
+    {
+      "exercise": "pec-deck",
+      "date": "2026-10-07",
+      "day": "C",
+      "sets": [
+        {
+          "weight_kg": 15,
+          "reps": 9,
+          "rir": null
+        },
+        {
+          "weight_kg": 15,
+          "reps": 8,
+          "rir": null
+        },
+        {
+          "weight_kg": 15,
+          "reps": 8,
+          "rir": null
+        }
+      ],
+      "t": 1791389438596
+    },
+    {
+      "exercise": "lying-leg-curl",
+      "date": "2026-10-07",
+      "day": "C",
+      "sets": [
+        {
+          "weight_kg": 25,
+          "reps": 11,
+          "rir": null
+        },
+        {
+          "weight_kg": 25,
+          "reps": 10,
+          "rir": null
+        },
+        {
+          "weight_kg": 25,
+          "reps": 10,
+          "rir": null
+        }
+      ],
+      "t": 1791389661900
+    },
+    {
+      "exercise": "cable-lateral-raise",
+      "date": "2026-10-07",
+      "day": "C",
+      "sets": [
+        {
+          "weight_kg": 0,
+          "reps": 12,
+          "rir": null
+        },
+        {
+          "weight_kg": 0,
+          "reps": 12,
+          "rir": null
+        }
+      ],
+      "t": 1791390431873
+    },
+    {
+      "exercise": "oh-triceps-ext",
+      "date": "2026-10-07",
+      "day": "C",
+      "sets": [
+        {
+          "weight_kg": 7.5,
+          "reps": 10,
+          "rir": null
+        },
+        {
+          "weight_kg": 7.5,
+          "reps": 10,
+          "rir": null
+        }
+      ],
+      "t": 1791390442115
+    },
+    {
+      "exercise": "cable-curl",
+      "date": "2026-10-07",
+      "day": "C",
+      "sets": [
+        {
+          "weight_kg": 10,
+          "reps": 15,
+          "rir": null
+        },
+        {
+          "weight_kg": 10,
+          "reps": 12,
+          "rir": null
+        }
+      ],
+      "t": 1791390714074
+    },
+    {
+      "exercise": "incline-db-press",
+      "date": "2026-10-13",
+      "day": "A",
+      "sets": [
+        {
+          "weight_kg": 17.5,
+          "reps": 10,
+          "rir": null
+        },
+        {
+          "weight_kg": 17.5,
+          "reps": 8,
+          "rir": 1
+        },
+        {
+          "weight_kg": 17.5,
+          "reps": 8,
+          "rir": 0
+        }
+      ],
+      "t": 1791884742484
+    },
+    {
+      "exercise": "chest-supported-row",
+      "date": "2026-10-13",
+      "day": "A",
+      "sets": [
+        {
+          "weight_kg": 30,
+          "reps": 13,
+          "rir": 1
+        },
+        {
+          "weight_kg": 30,
+          "reps": 12,
+          "rir": 1
+        },
+        {
+          "weight_kg": 30,
+          "reps": 12,
+          "rir": 1
+        }
+      ],
+      "t": 1791885032039
+    },
+    {
+      "exercise": "hack-squat",
+      "date": "2026-10-13",
+      "day": "A",
+      "sets": [
+        {
+          "weight_kg": 50,
+          "reps": 11,
+          "rir": null
+        },
+        {
+          "weight_kg": 50,
+          "reps": 10,
+          "rir": null
+        },
+        {
+          "weight_kg": 50,
+          "reps": 10,
+          "rir": null
+        }
+      ],
+      "t": 1791885044670
+    },
+    {
+      "exercise": "seated-leg-curl",
+      "date": "2026-10-13",
+      "day": "A",
+      "sets": [
+        {
+          "weight_kg": 25,
+          "reps": 20,
+          "rir": 1
+        },
+        {
+          "weight_kg": 25,
+          "reps": 14,
+          "rir": 0
+        },
+        {
+          "weight_kg": 25,
+          "reps": 11,
+          "rir": 1
+        }
+      ],
+      "t": 1791887480404
+    },
+    {
+      "exercise": "standing-calf-raise",
+      "date": "2026-10-13",
+      "day": "A",
+      "sets": [
+        {
+          "weight_kg": 12,
+          "reps": 10,
+          "rir": 1
+        },
+        {
+          "weight_kg": 12,
+          "reps": 12,
+          "rir": 0
+        },
+        {
+          "weight_kg": 12,
+          "reps": 12,
+          "rir": 0
+        }
+      ],
+      "t": 1791887484684
+    },
+    {
+      "exercise": "rdl",
+      "date": "2026-10-15",
+      "day": "B",
+      "sets": [
+        {
+          "weight_kg": 60,
+          "reps": 8,
+          "rir": 1
+        },
+        {
+          "weight_kg": 60,
+          "reps": 9,
+          "rir": 1
+        },
+        {
+          "weight_kg": 60,
+          "reps": 9,
+          "rir": 1
+        }
+      ],
+      "t": 1792079329654
+    },
+    {
+      "exercise": "machine-chest-press",
+      "date": "2026-10-15",
+      "day": "B",
+      "sets": [
+        {
+          "weight_kg": 35,
+          "reps": 11,
+          "rir": 1
+        },
+        {
+          "weight_kg": 35,
+          "reps": 10,
+          "rir": 1
+        },
+        {
+          "weight_kg": 35,
+          "reps": 8,
+          "rir": 1
+        }
+      ],
+      "t": 1792081225418
+    },
+    {
+      "exercise": "lat-pulldown",
+      "date": "2026-10-15",
+      "day": "B",
+      "sets": [
+        {
+          "weight_kg": 43,
+          "reps": 11,
+          "rir": 1
+        },
+        {
+          "weight_kg": 43,
+          "reps": 9,
+          "rir": 1
+        },
+        {
+          "weight_kg": 43,
+          "reps": 8,
+          "rir": 1
+        }
+      ],
+      "t": 1792081421173
+    },
+    {
+      "exercise": "leg-extension",
+      "date": "2026-10-15",
+      "day": "B",
+      "sets": [
+        {
+          "weight_kg": 25,
+          "reps": 15,
+          "rir": 1
+        }
+      ],
+      "t": 1792081657482
+    },
+    {
+      "exercise": "lateral-raise",
+      "date": "2026-10-15",
+      "day": "B",
+      "sets": [
+        {
+          "weight_kg": 2.5,
+          "reps": 13,
+          "rir": 1
+        }
+      ],
+      "t": 1792081973234
+    },
+    {
+      "exercise": "leg-press",
+      "date": "2026-10-18",
+      "day": "C",
+      "sets": [
+        {
+          "weight_kg": 110,
+          "reps": 12,
+          "rir": null
+        },
+        {
+          "weight_kg": 110,
+          "reps": 11,
+          "rir": 2
+        },
+        {
+          "weight_kg": 110,
+          "reps": 12,
+          "rir": 1
+        }
+      ],
+      "t": 1792337880507
+    },
+    {
+      "exercise": "seated-calf-raise",
+      "date": "2026-10-18",
+      "day": "C",
+      "sets": [
+        {
+          "weight_kg": 10,
+          "reps": 10,
+          "rir": null
+        },
+        {
+          "weight_kg": 10,
+          "reps": 10,
+          "rir": 1
+        },
+        {
+          "weight_kg": 10,
+          "reps": 11,
+          "rir": null
+        }
+      ],
+      "t": 1792338427316
+    },
+    {
+      "exercise": "assisted-pull-up",
+      "date": "2026-10-18",
+      "day": "C",
+      "sets": [
+        {
+          "weight_kg": 15,
+          "reps": 8,
+          "rir": null
+        },
+        {
+          "weight_kg": 15,
+          "reps": 8,
+          "rir": null
+        },
+        {
+          "weight_kg": 15,
+          "reps": 7,
+          "rir": null
+        }
+      ],
+      "t": 1792340008404
+    },
+    {
+      "exercise": "pec-deck",
+      "date": "2026-10-18",
+      "day": "C",
+      "sets": [
+        {
+          "weight_kg": 15,
+          "reps": 10,
+          "rir": null
+        },
+        {
+          "weight_kg": 15,
+          "reps": 8,
+          "rir": null
+        },
+        {
+          "weight_kg": 15,
+          "reps": 8,
+          "rir": null
+        }
+      ],
+      "t": 1792340438943
+    },
+    {
+      "exercise": "cable-lateral-raise",
+      "date": "2026-10-18",
+      "day": "C",
+      "sets": [
+        {
+          "weight_kg": 5,
+          "reps": 9,
+          "rir": null
+        }
+      ],
+      "t": 1792340655498
+    },
+    {
+      "exercise": "hack-squat",
+      "date": "2026-10-22",
+      "day": "A",
+      "sets": [
+        {
+          "weight_kg": 80,
+          "reps": 9,
+          "rir": 3
+        },
+        {
+          "weight_kg": 80,
+          "reps": 11,
+          "rir": 1
+        },
+        {
+          "weight_kg": 80,
+          "reps": 10,
+          "rir": 1
+        }
+      ],
+      "t": 1792681849946
+    },
+    {
+      "exercise": "standing-calf-raise",
+      "date": "2026-10-22",
+      "day": "A",
+      "sets": [
+        {
+          "weight_kg": 12,
+          "reps": 14,
+          "rir": 1
+        },
+        {
+          "weight_kg": 12,
+          "reps": 14,
+          "rir": 1
+        },
+        {
+          "weight_kg": 12,
+          "reps": 14,
+          "rir": 1
+        }
+      ],
+      "t": 1792682320466
+    },
+    {
+      "exercise": "incline-db-press",
+      "date": "2026-10-22",
+      "day": "A",
+      "sets": [
+        {
+          "weight_kg": 17.5,
+          "reps": 11,
+          "rir": 1
+        },
+        {
+          "weight_kg": 17.5,
+          "reps": 10,
+          "rir": 1
+        },
+        {
+          "weight_kg": 17.5,
+          "reps": 10,
+          "rir": 1
+        }
+      ],
+      "t": 1792684189643
+    },
+    {
+      "exercise": "chest-supported-row",
+      "date": "2026-10-22",
+      "day": "A",
+      "sets": [
+        {
+          "weight_kg": 35,
+          "reps": 7,
+          "rir": 1
+        },
+        {
+          "weight_kg": 35,
+          "reps": 9,
+          "rir": 0
+        },
+        {
+          "weight_kg": 35,
+          "reps": 9,
+          "rir": 1
+        }
+      ],
+      "t": 1792685359473
+    },
+    {
+      "exercise": "seated-leg-curl",
+      "date": "2026-10-22",
+      "day": "A",
+      "sets": [
+        {
+          "weight_kg": 25,
+          "reps": 10,
+          "rir": 0
+        },
+        {
+          "weight_kg": 25,
+          "reps": 8,
+          "rir": 1
+        },
+        {
+          "weight_kg": 25,
+          "reps": 10,
+          "rir": 1
+        }
+      ],
+      "t": 1792686461385
+    },
+    {
+      "exercise": "bb-lateral-raise",
+      "date": "2026-10-22",
+      "day": "A",
+      "sets": [
+        {
+          "weight_kg": 0,
+          "reps": 10,
+          "rir": 0
+        },
+        {
+          "weight_kg": 0,
+          "reps": 10,
+          "rir": 1
+        },
+        {
+          "weight_kg": 0,
+          "reps": 10,
+          "rir": 0
+        }
+      ],
+      "t": 1792686683718
+    },
+    {
+      "exercise": "oh-triceps-ext",
+      "date": "2026-10-22",
+      "day": "A",
+      "sets": [
+        {
+          "weight_kg": 7.5,
+          "reps": 10,
+          "rir": 1
+        },
+        {
+          "weight_kg": 7.5,
+          "reps": 10,
+          "rir": 1
+        }
+      ],
+      "t": 1792687658833
+    },
+    {
+      "exercise": "incline-db-curl",
+      "date": "2026-10-22",
+      "day": "A",
+      "sets": [
+        {
+          "weight_kg": 5,
+          "reps": 10,
+          "rir": 1
+        },
+        {
+          "weight_kg": 5,
+          "reps": 10,
+          "rir": null
+        }
+      ],
+      "t": 1792687662097
+    },
+    {
+      "exercise": "rdl",
+      "date": "2026-11-13",
+      "day": "B",
+      "sets": [
+        {
+          "weight_kg": 60,
+          "reps": 9,
+          "rir": null
+        },
+        {
+          "weight_kg": 60,
+          "reps": 10,
+          "rir": null
+        },
+        {
+          "weight_kg": 60,
+          "reps": 10,
+          "rir": null
+        }
+      ],
+      "t": 1794554516514
+    },
+    {
+      "exercise": "lat-pulldown",
+      "date": "2026-11-13",
+      "day": "B",
+      "sets": [
+        {
+          "weight_kg": 40,
+          "reps": 9,
+          "rir": null
+        },
+        {
+          "weight_kg": 40,
+          "reps": 9,
+          "rir": null
+        }
+      ],
+      "t": 1794555908046
+    },
+    {
+      "exercise": "machine-chest-press",
+      "date": "2026-11-13",
+      "day": "B",
+      "sets": [
+        {
+          "weight_kg": 35,
+          "reps": 10,
+          "rir": null
+        },
+        {
+          "weight_kg": 35,
+          "reps": 9,
+          "rir": null
+        },
+        {
+          "weight_kg": 35,
+          "reps": 9,
+          "rir": null
+        }
+      ],
+      "t": 1794556692545
+    },
+    {
+      "exercise": "leg-press",
+      "date": "2026-11-16",
+      "day": "C",
+      "sets": [
+        {
+          "weight_kg": 120,
+          "reps": 11,
+          "rir": null
+        },
+        {
+          "weight_kg": 120,
+          "reps": 12,
+          "rir": null
+        },
+        {
+          "weight_kg": 120,
+          "reps": 11,
+          "rir": null
+        }
+      ],
+      "t": 1794830891671
+    },
+    {
+      "exercise": "seated-calf-raise",
+      "date": "2026-11-16",
+      "day": "C",
+      "sets": [
+        {
+          "weight_kg": 10,
+          "reps": 12,
+          "rir": null
+        },
+        {
+          "weight_kg": 10,
+          "reps": 11,
+          "rir": null
+        },
+        {
+          "weight_kg": 10,
+          "reps": 8,
+          "rir": null
+        }
+      ],
+      "t": 1794831273643
+    },
+    {
+      "exercise": "assisted-pull-up",
+      "date": "2026-11-16",
+      "day": "C",
+      "sets": [
+        {
+          "weight_kg": 0,
+          "reps": 6,
+          "rir": null
+        },
+        {
+          "weight_kg": 0,
+          "reps": 6,
+          "rir": null
+        },
+        {
+          "weight_kg": 0,
+          "reps": 6,
+          "rir": null
+        }
+      ],
+      "t": 1794833750406
+    },
+    {
+      "exercise": "pec-deck",
+      "date": "2026-11-16",
+      "day": "C",
+      "sets": [
+        {
+          "weight_kg": 15,
+          "reps": 11,
+          "rir": null
+        },
+        {
+          "weight_kg": 15,
+          "reps": 12,
+          "rir": null
+        },
+        {
+          "weight_kg": 15,
+          "reps": 11,
+          "rir": null
+        }
+      ],
+      "t": 1794834022235
+    },
+    {
+      "exercise": "lying-leg-curl",
+      "date": "2026-11-16",
+      "day": "C",
+      "sets": [
+        {
+          "weight_kg": 25,
+          "reps": 13,
+          "rir": null
+        },
+        {
+          "weight_kg": 25,
+          "reps": 13,
+          "rir": null
+        }
+      ],
+      "t": 1794834999089
+    },
+    {
+      "exercise": "seated-cable-row",
+      "date": "2026-11-16",
+      "day": "C",
+      "sets": [
+        {
+          "weight_kg": 20,
+          "reps": 11,
+          "rir": null
+        },
+        {
+          "weight_kg": 20,
+          "reps": 13,
+          "rir": null
+        }
+      ],
+      "t": 1794835162843
+    },
+    {
+      "exercise": "cable-lateral-raise",
+      "date": "2026-11-16",
+      "day": "C",
+      "sets": [
+        {
+          "weight_kg": 2.5,
+          "reps": 12,
+          "rir": null
+        },
+        {
+          "weight_kg": 2.5,
+          "reps": 12,
+          "rir": null
+        },
+        {
+          "weight_kg": 2.5,
+          "reps": 12,
+          "rir": null
+        }
+      ],
+      "t": 1794835447357
+    }
+  ]
+}

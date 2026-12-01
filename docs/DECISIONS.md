@@ -1,0 +1,196 @@
+# Decisions
+
+Answers to the gaps and contradictions found between `SPEC.md`, `reference/lift-log.html` and
+`examples/`. Precedence when building: **this file > SPEC.md > reference**. Each entry is
+either **Decided** (confirmed by the owner) or **Proposed** (stands unless the owner objects).
+Add new decisions here; conversations get cleared between milestones, and this file doesn't.
+
+## Decided by the owner (2026-12-01)
+
+**D1. One weight per set, but a working weight per session.** SPEC 5 stores weight per set; the
+prototype and every rule in SPEC 6 assume one weight per session.
+- A session's *working weight* is set 1's weight. Progression, stall, "went backwards", the
+  weight chart, "Last" on the day screen and the All lifts change line all use it.
+- "Add weight" needs every prescribed set at the top of the range **and** done at the working
+  weight or heavier (assisted: same assistance or less). A lighter back-off set doesn't count.
+- The 0 kg rule (SPEC 6.2) looks at the working weight.
+- The weight stepper sets the weight for the next set to be logged. Logged sets keep their own
+  weight. A logged set whose weight differs from the stepper shows its weight. Tapping a logged
+  set corrects its weight, reps or RIR (re-save, no timer restart).
+
+**D2. Same-day progression only when rep ranges differ.** SPEC 6.2's "prefer the same day id"
+applies only when the current plan has this exercise on another day with a different rep
+range. Otherwise use the latest session wherever it was done. Order to look in: same-day
+non-deload (when D2 applies) → any non-deload → any session at all (prototype's fallback).
+
+**D3. applicationId and root package `io.github.m3rcury02.liftlog`**, from milestone 1. The app
+name and icon are still decided at milestone 9 ("Lift Log" until then). Note: moving from the
+sideloaded build to the Play build needs one backup export → import whatever the id, because
+Play re-signs the app (see P34).
+
+**D4. Backup clashes: the phone wins.** When backup and phone both have an entry for the same
+exercise on the same date with different sets, keep the phone's and list each clash in the
+import preview ("Hack squat, 13 Oct: kept the phone's version"). Exact duplicates are skipped
+and counted.
+
+## Proposed
+
+### Plan format and validation
+**P1. Phase fields.** `name` (1–30), `weeks` (1–26), `sets` and `techniques` are required.
+`rir` may be absent or null (both mean each lift's own). `hold_load` is optional, default
+false: the real plan omits it on 4 of 6 phases. `first_block` has 0–8 phases, `later_blocks`
+1–8 (it repeats forever, so it can't be empty).
+
+**P2. Other required fields.** Day `name` (1–30) and lift `rir` are required, since the
+conversion prompt lists them as required. `decisions` and `warnings` are optional (default
+empty; ≤ 50 items, ≤ 500 chars each). RIR `"N-M"` needs N ≤ M, plain hyphen only. An en dash
+(`"1–2"`) is an error whose message says to use a hyphen. It is never fixed silently. Counts
+(sets, reps, rest) must be whole numbers.
+
+**P3. Getting JSON out of a reply (SPEC 3.2).** The text is never rewritten. A fenced block
+labelled `json` (any case) wins; if it's invalid, report its errors and don't fall back to
+something else. The `{`…`}` fallback respects strings and escapes. "Accept curly quotes only
+inside string values" means: inside strings they're ordinary characters. Where they stand in
+for JSON quotes, parsing fails with a message that names curly quotes as the cause.
+
+**P4. Validator design.** kotlinx.serialization stops at the first error, so the validator walks
+the `JsonElement` tree and collects every problem with its path (`days[1].blocks[0].lifts[2].rir`).
+It decodes into models only once the tree is clean.
+
+### Import and diff
+**P5. Duplicate-name matching (SPEC 4)** compares names after lowercasing, removing
+punctuation, dropping the words db/dumbbell(s)/cable and collapsing spaces. False positives are
+expected: your plan's "DB overhead triceps extension" and "Overhead cable triceps extension"
+both become "overhead triceps extension". Since a match only asks a question, that's
+acceptable. A new name matching several old ones lists them all.
+
+**P6. "Treat as the same lift"** rewrites the new plan's id to the old id before saving. If the
+old id is also in the new plan, the definition already under that id is kept. The option is
+blocked, with a reason, when it would put one exercise twice in a day.
+
+**P7. A retired id that comes back** is un-archived and shown under Kept ("back in the plan")
+with its history.
+
+**P8. Source of truth.** `plan_version.json` holds the current program. The `exercise` table
+records every id ever seen, with the latest name and load settings, and `archived` = not in the
+current plan.
+
+**P9. `user_edited_fields`** stores exercise fields by name (`increment_kg`) and lift fields by
+day (`A.sets`), because the same exercise can be on two days.
+
+### Data and backup
+**P10. Sessions.** One session per (date, day id). There's one set row per (session, exercise,
+set index). `plan_version_id` is nullable: imported history has no known version.
+
+**P11. Backup contents.** `format`, `exported_at`, `settings` (`block_start`,
+`early_deload_week` only, as in the example), `exercises`, `plan`, `log`. Sound, vibration and
+silent-mode settings belong to the phone and aren't backed up. Strict parsing: unknown keys are
+errors. Ranges: weight 0–1000 kg, reps 1–999, RIR 0–9 or null. Export: one entry per (session,
+exercise), with `t` = time of its latest set. Import: each set's `logged_at` = `t`, and a
+session's `started_at` = earliest `t`.
+
+**P12. Importing a backup into a phone that already has a plan.** The phone's plan and block
+settings stay. Unknown exercises are added (archived unless in the current plan). Logs merge per
+D4. The backup's plan is offered as "Import this plan too", which goes through the normal diff.
+On an empty phone, the backup's plan becomes version 1 and its settings are used.
+
+**P13. Safety copies.** Before accepting a plan or importing a backup, write an automatic backup
+to app-private storage and keep the last 5 (SPEC 10: "backups before risky operations").
+
+**P14. Room** lives in `androidApp` (Room 2.7+, KMP-capable as SPEC 2 asks). Schemas are
+exported to `androidApp/schemas/` and committed. DAO and migration tests run on the JVM under
+Robolectric, so CI needs no emulator.
+
+### Training engine
+**P15. Deload = `hold_load: true`.** The prototype hard-coded phase kinds; liftplan/1 doesn't
+have them. A deload week is a week whose phase has `hold_load`. A deload session is one in such
+a week with no more sets than that phase gives the lift.
+
+**P16. "Deload this week"** uses the first `hold_load` phase in `later_blocks` (else
+`first_block`). `later_blocks` restarts the week after as the next block. The button is hidden
+when there's no hold_load phase, no block start, or it's already a deload week. "Undo" appears
+only when the early deload is this week (as in the prototype).
+
+**P17. No schedule, no block start, or a date before the start** = full week: base sets, each
+lift's RIR, techniques on.
+
+**P18. `cap2` caps every lift with 3+ sets at 2** (SPEC). The prototype capped only lifts with
+exactly 3 sets. SPEC wins.
+
+**P19. Phase banner text** is generated from the phase fields, keeping the prototype's style:
+"Week 1 · Re-entry · Lifts written as 3+ sets get 2. Stop 3 reps short on every set. No drop
+sets, myo-reps or partials." Full phases end with "Deload in N weeks", counted to the next
+hold_load phase. The prototype's one-off week-3 tip can't be expressed in liftplan/1 and is
+dropped; it can go in the plan's `notes`.
+
+**P20. Technique text.** "Starts in week N of the block." uses the first week in the current
+block with techniques on. If none is left this block: "Not used in this block." In a hold_load
+week: "Skip it this week (deload)."
+
+**P21. Effective reps use today's RIR target**, as the prototype does: the reps you'd have
+reached at today's target. They don't use the target that was in force when you logged.
+
+**P22. Next day** when the last logged day id isn't in the current plan: the first day.
+
+### Rest timer
+**P23. No timer after the day's last set**, as in the prototype ("Last set logged. Workout
+done."). SPEC 7.1 doesn't cover it.
+
+**P24. After zero** the rest bar turns yellow and shows "+M:SS". −15 hides, Skip becomes Close,
+and +15 restarts the timer from now. The bar closes itself 5 min after zero (prototype). Sound
+and vibration stop after 30 s (SPEC).
+
+**P25. Notification permission.** SPEC doesn't mention POST_NOTIFICATIONS (Android 13+), but
+the countdown, lock-screen display and actions need it. First launch asks for it and for exact
+alarms, explaining each. Both are re-checked in `onResume`, with a banner while either is
+missing.
+
+**P26. How the alert plays.** `setAlarmClock` fires a receiver, which starts a short foreground
+service (type `shortService`). That service plays the sound itself (USAGE_ALARM; when "Ring in
+silent mode" is off, it uses a usage that follows the ringer) and vibrates for up to 30 s, so
+the alert doesn't depend on notification-channel settings. The fallback countdown service
+(exact alarms refused) uses type `specialUse`, because timers can run past shortService's
+3 min. It needs a Play Console declaration (milestone 9). Whether alarms may start the service
+from the background is exactly what the milestone-1 phone tests check.
+
+**P27. Side effect of `setAlarmClock`.** While a rest runs, Android shows the alarm icon in the
+status bar and the rest end as "next alarm" on the lock screen and in clock widgets. That's the
+price of the most reliable API.
+
+**P28. Swiping the app away on some phones (Xiaomi and others) acts as a force stop** and
+cancels alarms. Only the battery guide can fix that; timer test 2 will show whether yours does.
+
+### Screens
+**P29. Navigation.** Day tabs plus "All lifts" across the top; Plan and Settings in the top app
+bar. Up to 4 days use fixed tabs (day name, shortened with "…" if long). With 5–7 days the tab
+row scrolls sideways; the page itself never does.
+
+**P30. `rest_text`** shows on the plan summary and in the editor, not on the day screen. The Rest
+note there already gives the full cycle ("about 3 min between sets of this lift"), and
+rest_text can describe a cycle the per-set timer deliberately doesn't (hack squat "2–3 min",
+timer 1:00).
+
+**P31. Weekly sets chart.** The dashed plan line follows each week's phase (fewer sets in
+re-entry and deload weeks), instead of the prototype's flat base total.
+
+**P32. Look.** Material 3 with the prototype's colours (yellow accent `#F6C22B`, its light and
+dark tokens). Its fonts (Atkinson Hyperlegible, Big Shoulders Display; both OFL) are bundled,
+since the app has no internet permission.
+
+**P33. Debug-only features** (timer test screen, "load sample backup") live in the `debug`
+source set and never ship in release builds.
+
+### Process
+**P34. Getting builds onto your phone from a cloud session.** This container can't reach your
+phone over USB. CI builds the debug APK as a downloadable artifact, and I can send it to you in
+the chat; you open it on the phone and allow "Install unknown apps". USB/adb is only needed for
+crash logs (logcat). Two traps, and their fixes:
+- Every fresh container would make a new debug signing key. An update with a different key
+  can't install over the old app, and uninstalling deletes your log. Fix: a dedicated debug
+  keystore committed to the repo (debug-only, not secret; the release upload key never goes in
+  the repo).
+- Debug builds get the id suffix `.debug`, so the debug app and the Play app can sit side by
+  side during the closed test. You move your log across once with backup → import.
+
+**P35. Versions.** minSdk 26. targetSdk/compileSdk = the latest stable API, checked at milestone
+1. JDK 21 toolchain. ktlint for formatting (with Compose naming rules); no detekt.
