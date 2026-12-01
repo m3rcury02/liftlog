@@ -34,6 +34,15 @@ class FallbackCountdownService : Service() {
         val container = (application as LiftLogApp).container
         val t = container.timer.state.value
         if (t == null || t.alerted) {
+            // Started with startForegroundService(): Android requires startForeground() before
+            // stopping, or it crashes the app. Show the notification for an instant, then go.
+            ServiceCompat.startForeground(
+                this,
+                TimerNotifications.ID_COUNTDOWN,
+                container.notifications.restOver(t, ringing = false),
+                fgsType(),
+            )
+            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
             stopSelf()
             return START_NOT_STICKY
         }
@@ -98,6 +107,9 @@ class FallbackCountdownService : Service() {
         running = false
         super.onDestroy()
     }
+
+    private fun fgsType() =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
 
     override fun onBind(intent: Intent?): IBinder? = null
 

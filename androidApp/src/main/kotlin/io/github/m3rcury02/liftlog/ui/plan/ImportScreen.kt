@@ -54,7 +54,7 @@ fun ImportScreen(vm: PlanViewModel, onDone: (String) -> Unit, onBack: () -> Unit
 private fun PasteStep(vm: PlanViewModel) {
     val c = Lift.colors
     val context = LocalContext.current
-    Body("Paste the whole reply from the LLM. Lift Log takes the JSON out of it and checks every field before anything changes.")
+    Body("Paste the whole reply from the LLM. Restbell takes the JSON out of it and checks every field before anything changes.")
     OutlinedTextField(
         value = vm.pasted,
         onValueChange = { vm.pasted = it },

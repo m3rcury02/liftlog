@@ -67,7 +67,8 @@ fun PlanScreen(vm: PlanViewModel, onImport: () -> Unit, onEdit: () -> Unit, onBa
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(p.name, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Muted("Version ${versions.size} · ${sourceText(current!!.source)} ${dateText(current!!.importedAt)}")
+                val cur = current
+                if (cur != null) Muted("Version ${versions.size} · ${sourceText(cur.source)} ${dateText(cur.importedAt)}")
                 p.notes?.let { Body(it) }
             }
         }
@@ -84,7 +85,7 @@ fun PlanScreen(vm: PlanViewModel, onImport: () -> Unit, onEdit: () -> Unit, onBa
                 OutlinedButton(
                     onClick = {
                         vm.exportJson()?.let {
-                            if (copyToClipboard(context, "Lift Log plan", it)) say("Plan copied. Paste it into the LLM with your new plan.")
+                            if (copyToClipboard(context, "Restbell plan", it)) say("Plan copied. Paste it into the LLM with your new plan.")
                         }
                     },
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
@@ -92,7 +93,7 @@ fun PlanScreen(vm: PlanViewModel, onImport: () -> Unit, onEdit: () -> Unit, onBa
             }
             OutlinedButton(
                 onClick = {
-                    if (copyToClipboard(context, "Lift Log conversion prompt", vm.conversionPrompt())) {
+                    if (copyToClipboard(context, "Restbell conversion prompt", vm.conversionPrompt())) {
                         say("Prompt copied" + if (p != null) ", with your current plan in it." else ".")
                     }
                 },

@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
@@ -7,6 +8,35 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.room)
 }
+
+/**
+ * The release upload key never goes in the repo (SPEC 9). Locally it's read from
+ * keystore.properties next to the root build file (git-ignored); in CI from environment
+ * variables set from secrets. Without either, the release build is unsigned.
+ * See docs/release/signing.md.
+ */
+val uploadKey: Map<String, String>? =
+    run {
+        val f = rootProject.file("keystore.properties")
+        if (f.exists()) {
+            val p = Properties().apply { f.inputStream().use { load(it) } }
+            mapOf(
+                "storeFile" to p.getProperty("storeFile"),
+                "storePassword" to p.getProperty("storePassword"),
+                "keyAlias" to p.getProperty("keyAlias"),
+                "keyPassword" to p.getProperty("keyPassword"),
+            )
+        } else {
+            System.getenv("UPLOAD_STORE_FILE")?.let {
+                mapOf(
+                    "storeFile" to it,
+                    "storePassword" to System.getenv("UPLOAD_STORE_PASSWORD").orEmpty(),
+                    "keyAlias" to System.getenv("UPLOAD_KEY_ALIAS").orEmpty(),
+                    "keyPassword" to System.getenv("UPLOAD_KEY_PASSWORD").orEmpty(),
+                )
+            }
+        }
+    }
 
 android {
     namespace = "io.github.m3rcury02.liftlog"
@@ -18,8 +48,9 @@ android {
         applicationId = "io.github.m3rcury02.liftlog"
         minSdk = 26
         targetSdk = 37
+        // Bump both for every Play upload: versionCode must always increase.
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "1.0.0"
     }
 
     signingConfigs {
@@ -31,6 +62,14 @@ android {
             keyAlias = "androiddebugkey"
             keyPassword = "android"
         }
+        if (uploadKey != null) {
+            create("release") {
+                storeFile = rootProject.file(uploadKey.getValue("storeFile"))
+                storePassword = uploadKey.getValue("storePassword")
+                keyAlias = uploadKey.getValue("keyAlias")
+                keyPassword = uploadKey.getValue("keyPassword")
+            }
+        }
     }
 
     buildTypes {
@@ -39,6 +78,7 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
         release {
+            if (uploadKey != null) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

@@ -291,3 +291,28 @@ falling back to the app's details screen.
 or down. A lift can leave its superset, or pair with the block above. A new lift is added as
 its own block at the end of the day. Removing a lift that's on no other day moves it to Past
 lifts; a day keeps at least one lift.
+
+### Added in milestone 9 (decided by the owner, 2026-12-01)
+**P59. Store name: Restbell** ("Restbell: Gym Log & Rest Timer" on Play). At least three apps
+called LiftLog / Lift Log were already on Google Play, plus Liftlog+. Every user-visible string
+says Restbell. The package (`io.github.m3rcury02.liftlog`), the code and the file formats
+(`liftplan/1`, `liftlog-backup/1`) keep their names, so plans and backups made before the rename
+still import. Backup files are now named `restbell-backup-YYYY-MM-DD.json`.
+
+**P60. Icon: a yellow bell ringing over a barbell, on near-black** (the prototype's
+`#F6C22B` on `#1A1E21`). It's an adaptive vector with a monochrome layer for themed icons, kept
+inside the 66 dp safe zone. Source: `docs/release/store/icon.svg`.
+
+### Added in milestone 9
+**P32 (done).** The fonts are bundled: Atkinson Hyperlegible Next (text), Big Shoulders
+Display (big numbers, headings), Atkinson Hyperlegible Mono (reps, plates). All are variable
+fonts under OFL 1.1; the licences are in `assets/licenses` and credited in Settings → About.
+They add ~0.4 MB.
+
+**P61. Release signing** reads the upload key from a git-ignored `keystore.properties`, or from
+`UPLOAD_*` environment variables in the manual "Release bundle" workflow. Without either, the
+release build is unsigned. versionName 1.0.0, versionCode 1.
+
+**P62. Final-pass fix:** the fallback countdown service now always calls `startForeground()`
+before stopping when it has nothing to count. Stopping first crashes the app on Android 8+
+when the service was started with `startForegroundService()`.

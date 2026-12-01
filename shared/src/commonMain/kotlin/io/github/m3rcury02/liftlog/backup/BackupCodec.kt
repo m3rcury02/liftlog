@@ -45,11 +45,11 @@ object BackupCodec {
             } catch (e: SerializationException) {
                 return BackupCheck(
                     null,
-                    listOf(Problem("", "This isn't a Lift Log backup: the file isn't valid JSON.")),
+                    listOf(Problem("", "This isn't a Restbell backup: the file isn't valid JSON.")),
                 )
             }
         val w = PlanValidator.Walker("")
-        val o = root as? JsonObject ?: return BackupCheck(null, listOf(Problem("", "This isn't a Lift Log backup.")))
+        val o = root as? JsonObject ?: return BackupCheck(null, listOf(Problem("", "This isn't a Restbell backup.")))
         val format = (o["format"] as? JsonPrimitive)?.content
         if (format != Backup.FORMAT) {
             return BackupCheck(
@@ -57,7 +57,7 @@ object BackupCodec {
                 listOf(
                     Problem(
                         "format",
-                        "must be \"${Backup.FORMAT}\" (got ${o["format"]}). This isn't a Lift Log backup.",
+                        "must be \"${Backup.FORMAT}\" (got ${o["format"]}). This isn't a Restbell backup.",
                     ),
                 ),
             )

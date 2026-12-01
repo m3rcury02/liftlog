@@ -71,6 +71,7 @@ import io.github.m3rcury02.liftlog.ui.plan.PlanViewModel
 import io.github.m3rcury02.liftlog.ui.progress.ProgressScreen
 import io.github.m3rcury02.liftlog.ui.rest.RestBar
 import io.github.m3rcury02.liftlog.ui.settings.SettingsScreen
+import io.github.m3rcury02.liftlog.ui.theme.DisplayFamily
 import io.github.m3rcury02.liftlog.ui.theme.Lift
 
 /** Top-level screens. Plain state, no navigation library: the app has only a few. */
@@ -239,7 +240,7 @@ private fun Header(data: WorkoutData?, vm: WorkoutViewModel, menu: List<Pair<Str
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text("LIFT LOG", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.5.sp)
+                Text("RESTBELL", fontSize = 32.sp, fontFamily = DisplayFamily, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.5.sp)
                 data?.let {
                     summary(it)
                 }?.let { Text(it, fontSize = 14.sp, color = c.muted, maxLines = 2, overflow = TextOverflow.Ellipsis) }

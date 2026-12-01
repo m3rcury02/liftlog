@@ -2,28 +2,67 @@ package io.github.m3rcury02.liftlog.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import io.github.m3rcury02.liftlog.R
 
-/** Big numbers (weights, the rest clock): condensed and heavy, like the prototype's display face. */
-val DisplayFamily: FontFamily = FontFamily.SansSerif
+/**
+ * The prototype's three faces (DECISIONS P32), bundled because the app has no internet
+ * permission. All three are variable fonts under the SIL Open Font License (assets/licenses).
+ */
+private fun variable(res: Int, weight: Int) =
+    Font(res, FontWeight(weight), variationSettings = FontVariation.Settings(FontVariation.weight(weight)))
 
-/** Reps and plate numbers: tabular figures. */
-val DataFamily: FontFamily = FontFamily.Monospace
+/** Body text: Atkinson Hyperlegible Next, designed for legibility. */
+val BodyFamily: FontFamily =
+    FontFamily(
+        variable(R.font.atkinson_next, 400),
+        variable(R.font.atkinson_next, 600),
+        variable(R.font.atkinson_next, 700),
+        variable(R.font.atkinson_next, 800),
+    )
+
+/** Big numbers (weights, the rest clock) and headings: Big Shoulders Display, condensed and heavy. */
+val DisplayFamily: FontFamily =
+    FontFamily(
+        variable(R.font.big_shoulders, 700),
+        variable(R.font.big_shoulders, 800),
+    )
+
+/** Reps and plate numbers: Atkinson Hyperlegible Mono, tabular. */
+val DataFamily: FontFamily =
+    FontFamily(
+        variable(R.font.atkinson_mono, 500),
+        variable(R.font.atkinson_mono, 700),
+    )
 
 val LiftTypography =
     Typography().let { t ->
+        fun TextStyle.body() = copy(fontFamily = BodyFamily)
+
+        fun TextStyle.display() = copy(fontFamily = DisplayFamily, fontWeight = FontWeight.ExtraBold)
         t.copy(
-            bodyLarge = t.bodyLarge.copy(fontSize = 16.sp, lineHeight = 23.sp),
-            bodyMedium = t.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp),
-            titleMedium = t.titleMedium.copy(fontWeight = FontWeight.Bold, fontSize = 17.sp),
-            labelSmall = t.labelSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp),
+            displayLarge = t.displayLarge.display(),
+            displayMedium = t.displayMedium.display(),
+            displaySmall = t.displaySmall.display(),
+            headlineLarge = t.headlineLarge.display(),
+            headlineMedium = t.headlineMedium.display(),
+            headlineSmall = t.headlineSmall.display(),
+            titleLarge = t.titleLarge.body(),
+            titleMedium = t.titleMedium.body().copy(fontWeight = FontWeight.Bold, fontSize = 17.sp),
+            titleSmall = t.titleSmall.body(),
+            bodyLarge = t.bodyLarge.body().copy(fontSize = 16.sp, lineHeight = 23.sp),
+            bodyMedium = t.bodyMedium.body().copy(fontSize = 14.sp, lineHeight = 20.sp),
+            bodySmall = t.bodySmall.body(),
+            labelLarge = t.labelLarge.body(),
+            labelMedium = t.labelMedium.body(),
+            labelSmall = t.labelSmall.body().copy(fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp),
         )
     }
 
-val BigNumber =
-    TextStyle(fontFamily = DisplayFamily, fontWeight = FontWeight.ExtraBold, fontSize = 30.sp, lineHeight = 30.sp)
-val ClockNumber =
-    TextStyle(fontFamily = DisplayFamily, fontWeight = FontWeight.ExtraBold, fontSize = 40.sp, lineHeight = 40.sp)
-val CapsLabel = TextStyle(fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 0.8.sp)
+val BigNumber = TextStyle(fontFamily = DisplayFamily, fontWeight = FontWeight.ExtraBold, fontSize = 30.sp, lineHeight = 30.sp)
+val ClockNumber = TextStyle(fontFamily = DisplayFamily, fontWeight = FontWeight.ExtraBold, fontSize = 42.sp, lineHeight = 42.sp)
+val CapsLabel = TextStyle(fontFamily = BodyFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 0.8.sp)

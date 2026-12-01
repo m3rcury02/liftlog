@@ -1,4 +1,4 @@
-You convert a training plan into JSON for the Lift Log app. Read the plan below and return ONE
+You convert a training plan into JSON for the Restbell app. Read the plan below and return ONE
 JSON object in the `liftplan/1` format, inside a single ```json code block. Write nothing
 after the code block.
 

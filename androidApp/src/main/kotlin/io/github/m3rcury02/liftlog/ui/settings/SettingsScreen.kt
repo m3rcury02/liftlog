@@ -109,7 +109,7 @@ fun SettingsScreen(container: AppContainer, onReviewBackupPlan: (String) -> Unit
             Body("A backup file holds your plan, every logged set and your block dates. Keep one somewhere safe, like Google Drive.")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
-                    onClick = { exportLauncher.launch("liftlog-backup-${WorkoutViewModel.systemToday()}.json") },
+                    onClick = { exportLauncher.launch("restbell-backup-${WorkoutViewModel.systemToday()}.json") },
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("export-backup"),
                 ) { Text("Export backup", fontWeight = FontWeight.Bold) }
                 OutlinedButton(
@@ -118,13 +118,14 @@ fun SettingsScreen(container: AppContainer, onReviewBackupPlan: (String) -> Unit
                 ) { Text("Import backup", fontWeight = FontWeight.Bold) }
             }
             Muted(
-                "Importing only adds: nothing on this phone is changed or deleted. Lift Log also keeps its own copy before every import or plan change (the last 5).",
+                "Importing only adds: nothing on this phone is changed or deleted. Restbell also keeps its own copy before every import or plan change (the last 5).",
             )
         }
 
         TitledCard("About") {
-            Body("Lift Log ${BuildConfig.VERSION_NAME}", weight = FontWeight.SemiBold)
+            Body("Restbell ${BuildConfig.VERSION_NAME}", weight = FontWeight.SemiBold)
             Body("No account and no internet permission: your data stays on this phone unless you export a backup.")
+            Muted("Fonts: Atkinson Hyperlegible Next and Mono (Braille Institute), Big Shoulders Display. SIL Open Font License 1.1.")
         }
     }
 

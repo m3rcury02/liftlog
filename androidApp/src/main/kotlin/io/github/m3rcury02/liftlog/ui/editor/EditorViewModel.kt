@@ -116,17 +116,30 @@ class EditorViewModel(private val c: AppContainer, private val now: () -> Long =
         }
     }
 
-    fun moveLift(dayId: String, exerciseId: String, dir: Int) = edit(PlanEdits.moveLift(plan(), dayId, exerciseId, dir), "Moved")
+    fun moveLift(dayId: String, exerciseId: String, dir: Int) {
+        val p = plan() ?: return
+        edit(PlanEdits.moveLift(p, dayId, exerciseId, dir), "Moved")
+    }
 
-    fun moveBlock(dayId: String, blockIndex: Int, dir: Int) = edit(PlanEdits.moveBlock(plan(), dayId, blockIndex, dir), "Moved")
+    fun moveBlock(dayId: String, blockIndex: Int, dir: Int) {
+        val p = plan() ?: return
+        edit(PlanEdits.moveBlock(p, dayId, blockIndex, dir), "Moved")
+    }
 
-    fun split(dayId: String, exerciseId: String) = edit(PlanEdits.splitLift(plan(), dayId, exerciseId), "Now in its own block")
+    fun split(dayId: String, exerciseId: String) {
+        val p = plan() ?: return
+        edit(PlanEdits.splitLift(p, dayId, exerciseId), "Now in its own block")
+    }
 
-    fun joinAbove(dayId: String, blockIndex: Int) = edit(PlanEdits.joinBlockAbove(plan(), dayId, blockIndex), "Joined with the block above")
+    fun joinAbove(dayId: String, blockIndex: Int) {
+        val p = plan() ?: return
+        edit(PlanEdits.joinBlockAbove(p, dayId, blockIndex), "Joined with the block above")
+    }
 
     fun remove(dayId: String, exerciseId: String, onDone: () -> Unit = {}) {
-        val name = plan().exercise(exerciseId)?.name ?: exerciseId
-        apply(PlanEdits.removeLift(plan(), dayId, exerciseId), "Removed $name. Its history stays.", onDone)
+        val p = plan() ?: return
+        val name = p.exercise(exerciseId)?.name ?: exerciseId
+        apply(PlanEdits.removeLift(p, dayId, exerciseId), "Removed $name. Its history stays.", onDone)
     }
 
     /** Add a lift: an existing exercise ([existingId]) or a new one ([newName], [newLoad], [newStep]). */
@@ -143,7 +156,7 @@ class EditorViewModel(private val c: AppContainer, private val now: () -> Long =
         rest: String,
         onDone: () -> Unit,
     ) {
-        val p = plan()
+        val p = plan() ?: return
         val s = sets.toIntOrNull()
         val lo = repMin.toIntOrNull()
         val hi = repMax.toIntOrNull()
@@ -171,12 +184,12 @@ class EditorViewModel(private val c: AppContainer, private val now: () -> Long =
     /** A new exercise id from its name, unique among every exercise ever seen (ids are permanent). */
     fun newId(name: String): String {
         val base = name.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').take(36).trim('-').ifEmpty { "lift" }
-        val taken = exercises.value.map { it.id }.toSet() + plan().exercises.map { it.id }
+        val taken = exercises.value.map { it.id }.toSet() + plan()?.exercises.orEmpty().map { it.id }
         if (base !in taken) return base
         return (2..999).map { "$base-$it" }.first { it !in taken }
     }
 
-    private fun plan() = current.value!!.plan
+    private fun plan() = current.value?.plan
 
     private fun edit(r: PlanEdits.Result, msg: String) = apply(r, msg) {}
 

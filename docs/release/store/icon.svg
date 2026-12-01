@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
+  <!-- bell -->
+  <path fill="#F6C22B" d="M54 22c1.7 0 3 1.3 3 3v1.6c7.4 1.4 12 7.6 12 15.4v8l4 5v2H35v-2l4-5v-8c0-7.8 4.6-14 12-15.4V25c0-1.7 1.3-3 3-3z"/>
+  <!-- clapper -->
+  <circle fill="#F6C22B" cx="54" cy="60.8" r="3.2"/>
+  <!-- ring arcs -->
+  <path fill="none" stroke="#F6C22B" stroke-width="3" stroke-linecap="round" d="M31 33c-2.6 3-3.8 6.6-3.8 10.5"/>
+  <path fill="none" stroke="#F6C22B" stroke-width="3" stroke-linecap="round" d="M77 33c2.6 3 3.8 6.6 3.8 10.5"/>
+  <!-- barbell -->
+  <rect fill="#F6C22B" x="28" y="66.5" width="52" height="4" rx="1"/>
+  <rect fill="#F6C22B" x="33" y="59.5" width="5.5" height="18" rx="1.5"/>
+  <rect fill="#F6C22B" x="69.5" y="59.5" width="5.5" height="18" rx="1.5"/>
+  <rect fill="#F6C22B" x="29" y="62.5" width="3.5" height="12" rx="1.2"/>
+  <rect fill="#F6C22B" x="75.5" y="62.5" width="3.5" height="12" rx="1.2"/>
+</svg>

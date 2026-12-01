@@ -60,7 +60,7 @@ fun OnboardingScreen(permissions: PermissionState, onDone: () -> Unit) {
             modifier = Modifier.semantics { heading() },
         )
         Text(
-            "Lift Log rings when your rest is over, even with the screen off, the phone locked or on silent. " +
+            "Restbell rings when your rest is over, even with the screen off, the phone locked or on silent. " +
                 "Android needs two permissions for that.",
             style = MaterialTheme.typography.bodyLarge,
         )
@@ -84,7 +84,7 @@ fun OnboardingScreen(permissions: PermissionState, onDone: () -> Unit) {
             body =
                 "Lets the timer ring on time while the phone sleeps. " +
                     "Android 14 and later switch this off for new apps. " +
-                    "Without it, Lift Log falls back to a timer that some phones delay or stop.",
+                    "Without it, Restbell falls back to a timer that some phones delay or stop.",
             granted = p.exactAlarms,
             action = "Open Alarms & reminders",
             onAction = { context.startActivity(permissions.exactAlarmSettingsIntent()) },
@@ -130,7 +130,7 @@ fun TimerReliabilityBanner(permissions: PermissionState, modifier: Modifier = Mo
     val (text, intent) =
         when {
             !p.exactAlarms ->
-                "The rest timer may ring late: Alarms & reminders is off for Lift Log." to
+                "The rest timer may ring late: Alarms & reminders is off for Restbell." to
                     permissions.exactAlarmSettingsIntent()
             !p.notifications ->
                 "Notifications are off: the countdown won't show on your lock screen." to

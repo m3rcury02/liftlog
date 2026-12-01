@@ -84,9 +84,9 @@ class BackupCodecTest {
         assertTrue(
             BackupCodec.parse(
                 """{"format":"liftplan/1"}""",
-            ).errors.single().message.contains("isn't a Lift Log backup"),
+            ).errors.single().message.contains("isn't a Restbell backup"),
         )
-        assertTrue(BackupCodec.parse("hello").errors.single().message.contains("isn't a Lift Log backup"))
+        assertTrue(BackupCodec.parse("hello").errors.single().message.contains("isn't a Restbell backup"))
     }
 
     @Test

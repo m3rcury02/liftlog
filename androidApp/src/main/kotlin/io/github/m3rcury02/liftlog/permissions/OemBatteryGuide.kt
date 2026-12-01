@@ -47,18 +47,18 @@ object OemBatteryGuide {
     fun steps(m: Maker): String =
         when (m) {
             Maker.XIAOMI ->
-                "Settings → Apps → Manage apps → Lift Log → Battery saver → No restrictions. Then turn on Autostart for Lift Log."
+                "Settings → Apps → Manage apps → Restbell → Battery saver → No restrictions. Then turn on Autostart for Restbell."
             Maker.SAMSUNG ->
-                "Settings → Apps → Lift Log → Battery → Unrestricted. Also check Settings → Battery → Background usage limits: " +
-                    "Lift Log must not be in Sleeping or Deep sleeping apps."
+                "Settings → Apps → Restbell → Battery → Unrestricted. Also check Settings → Battery → Background usage limits: " +
+                    "Restbell must not be in Sleeping or Deep sleeping apps."
             Maker.ONEPLUS ->
-                "Settings → Apps → Lift Log → Battery usage → Allow background activity, and turn on Auto launch."
+                "Settings → Apps → Restbell → Battery usage → Allow background activity, and turn on Auto launch."
             Maker.OPPO ->
-                "Settings → Apps → Lift Log → Battery usage → Allow background activity, and turn on Auto launch."
+                "Settings → Apps → Restbell → Battery usage → Allow background activity, and turn on Auto launch."
             Maker.VIVO ->
-                "Settings → Battery → Background power consumption management → Lift Log → Allow. Also allow Autostart for Lift Log."
+                "Settings → Battery → Background power consumption management → Restbell → Allow. Also allow Autostart for Restbell."
             Maker.OTHER ->
-                "Settings → Apps → Lift Log → Battery → Unrestricted (or Not optimised)."
+                "Settings → Apps → Restbell → Battery → Unrestricted (or Not optimised)."
         }
 
     /** Screens to try, most specific first. The last one always exists. */
@@ -69,7 +69,7 @@ object OemBatteryGuide {
                 Maker.XIAOMI ->
                     listOf(
                         Intent().setComponent(ComponentName("com.miui.powerkeeper", "com.miui.powerkeeper.ui.HiddenAppsConfigActivity"))
-                            .putExtra("package_name", pkg).putExtra("package_label", "Lift Log"),
+                            .putExtra("package_name", pkg).putExtra("package_label", "Restbell"),
                         Intent().setComponent(
                             ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"),
                         ),
@@ -131,7 +131,7 @@ fun BatteryGuideDialog(onDismiss: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "On ${m.label}, the battery saver can stop the rest timer when you swipe Lift Log away. " +
+                    "On ${m.label}, the battery saver can stop the rest timer when you swipe Restbell away. " +
                         "Let it run in the background:",
                 )
                 Text(OemBatteryGuide.steps(m), fontWeight = FontWeight.SemiBold)

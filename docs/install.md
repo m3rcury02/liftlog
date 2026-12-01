@@ -17,7 +17,7 @@ Either:
    install unknown apps: **Settings → allow from this source**, then go back and tap **Install**.
 3. If Play Protect warns about an unknown developer, choose **Install anyway**. It's your own
    build, signed with the project's debug key.
-4. The app appears as **Lift Log debug**. It can sit next to the Play Store version later.
+4. The app appears as **Restbell debug**. It can sit next to the Play Store version later.
 
 ## Updating
 Install each new APK over the old one the same way. Your data stays: every build is signed with
@@ -29,7 +29,7 @@ The app asks for **notifications** and sends you to **Alarms & reminders**. Allo
 timer falls back to a less reliable mode (the screen says which mode it's in).
 
 On Xiaomi, Oppo, Vivo, Realme, OnePlus and some Samsung phones, also set battery use for
-Lift Log debug to **Unrestricted** / **No restrictions** (Settings → Apps → Lift Log debug →
+Restbell debug to **Unrestricted** / **No restrictions** (Settings → Apps → Restbell debug →
 Battery). Otherwise swiping the app away may stop the timer.
 
 ## Crash logs (only if something crashes)

@@ -70,3 +70,13 @@ Test the conversion prompt in Claude or ChatGPT first (PROMPTS.md tip), then:
       "Nothing new: everything in it is already on this phone."
 - [ ] On a Xiaomi, Samsung, OnePlus, Oppo, Realme or Vivo: the battery guide appears once and
       "Open settings" lands on a useful screen.
+
+## Milestone 9: release candidate (the Play build from internal testing)
+- [ ] The launcher shows **Restbell** with the bell-over-barbell icon; with themed icons on
+      (Android 13+), it turns monochrome correctly.
+- [ ] Fonts look right: condensed heavy numbers (weights, rest clock), readable body text.
+- [ ] Move your log from the debug app (export → import) and check the history is complete.
+- [ ] Run docs/timer-tests.md once more **on the Play build**: R8 shrinking is only in release
+      builds, so this is the build that matters.
+- [ ] Turn Alarms & reminders off for Restbell and run one rest: the fallback banner shows and
+      the alert still rings (this is the path whose crash was fixed in this milestone).
