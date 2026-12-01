@@ -215,3 +215,15 @@ compileSdk 37.2 (Compose 1.13 needs 37.1+), targetSdk 37, minSdk 26.
 **P40. The alert sound is a bundled beep** (the prototype's three tones, looped with a pause),
 not the phone's alarm ringtone. It's predictable and short, can't be a 3-minute song, and plays
 at the alarm volume.
+
+### Added in milestone 4
+**P41. `plan_version.source`**: one column beyond SPEC 5 (`import`, `edit`, `backup`,
+`restore`), so the version history can say where each version came from. Restoring an old
+version makes a new version; nothing is rewritten.
+
+**P42. Room schemas are packaged as debug-build assets** (`androidApp/schemas`), because
+Robolectric's migration tests read them from there. Release builds don't include them.
+
+**P43. Deleting a history entry** removes that exercise's sets from that session, and the
+session too if nothing else is left in it. It's a user action with a confirm step (SPEC 8.4),
+never an import side effect.
