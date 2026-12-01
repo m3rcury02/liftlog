@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import io.github.m3rcury02.liftlog.AppContainer
 import io.github.m3rcury02.liftlog.data.CurrentPlan
 import io.github.m3rcury02.liftlog.data.ExerciseEntity
+import io.github.m3rcury02.liftlog.data.Mappers
 import io.github.m3rcury02.liftlog.data.PlanVersionEntity
 import io.github.m3rcury02.liftlog.plan.ConversionPrompt
 import io.github.m3rcury02.liftlog.plan.LiftPlan
@@ -17,6 +18,7 @@ import io.github.m3rcury02.liftlog.plan.PlanRemap
 import io.github.m3rcury02.liftlog.plan.PlanSummary
 import io.github.m3rcury02.liftlog.plan.PlanValidator
 import io.github.m3rcury02.liftlog.plan.Problem
+import io.github.m3rcury02.liftlog.plan.UserEdits
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -33,12 +35,32 @@ data class Review(
     val known: List<PlanDiff.Known>,
     val validatorWarnings: List<Problem>,
     val choices: Map<String, String?> = emptyMap(),
+    /** Fields the user changed by hand, per exercise. */
+    val edited: Map<String, Set<String>> = emptyMap(),
+    /** Hand-edited fields where the user chose the new plan's value ("exerciseId|field"). */
+    val takeTheirs: Set<String> = emptySet(),
 ) {
     /** The plan with every "same lift" choice applied. */
-    val plan: LiftPlan by lazy {
+    val remapped: LiftPlan by lazy {
         choices.entries.fold(original) { p, (newId, oldId) ->
             if (oldId != null && PlanRemap.blockedReason(p, newId, oldId) == null) PlanRemap.apply(p, newId, oldId) else p
         }
+    }
+
+    /** Where the new plan disagrees with a value the user set by hand (SPEC 8 screen 7). */
+    val conflicts: List<UserEdits.Conflict> by lazy {
+        current?.let { UserEdits.conflicts(it, remapped, edited) }.orEmpty()
+    }
+
+    /** What will be accepted: remaps applied, and "keep mine" values put back. */
+    val plan: LiftPlan by lazy {
+        val keep = conflicts.filter { key(it) !in takeTheirs }
+        if (current == null || keep.isEmpty()) remapped else UserEdits.keepMine(current, remapped, keep)
+    }
+
+    /** The hand-edit flags after accepting: fields where the new value was taken are cleared. */
+    val editedAfter: Map<String, Set<String>> by lazy {
+        edited.mapValues { (id, fields) -> fields.filterNot { "$id|$it" in takeTheirs }.toSet() }
     }
 
     /** Duplicates as found in the plan as pasted, so choices can be changed back. */
@@ -51,6 +73,10 @@ data class Review(
     val summary: PlanSummary by lazy { PlanSummary.of(plan) }
 
     fun blockedReason(newId: String, oldId: String): String? = PlanRemap.blockedReason(original, newId, oldId)
+
+    companion object {
+        fun key(c: UserEdits.Conflict) = "${c.exerciseId}|${c.field}"
+    }
 }
 
 class PlanViewModel(private val c: AppContainer, private val now: () -> Long = System::currentTimeMillis) : ViewModel() {
@@ -86,12 +112,24 @@ class PlanViewModel(private val c: AppContainer, private val now: () -> Long = S
                 current = current.value?.plan,
                 known = exercises.value.map { PlanDiff.Known(it.id, it.name, it.archived) },
                 validatorWarnings = r.warnings,
+                edited = editedFlags(),
             )
     }
+
+    /** Fields the user changed by hand, per exercise, as the database last reported them. */
+    fun editedFlags(): Map<String, Set<String>> =
+        exercises.value.associate { it.id to Mappers.decodeList(it.userEditedFields).toSet() }.filterValues { it.isNotEmpty() }
 
     fun choose(newId: String, oldId: String?) {
         val r = review ?: return
         review = r.copy(choices = r.choices + (newId to oldId))
+    }
+
+    /** "Keep mine" (false) or "Take the new plan's" (true) for a hand-edited field. */
+    fun takeTheirs(c: UserEdits.Conflict, theirs: Boolean) {
+        val r = review ?: return
+        val k = Review.key(c)
+        review = r.copy(takeTheirs = if (theirs) r.takeTheirs + k else r.takeTheirs - k)
     }
 
     fun backToPaste() {
@@ -105,7 +143,7 @@ class PlanViewModel(private val c: AppContainer, private val now: () -> Long = S
         busy = true
         viewModelScope.launch {
             try {
-                c.plans.accept(r.plan, "import", now())
+                c.plans.acceptImport(r.plan, now(), r.editedAfter)
                 val n = versions.value.size + 1
                 review = null
                 pasted = ""

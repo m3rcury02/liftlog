@@ -56,3 +56,17 @@ Test the conversion prompt in Claude or ChatGPT first (PROMPTS.md tip), then:
 - [ ] Change the block start date (it can't be in the future): the phase banner on the Day
       screen follows. "Deload this week" needs two taps; "Undo the deload" puts it back.
 - [ ] On an open lift, "Progress · N" opens the lift's chart and history.
+
+## Milestone 8: editor and settings
+- [ ] Open a lift → Edit lift: change sets and rest, Save. The Day screen shows the new
+      prescription; Plan shows a new version marked "Edited".
+- [ ] Plan → Edit plan: move a block, take a lift out of its superset, add a lift (new, and one
+      you've done before). Its history comes back with it.
+- [ ] Import your plan again after an edit: the review asks "Keep mine / Take the new plan's"
+      for what you changed.
+- [ ] Settings: switch off "Ring in silent mode", put the phone on silent: the rest ends with
+      no sound or vibration, just the notification. Switch it back on.
+- [ ] Settings → Export backup to Google Drive or Files, then Import backup the same file:
+      "Nothing new: everything in it is already on this phone."
+- [ ] On a Xiaomi, Samsung, OnePlus, Oppo, Realme or Vivo: the battery guide appears once and
+      "Open settings" lands on a useful screen.

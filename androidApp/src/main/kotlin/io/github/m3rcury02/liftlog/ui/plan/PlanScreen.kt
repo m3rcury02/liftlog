@@ -47,7 +47,7 @@ import java.time.ZoneId
 
 /** The Plan screen (SPEC 8 screen 6). */
 @Composable
-fun PlanScreen(vm: PlanViewModel, onImport: () -> Unit, onBack: () -> Unit) {
+fun PlanScreen(vm: PlanViewModel, onImport: () -> Unit, onEdit: () -> Unit, onBack: () -> Unit) {
     val current by vm.current.collectAsStateWithLifecycle()
     val versions by vm.versions.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -104,7 +104,12 @@ fun PlanScreen(vm: PlanViewModel, onImport: () -> Unit, onBack: () -> Unit) {
                 "paste it into Claude or ChatGPT with the new research report or coach's plan, then import the reply.",
         )
 
-        if (p != null) PlanDetails(p)
+        if (p != null) {
+            OutlinedButton(onClick = onEdit, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("edit-plan")) {
+                Text("Edit plan", fontWeight = FontWeight.Bold)
+            }
+            PlanDetails(p)
+        }
 
         if (versions.isNotEmpty()) {
             TitledCard("Plan versions") {

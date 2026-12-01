@@ -136,6 +136,7 @@ private fun ReviewStep(vm: PlanViewModel, r: Review, onDone: (String) -> Unit) {
     }
 
     r.duplicates.forEach { n -> DuplicateChoice(vm, r, n) }
+    r.conflicts.forEach { cf -> EditChoice(vm, r, cf) }
 
     ConverterNotes(r.plan.decisions, r.plan.warnings + r.validatorWarnings.map { it.message })
 
@@ -174,6 +175,33 @@ private fun DuplicateChoice(vm: PlanViewModel, r: Review, n: PlanDiff.New) {
             ) {
                 vm.choose(n.id, null)
             }
+        }
+    }
+}
+
+/** "Keep mine" or "Take the new plan's" for a value changed by hand (SPEC 8 screen 7). */
+@Composable
+private fun EditChoice(vm: PlanViewModel, r: Review, cf: io.github.m3rcury02.liftlog.plan.UserEdits.Conflict) {
+    val theirs = Review.key(cf) in r.takeTheirs
+    TitledCard("You changed this by hand") {
+        Body(cf.label, weight = FontWeight.SemiBold)
+        Column(Modifier.selectableGroup()) {
+            Option(
+                selected = !theirs,
+                enabled = true,
+                text = "Keep mine: ${cf.mine}",
+                detail = "Your edit stays.",
+                tag = "mine-${Review.key(cf)}",
+            ) {
+                vm.takeTheirs(cf, false)
+            }
+            Option(
+                selected = theirs,
+                enabled = true,
+                text = "Take the new plan’s: ${cf.theirs}",
+                detail = "Replaces your edit.",
+                tag = "theirs-${Review.key(cf)}",
+            ) { vm.takeTheirs(cf, true) }
         }
     }
 }

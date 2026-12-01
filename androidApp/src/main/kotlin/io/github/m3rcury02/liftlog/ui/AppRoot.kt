@@ -55,16 +55,22 @@ import io.github.m3rcury02.liftlog.AppContainer
 import io.github.m3rcury02.liftlog.debug.DebugTools
 import io.github.m3rcury02.liftlog.engine.Dates
 import io.github.m3rcury02.liftlog.engine.Order
+import io.github.m3rcury02.liftlog.permissions.BatteryGuideDialog
+import io.github.m3rcury02.liftlog.permissions.OemBatteryGuide
 import io.github.m3rcury02.liftlog.permissions.TimerReliabilityBanner
 import io.github.m3rcury02.liftlog.ui.all.AllLiftsScreen
 import io.github.m3rcury02.liftlog.ui.day.DayModel
 import io.github.m3rcury02.liftlog.ui.day.DayScreen
 import io.github.m3rcury02.liftlog.ui.day.WorkoutData
+import io.github.m3rcury02.liftlog.ui.editor.EditLiftScreen
+import io.github.m3rcury02.liftlog.ui.editor.EditorViewModel
+import io.github.m3rcury02.liftlog.ui.editor.PlanEditorScreen
 import io.github.m3rcury02.liftlog.ui.plan.ImportScreen
 import io.github.m3rcury02.liftlog.ui.plan.PlanScreen
 import io.github.m3rcury02.liftlog.ui.plan.PlanViewModel
 import io.github.m3rcury02.liftlog.ui.progress.ProgressScreen
 import io.github.m3rcury02.liftlog.ui.rest.RestBar
+import io.github.m3rcury02.liftlog.ui.settings.SettingsScreen
 import io.github.m3rcury02.liftlog.ui.theme.Lift
 
 /** Top-level screens. Plain state, no navigation library: the app has only a few. */
@@ -74,6 +80,11 @@ object Screens {
     const val PLAN = "plan"
     const val IMPORT = "import"
     const val PROGRESS = "progress:"
+    const val SETTINGS = "settings"
+    const val EDITOR = "editor"
+    const val EDIT_LIFT = "edit:"
+
+    fun editLift(dayId: String, exerciseId: String) = "$EDIT_LIFT$dayId:$exerciseId"
 
     fun progress(exerciseId: String) = PROGRESS + exerciseId
 }
@@ -82,6 +93,7 @@ object Screens {
 fun AppRoot(container: AppContainer) {
     val vm: WorkoutViewModel = viewModel(factory = WorkoutViewModel.factory(container))
     val planVm: PlanViewModel = viewModel(factory = PlanViewModel.factory(container))
+    val editorVm: EditorViewModel = viewModel(factory = EditorViewModel.factory(container))
     var screen by rememberSaveable { mutableStateOf(Screens.WORKOUT) }
     val home = { screen = Screens.WORKOUT }
     when (screen) {
@@ -89,7 +101,21 @@ fun AppRoot(container: AppContainer) {
             BackHandler(onBack = home)
             DebugTools.TimerTestScreen(container)
         }
-        Screens.PLAN -> PlanScreen(planVm, onImport = { screen = Screens.IMPORT }, onBack = home)
+        Screens.PLAN -> PlanScreen(planVm, onImport = { screen = Screens.IMPORT }, onEdit = { screen = Screens.EDITOR }, onBack = home)
+        Screens.EDITOR ->
+            PlanEditorScreen(editorVm, onEditLift = { d, e -> screen = Screens.editLift(d, e) }, onBack = {
+                screen =
+                    Screens.PLAN
+            })
+        Screens.SETTINGS ->
+            SettingsScreen(
+                container,
+                onReviewBackupPlan = { json ->
+                    planVm.startImport(json)
+                    screen = Screens.IMPORT
+                },
+                onBack = home,
+            )
         Screens.IMPORT ->
             ImportScreen(
                 planVm,
@@ -102,6 +128,9 @@ fun AppRoot(container: AppContainer) {
         else ->
             if (screen.startsWith(Screens.PROGRESS)) {
                 ProgressScreen(vm, screen.removePrefix(Screens.PROGRESS), onBack = home)
+            } else if (screen.startsWith(Screens.EDIT_LIFT)) {
+                val (dayId, exId) = screen.removePrefix(Screens.EDIT_LIFT).split(':', limit = 2)
+                EditLiftScreen(editorVm, dayId, exId, onBack = home)
             } else {
                 WorkoutShell(container, vm, onNavigate = { screen = it })
             }
@@ -120,6 +149,7 @@ fun WorkoutShell(container: AppContainer, vm: WorkoutViewModel, onNavigate: (Str
     val menu =
         buildList<Pair<String, () -> Unit>> {
             add("Plan" to { onNavigate(Screens.PLAN) })
+            add("Settings" to { onNavigate(Screens.SETTINGS) })
             addAll(DebugTools.menu(container, scope, vm::message) { onNavigate(Screens.TIMER_TEST) })
         }
 
@@ -180,6 +210,7 @@ fun WorkoutShell(container: AppContainer, vm: WorkoutViewModel, onNavigate: (Str
                         padding,
                         header = { TimerReliabilityBanner(container.permissions) },
                         onProgress = { onNavigate(Screens.progress(it)) },
+                        onEdit = { onNavigate(Screens.editLift(dayId, it)) },
                     )
                 }
             }
@@ -187,6 +218,15 @@ fun WorkoutShell(container: AppContainer, vm: WorkoutViewModel, onNavigate: (Str
     }
 
     vm.correction?.let { CorrectionDialog(vm, it) }
+
+    // Once, on phones whose battery savers are known to stop alarms (SPEC 7.2).
+    var batteryGuide by remember { mutableStateOf(OemBatteryGuide.needsGuide && !container.prefs.batteryGuideShown) }
+    if (batteryGuide) {
+        BatteryGuideDialog {
+            container.prefs.batteryGuideShown = true
+            batteryGuide = false
+        }
+    }
 }
 
 @Composable

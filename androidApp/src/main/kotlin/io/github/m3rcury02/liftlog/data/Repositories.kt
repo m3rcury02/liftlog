@@ -57,6 +57,29 @@ class PlanRepository(private val db: LiftLogDatabase, private val safety: Safety
         }
     }
 
+    /** Fields the user changed by hand, per exercise (SPEC 8.7, DECISIONS P9). */
+    suspend fun userEdited(): Map<String, Set<String>> =
+        db.exercises().all().associate { it.id to Mappers.decodeList(it.userEditedFields).toSet() }.filterValues { it.isNotEmpty() }
+
+    /** Save a hand edit as a new version, remembering which fields were changed by hand. */
+    suspend fun saveEdit(plan: LiftPlan, edited: Map<String, Set<String>>, now: Long): Long {
+        val before = userEdited()
+        val merged =
+            (before.keys + edited.keys).associateWith { id ->
+                Mappers.encodeList(((before[id] ?: emptySet()) + (edited[id] ?: emptySet())).sorted())
+            }
+        return accept(plan, "edit", now, merged)
+    }
+
+    /**
+     * Accept an import, resolving hand edits: [userEdited] is what the flags should be afterwards
+     * (fields where the new plan's value was taken are dropped).
+     */
+    suspend fun acceptImport(plan: LiftPlan, now: Long, userEdited: Map<String, Set<String>>): Long {
+        val all = db.exercises().all().map { it.id }.toSet() + plan.exercises.map { it.id }
+        return accept(plan, "import", now, all.associateWith { Mappers.encodeList((userEdited[it] ?: emptySet()).sorted()) })
+    }
+
     /** Make an old version current again (as a new version, so history of versions is kept). */
     suspend fun restore(versionId: Long, now: Long): Long? {
         val plan = version(versionId) ?: return null

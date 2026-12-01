@@ -267,3 +267,27 @@ since they're no longer in the plan.
 
 **P53. With no block schedule**, the program block card says every week runs the written
 targets and offers no date picker or deload button.
+
+### Added in milestone 8
+**P54. The Edit lift form** uses the prototype's validation messages (weight jump 0.25–50 kg,
+rest 10–900 s…). It accepts "1–2" with an en dash, because it's the app's own form; imported
+JSON still has to use a hyphen (P2). Every save runs the full plan validator and becomes a new
+version tagged "edit".
+
+**P55. Hand-edit flags on the next import.** Where the new plan disagrees with a field you
+changed by hand, the review asks; "Keep mine" is the default. Choosing "Take the new plan's"
+clears that flag. Flags where the new plan agrees stay.
+
+**P56. New exercise ids come from the name** and never reuse an id ever seen, past lifts
+included ("hack-squat-2"), because history belongs to ids. Adding a lift you've done before
+reuses its id and brings its history back.
+
+**P57. The battery guide** shows once on Xiaomi/Redmi/POCO, Samsung, OnePlus, Oppo/Realme and
+Vivo, and is always available in Settings. The app doesn't ask for
+REQUEST_IGNORE_BATTERY_OPTIMIZATIONS (Play restricts it); it opens the right settings screen,
+falling back to the app's details screen.
+
+**P58. Plan editor structure.** Lifts move earlier or later within their block. Blocks move up
+or down. A lift can leave its superset, or pair with the block above. A new lift is added as
+its own block at the end of the day. Removing a lift that's on no other day moves it to Past
+lifts; a day keeps at least one lift.
