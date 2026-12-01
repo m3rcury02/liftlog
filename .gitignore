@@ -1,0 +1,13 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+*.iml
+.idea/
+captures/
+.DS_Store
+# Release signing never goes in the repo. The debug keystore (androidApp/debug.keystore) does.
+*.jks
+release*.keystore
+upload*.keystore
+keystore.properties

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Placeholder barbell; the real icon is chosen in milestone 9. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#F6C22B" android:pathData="M30,52h48v4h-48z" />
+    <path android:fillColor="#F6C22B" android:pathData="M34,38h6v32h-6z" />
+    <path android:fillColor="#F6C22B" android:pathData="M68,38h6v32h-6z" />
+    <path android:fillColor="#F6C22B" android:pathData="M42,43h4v22h-4z" />
+    <path android:fillColor="#F6C22B" android:pathData="M62,43h4v22h-4z" />
+</vector>

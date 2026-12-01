@@ -194,3 +194,24 @@ crash logs (logcat). Two traps, and their fixes:
 
 **P35. Versions.** minSdk 26. targetSdk/compileSdk = the latest stable API, checked at milestone
 1. JDK 21 toolchain. ktlint for formatting (with Compose naming rules); no detekt.
+
+### Added in milestone 1
+**P36. Timer state and sound settings live in SharedPreferences**, not Room. Receivers and
+services read them synchronously when an alarm fires, and they belong to the phone (P11). The
+Room `settings` row keeps `block_start` and `early_deload_week`. SPEC 5 lists sound_on,
+vibrate_on and alarm_volume_mode there; "alarm_volume_mode" is the "Ring in silent mode" switch.
+
+**P37. No cloud backup.** Android Auto Backup to Google Drive is off ("no data leaves the
+device"). Moving to a new phone by cable or direct transfer still works; otherwise use the app's
+backup file.
+
+**P38. `shared` builds a JVM target only for now.** The Android app consumes it directly. This
+avoids AGP 9's separate KMP-Android plugin. `commonMain` stays pure Kotlin, so iOS targets can be
+added later without changing code.
+
+**P39. Toolchain:** AGP 9.5.3 (built-in Kotlin), Kotlin 2.4.21, Gradle 9.9.3, JDK 21.
+compileSdk 37.2 (Compose 1.13 needs 37.1+), targetSdk 37, minSdk 26.
+
+**P40. The alert sound is a bundled beep** (the prototype's three tones, looped with a pause),
+not the phone's alarm ringtone. It's predictable and short, can't be a 3-minute song, and plays
+at the alarm volume.

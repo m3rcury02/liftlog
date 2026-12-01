@@ -33,9 +33,9 @@ INTERNET permission.
 ./gradlew :androidApp:assembleDebug        # APK at androidApp/build/outputs/apk/debug/
 ./gradlew check                            # everything CI runs
 ```
-The Android SDK isn't preinstalled in cloud containers; milestone 1 documents how it's set up
-(`ANDROID_HOME`, `local.properties`). CI (`.github/workflows/ci.yml`) runs `check` and uploads
-the debug APK.
+Cloud containers have no Android SDK and may get HTTP 429 from Maven Central: follow
+`docs/dev-setup.md` first. CI (`.github/workflows/ci.yml`) runs `check` and uploads the debug
+APK; `docs/install.md` tells the owner how to put it on the phone.
 
 ## Ground rules (SPEC 10, plus decisions)
 - `shared` never imports Android or JVM-only APIs. Engine functions take `today` and data as
