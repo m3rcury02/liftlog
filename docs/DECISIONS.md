@@ -316,3 +316,28 @@ release build is unsigned. versionName 1.0.0, versionCode 1.
 **P62. Final-pass fix:** the fallback countdown service now always calls `startForeground()`
 before stopping when it has nothing to count. Stopping first crashes the app on Android 8+
 when the service was started with `startForegroundService()`.
+
+### Added after milestone 9 (asked for by the owner, 2026-12-03)
+**P63. Redesign in Material 3 Expressive.** The prototype's look was a draft; the app now uses
+`MaterialExpressiveTheme` with the expressive motion scheme, rounder shapes (cards 24 dp, heroes
+32 dp) and a full warm colour scheme built around the brand yellow `#F6C22B`. What changed:
+- **Readability fix.** Screens without a `Scaffold` (Settings, Plan) had no `Surface` setting
+  the content colour, so their text rendered near-black on the dark background. The theme now
+  wraps everything in a root `Surface`. Every text/background pair in both schemes is ≥ 4.5:1.
+- **Icons:** Material Symbols Rounded as vector drawables (Apache 2.0, licence in
+  `assets/licenses`), replacing text glyphs such as ↑ ↓ ✓. No icon library dependency.
+- **Shell:** a large heading with icon buttons for Plan and Settings; the day tabs are a
+  connected button group (scrolls sideways when a plan has more than four days).
+- **Day:** a hero card with a progress ring and a big yellow "Up next" button; blocks get
+  shape badges (`MaterialShapes`); lifts sit in segmented groups that animate open.
+- **Rest timer:** a floating panel with a wavy progress line. The waves are still
+  (`waveSpeed = 0`): constant motion next to a countdown was distracting.
+- **Lists:** Settings and Plan use segmented list items; Plan editor rows, history rows and
+  version rows follow the same pattern.
+- **Secondary screens:** large collapsing top bars; one yellow button per screen for the main
+  action (Import plan, Check plan, Accept plan, Save changes, Continue).
+- Headings and labels are sentence case ("Past lifts", "The converter’s choices") instead of
+  all caps, which reads better and is what TalkBack speaks.
+Behaviour, wording of instructions, data and the 48 dp / 320 dp / TalkBack rules are unchanged.
+`Screenshots.kt` renders every screen light and dark at 393 and 320 dp with Robolectric
+(`./gradlew :androidApp:testDebugUnitTest -Pscreenshots --tests '*Screenshots*'`).

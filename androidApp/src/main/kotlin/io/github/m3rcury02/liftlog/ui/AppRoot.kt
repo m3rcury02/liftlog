@@ -2,6 +2,7 @@ package io.github.m3rcury02.liftlog.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,23 +11,25 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryScrollableTabRow
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -52,6 +56,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.m3rcury02.liftlog.AppContainer
+import io.github.m3rcury02.liftlog.R
 import io.github.m3rcury02.liftlog.debug.DebugTools
 import io.github.m3rcury02.liftlog.engine.Dates
 import io.github.m3rcury02.liftlog.engine.Order
@@ -59,6 +64,10 @@ import io.github.m3rcury02.liftlog.permissions.BatteryGuideDialog
 import io.github.m3rcury02.liftlog.permissions.OemBatteryGuide
 import io.github.m3rcury02.liftlog.permissions.TimerReliabilityBanner
 import io.github.m3rcury02.liftlog.ui.all.AllLiftsScreen
+import io.github.m3rcury02.liftlog.ui.common.BrandButton
+import io.github.m3rcury02.liftlog.ui.common.ExpressiveShapes
+import io.github.m3rcury02.liftlog.ui.common.LiftCard
+import io.github.m3rcury02.liftlog.ui.common.Sym
 import io.github.m3rcury02.liftlog.ui.day.DayModel
 import io.github.m3rcury02.liftlog.ui.day.DayScreen
 import io.github.m3rcury02.liftlog.ui.day.WorkoutData
@@ -71,7 +80,6 @@ import io.github.m3rcury02.liftlog.ui.plan.PlanViewModel
 import io.github.m3rcury02.liftlog.ui.progress.ProgressScreen
 import io.github.m3rcury02.liftlog.ui.rest.RestBar
 import io.github.m3rcury02.liftlog.ui.settings.SettingsScreen
-import io.github.m3rcury02.liftlog.ui.theme.DisplayFamily
 import io.github.m3rcury02.liftlog.ui.theme.Lift
 
 /** Top-level screens. Plain state, no navigation library: the app has only a few. */
@@ -147,17 +155,20 @@ fun WorkoutShell(container: AppContainer, vm: WorkoutViewModel, onNavigate: (Str
     LaunchedEffect(Unit) { vm.messages.collect { snackbar.showSnackbar(it) } }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshToday() }
 
-    val menu =
-        buildList<Pair<String, () -> Unit>> {
-            add("Plan" to { onNavigate(Screens.PLAN) })
-            add("Settings" to { onNavigate(Screens.SETTINGS) })
-            addAll(DebugTools.menu(container, scope, vm::message) { onNavigate(Screens.TIMER_TEST) })
-        }
+    val debugMenu = DebugTools.menu(container, scope, vm::message) { onNavigate(Screens.TIMER_TEST) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0),
-        topBar = { Header(data, vm, menu) },
+        topBar = {
+            Header(
+                data,
+                vm,
+                onPlan = { onNavigate(Screens.PLAN) },
+                onSettings = { onNavigate(Screens.SETTINGS) },
+                debugMenu = debugMenu,
+            )
+        },
         bottomBar = {
             timer?.let { t ->
                 RestBar(
@@ -230,28 +241,47 @@ fun WorkoutShell(container: AppContainer, vm: WorkoutViewModel, onNavigate: (Str
     }
 }
 
+/** The brand row (bell badge, name, Plan and Settings), the summary line and the day buttons. */
 @Composable
-private fun Header(data: WorkoutData?, vm: WorkoutViewModel, menu: List<Pair<String, () -> Unit>>) {
+private fun Header(
+    data: WorkoutData?,
+    vm: WorkoutViewModel,
+    onPlan: () -> Unit,
+    onSettings: () -> Unit,
+    debugMenu: List<Pair<String, () -> Unit>>,
+) {
     val c = Lift.colors
     var open by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().background(c.bg).statusBarsPadding()) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.background)
+            .statusBarsPadding()
+            .padding(bottom = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
         Row(
-            Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 10.dp),
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(Modifier.weight(1f)) {
-                Text("RESTBELL", fontSize = 32.sp, fontFamily = DisplayFamily, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.5.sp)
-                data?.let {
-                    summary(it)
-                }?.let { Text(it, fontSize = 14.sp, color = c.muted, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+            Box(Modifier.size(36.dp).background(c.accent, ExpressiveShapes.cookie), contentAlignment = Alignment.Center) {
+                Sym(R.drawable.ms_notifications_active_fill1, null, tint = c.onAccent, size = 20.dp)
             }
-            if (menu.isNotEmpty()) {
+            Text(
+                "Restbell",
+                style = MaterialTheme.typography.headlineMedium,
+                maxLines = 1,
+                modifier = Modifier.weight(1f).padding(start = 10.dp).semantics { heading() },
+            )
+            IconButton(onClick = onPlan, shapes = IconButtonDefaults.shapes()) { Sym(R.drawable.ms_list_alt, "Plan") }
+            IconButton(onClick = onSettings, shapes = IconButtonDefaults.shapes()) { Sym(R.drawable.ms_settings, "Settings") }
+            if (debugMenu.isNotEmpty()) {
                 Box {
-                    IconButton(onClick = { open = true }, modifier = Modifier.semantics { contentDescription = "More options" }) {
-                        Text("⋮", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    IconButton(onClick = { open = true }, shapes = IconButtonDefaults.shapes()) {
+                        Sym(R.drawable.ms_more_vert, "More options")
                     }
                     DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                        menu.forEach { (label, action) ->
+                        debugMenu.forEach { (label, action) ->
                             DropdownMenuItem(text = { Text(label) }, onClick = {
                                 open = false
                                 action()
@@ -261,39 +291,87 @@ private fun Header(data: WorkoutData?, vm: WorkoutViewModel, menu: List<Pair<Str
                 }
             }
         }
+        data?.let { summary(it) }?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodyMedium,
+                color = c.muted,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+        }
         val plan = data?.plan?.plan
         if (data != null && plan != null) {
             val selected = vm.currentDayId(data)
             val next = Order.nextDay(plan.days, data.history, data.today).id
             val tabs = plan.days.map { it.id to it.name } + (WorkoutViewModel.ALL to "All lifts")
-            val index = tabs.indexOfFirst { it.first == selected }.coerceAtLeast(0)
-            val tabContent: @Composable () -> Unit = {
-                tabs.forEach { (id, name) ->
-                    Tab(
-                        selected = id == selected,
-                        onClick = { vm.selectTab(id) },
-                        modifier = Modifier.testTag("tab-$id"),
-                        text = {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold)
-                                if (id == next) {
-                                    Box(
-                                        Modifier.size(8.dp).background(c.accent, CircleShape).semantics { contentDescription = "next up" },
-                                    )
-                                }
-                            }
-                        },
+            // Up to 4 days fit side by side at 320 dp; more scroll sideways (DECISIONS P29).
+            DayButtons(tabs, selected, next, scrollable = plan.days.size > 4, onSelect = vm::selectTab)
+        }
+    }
+}
+
+/** The days as a connected button group (Material 3 Expressive); the next day has a dot. */
+@Composable
+private fun DayButtons(
+    tabs: List<Pair<String, String>>,
+    selected: String?,
+    next: String,
+    scrollable: Boolean,
+    onSelect: (String) -> Unit,
+) {
+    val c = Lift.colors
+    val s = MaterialTheme.colorScheme
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp)
+            .let { if (scrollable) it.horizontalScroll(rememberScrollState()) else it }
+            .padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+    ) {
+        tabs.forEachIndexed { i, (id, name) ->
+            val checked = id == selected
+            ToggleButton(
+                checked = checked,
+                onCheckedChange = { onSelect(id) },
+                modifier =
+                    (if (scrollable) Modifier else Modifier.weight(1f))
+                        .heightIn(min = 48.dp)
+                        .testTag("tab-$id"),
+                shapes =
+                    when (i) {
+                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                        tabs.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                    },
+                colors =
+                    ToggleButtonDefaults.colors(
+                        containerColor = s.surfaceContainerHigh,
+                        contentColor = s.onSurface,
+                        checkedContainerColor = c.accent,
+                        checkedContentColor = c.onAccent,
+                    ),
+                contentPadding = PaddingValues(horizontal = if (scrollable) 16.dp else 4.dp),
+            ) {
+                Text(
+                    name,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp),
+                )
+                if (id == next) {
+                    Box(
+                        Modifier
+                            .padding(start = 5.dp)
+                            .size(7.dp)
+                            .background(if (checked) c.onAccent else c.accentText, CircleShape)
+                            .semantics { contentDescription = "next up" },
                     )
                 }
             }
-            // Up to 4 days fit as fixed tabs at 320 dp; more scroll sideways (DECISIONS P29).
-            if (plan.days.size <= 4) {
-                PrimaryTabRow(selectedTabIndex = index, containerColor = c.bg) { tabContent() }
-            } else {
-                PrimaryScrollableTabRow(selectedTabIndex = index, containerColor = c.bg, edgePadding = 8.dp) { tabContent() }
-            }
         }
-        HorizontalDivider(color = c.line)
     }
 }
 
@@ -317,22 +395,20 @@ private fun summary(d: WorkoutData) =
         }
     }
 
+/** An empty state: a shaped badge, a title, a line of help and maybe an action. */
 @Composable
 fun Notice(title: String, body: String, padding: PaddingValues, action: Pair<String, () -> Unit>? = null) {
     val c = Lift.colors
-    Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .background(c.surface, MaterialTheme.shapes.large)
-                .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Text(title.uppercase(), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-            Text(body, color = c.muted)
-            action?.let { (label, onClick) ->
-                Button(onClick = onClick, modifier = Modifier.padding(top = 8.dp).testTag("notice-action")) {
-                    Text(label, fontWeight = FontWeight.Bold)
+    Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp)) {
+        LiftCard(shape = MaterialTheme.shapes.extraLarge) {
+            Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.size(76.dp).background(c.accent, ExpressiveShapes.sunny), contentAlignment = Alignment.Center) {
+                    Sym(R.drawable.ms_fitness_center_fill1, null, tint = c.onAccent, size = 36.dp)
+                }
+                Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+                Text(body, style = MaterialTheme.typography.bodyMedium, color = c.muted)
+                action?.let { (label, onClick) ->
+                    BrandButton(label, onClick, Modifier.padding(top = 8.dp).testTag("notice-action"), icon = R.drawable.ms_list_alt)
                 }
             }
         }

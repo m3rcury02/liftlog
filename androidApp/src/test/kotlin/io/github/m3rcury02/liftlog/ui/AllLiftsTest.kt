@@ -79,11 +79,11 @@ class AllLiftsTest {
     @Test
     fun headerBlockCardAndPastLifts() {
         showAll()
-        compose.onNodeWithText("sessions logged since 29 Sep", substring = true).assertExists()
+        compose.onNodeWithText("sessions logged since 29\u00A0Sep", substring = true).assertExists()
         compose.onNodeWithText("Week 8 · Full targets", substring = true).assertExists()
         compose.onNodeWithText("Deload next week.", substring = true).assertExists()
         compose.onNodeWithText("Next deload: week of 23 Nov.").assertExists()
-        compose.onNodeWithText("PAST LIFTS").performScrollTo().assertExists()
+        compose.onNodeWithText("Past lifts").performScrollTo().assertExists()
         listOf("bench-press", "cable-curl", "hammer-curl").forEach { compose.onNodeWithTag("record-$it").performScrollTo().assertExists() }
         assertEquals(3, compose.onAllNodesWithText("Last logged", substring = true, useUnmergedTree = true).fetchSemanticsNodes().size)
     }

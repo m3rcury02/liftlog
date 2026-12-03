@@ -1,21 +1,29 @@
 package io.github.m3rcury02.liftlog.ui.plan
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -29,11 +37,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.m3rcury02.liftlog.R
 import io.github.m3rcury02.liftlog.plan.PlanDiff
 import io.github.m3rcury02.liftlog.ui.common.Body
+import io.github.m3rcury02.liftlog.ui.common.BrandButton
+import io.github.m3rcury02.liftlog.ui.common.ExpressiveShapes
+import io.github.m3rcury02.liftlog.ui.common.IconBadge
+import io.github.m3rcury02.liftlog.ui.common.LiftCard
 import io.github.m3rcury02.liftlog.ui.common.Muted
+import io.github.m3rcury02.liftlog.ui.common.OutlineButton
 import io.github.m3rcury02.liftlog.ui.common.SubScreen
+import io.github.m3rcury02.liftlog.ui.common.Sym
 import io.github.m3rcury02.liftlog.ui.common.TitledCard
+import io.github.m3rcury02.liftlog.ui.common.TonalButton
+import io.github.m3rcury02.liftlog.ui.common.Tone
 import io.github.m3rcury02.liftlog.ui.common.readClipboard
 import io.github.m3rcury02.liftlog.ui.theme.DataFamily
 import io.github.m3rcury02.liftlog.ui.theme.Lift
@@ -61,35 +78,50 @@ private fun PasteStep(vm: PlanViewModel) {
         label = { Text("LLM reply or plan JSON") },
         minLines = 8,
         maxLines = 16,
-        textStyle = TextStyle(fontFamily = DataFamily, fontSize = 12.sp),
+        shape = MaterialTheme.shapes.large,
+        textStyle = TextStyle(fontFamily = DataFamily, fontSize = 13.sp, lineHeight = 18.sp),
+        colors =
+            OutlinedTextFieldDefaults.colors(
+                unfocusedContainerColor = c.surface,
+                focusedContainerColor = c.surface,
+                unfocusedBorderColor = c.line,
+            ),
         modifier = Modifier.fillMaxWidth().testTag("paste-box"),
     )
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(
-            onClick = { readClipboard(context)?.let { vm.pasted = it } },
-            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-        ) { Text("Paste from clipboard", fontWeight = FontWeight.Bold) }
-        Button(
-            onClick = { vm.check() },
+        TonalButton(
+            "Paste",
+            { readClipboard(context)?.let { vm.pasted = it } },
+            Modifier.weight(1f),
+            icon = R.drawable.ms_content_paste,
+            minHeight = 56.dp,
+        )
+        BrandButton(
+            "Check plan",
+            { vm.check() },
+            Modifier.weight(1f).testTag("check-plan"),
+            icon = R.drawable.ms_checklist,
             enabled = vm.pasted.isNotBlank(),
-            modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("check-plan"),
-        ) { Text("Check plan", fontWeight = FontWeight.Bold) }
+        )
     }
     if (vm.problems.isNotEmpty()) {
-        TitledCard("${vm.problems.size} ${if (vm.problems.size == 1) "problem" else "problems"} · nothing was imported") {
-            Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        val n = vm.problems.size
+        TitledCard("$n ${if (n == 1) "problem" else "problems"} · nothing was imported", icon = R.drawable.ms_warning, tone = Tone.WARN) {
+            Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 vm.problems.forEach { p ->
-                    Text(
-                        buildAnnotatedString {
-                            if (p.path.isNotEmpty()) {
-                                withStyle(SpanStyle(fontFamily = DataFamily, fontWeight = FontWeight.Bold)) { append(p.path) }
-                                append(": ")
-                            }
-                            append(p.message)
-                        },
-                        color = c.warn,
-                        fontSize = 14.sp,
-                    )
+                    Surface(shape = MaterialTheme.shapes.small, color = c.warnBg, contentColor = c.onWarnBg) {
+                        Text(
+                            buildAnnotatedString {
+                                if (p.path.isNotEmpty()) {
+                                    withStyle(SpanStyle(fontFamily = DataFamily, fontWeight = FontWeight.Bold)) { append(p.path) }
+                                    append(": ")
+                                }
+                                append(p.message)
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                        )
+                    }
                 }
             }
             Muted("Ask the LLM to fix these and send the plan again, or edit the JSON above.")
@@ -100,36 +132,49 @@ private fun PasteStep(vm: PlanViewModel) {
 @Composable
 private fun ReviewStep(vm: PlanViewModel, r: Review, onDone: (String) -> Unit) {
     val d = r.diff
-    Text(r.plan.name, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+    val c = Lift.colors
+    LiftCard(shape = MaterialTheme.shapes.extraLarge) {
+        Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Box(Modifier.size(52.dp).background(c.accent, ExpressiveShapes.cookie), contentAlignment = Alignment.Center) {
+                Sym(R.drawable.ms_description, null, tint = c.onAccent, size = 26.dp)
+            }
+            Column(Modifier.weight(1f)) {
+                Text(r.plan.name, style = MaterialTheme.typography.titleLarge)
+                Muted(if (r.current == null) "Your first plan" else "Replaces “${r.current.name}”")
+            }
+        }
+    }
     SummaryCard(r.summary)
 
-    TitledCard("Changes") {
+    TitledCard("Changes", icon = R.drawable.ms_merge) {
         if (r.current == null) {
             Body("This is your first plan: ${d.new.size} exercises.")
-            if (d.kept.any {
-                    it.returning
-                }
-            ) {
+            if (d.kept.any { it.returning }) {
                 Body("${d.kept.count { it.returning }} already have history from a backup; it stays with them.")
             }
         } else {
             val changed = d.kept.filter { it.renamed || it.moves.isNotEmpty() || it.changes.isNotEmpty() || it.returning }
-            Body(
+            ChangeGroup(
+                Tone.SECONDARY,
+                R.drawable.ms_check,
                 "Kept: ${d.kept.size}" + if (changed.isEmpty()) ", unchanged." else ", of which ${changed.size} changed:",
-                weight = FontWeight.SemiBold,
-            )
-            changed.forEach { k ->
-                Column(Modifier.padding(start = 8.dp)) {
-                    Body(if (k.renamed) "${k.oldName} → ${k.newName}" else k.newName, weight = FontWeight.SemiBold)
-                    if (k.returning) Muted("Back in the plan, with its history")
-                    k.moves.forEach { Muted("Moved: $it") }
-                    k.changes.forEach { Muted(it) }
+            ) {
+                changed.forEach { k ->
+                    Column {
+                        Body(if (k.renamed) "${k.oldName} → ${k.newName}" else k.newName, weight = FontWeight.SemiBold)
+                        if (k.returning) Muted("Back in the plan, with its history")
+                        k.moves.forEach { Muted("Moved: $it") }
+                        k.changes.forEach { Muted(it) }
+                    }
                 }
             }
-            if (d.new.isNotEmpty()) Body("New: ${d.new.joinToString(", ") { it.name }}", weight = FontWeight.SemiBold)
+            if (d.new.isNotEmpty()) {
+                ChangeGroup(Tone.GOOD, R.drawable.ms_add, "New: ${d.new.joinToString(", ") { it.name }}") {}
+            }
             if (d.retired.isNotEmpty()) {
-                Body("Retired: ${d.retired.joinToString(", ") { it.name }}", weight = FontWeight.SemiBold)
-                Muted("They move to Past lifts. Their history stays.")
+                ChangeGroup(Tone.WARN, R.drawable.ms_history, "Retired: ${d.retired.joinToString(", ") { it.name }}") {
+                    Muted("They move to Past lifts. Their history stays.")
+                }
             }
             if (!d.hasChanges) Muted("Nothing changes: this is the same as your current plan.")
         }
@@ -140,20 +185,38 @@ private fun ReviewStep(vm: PlanViewModel, r: Review, onDone: (String) -> Unit) {
 
     ConverterNotes(r.plan.decisions, r.plan.warnings + r.validatorWarnings.map { it.message })
 
-    Button(
-        onClick = { vm.accept(onDone) },
+    BrandButton(
+        "Accept plan",
+        { vm.accept(onDone) },
+        Modifier.fillMaxWidth().testTag("accept-plan"),
+        icon = R.drawable.ms_check,
         enabled = !vm.busy,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("accept-plan"),
-    ) { Text("Accept plan", fontWeight = FontWeight.Bold) }
+    )
     Muted("Accepting makes a new plan version. Old versions and every logged set stay. A backup is saved first.")
-    OutlinedButton(onClick = { vm.backToPaste() }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Back") }
+    OutlineButton("Back", { vm.backToPaste() }, Modifier.fillMaxWidth(), icon = R.drawable.ms_arrow_back)
+}
+
+@Composable
+private fun ChangeGroup(
+    tone: Tone,
+    @DrawableRes icon: Int,
+    title: String,
+    body: @Composable ColumnScope.() -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        IconBadge(icon, tone = tone, size = 28.dp, iconSize = 18.dp)
+        Column(Modifier.weight(1f).padding(top = 3.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Body(title, weight = FontWeight.SemiBold)
+            body()
+        }
+    }
 }
 
 /** "Treat as the same lift" or "Keep separate" (SPEC 4, DECISIONS P5, P6). */
 @Composable
 private fun DuplicateChoice(vm: PlanViewModel, r: Review, n: PlanDiff.New) {
     val chosen = r.choices[n.id]
-    TitledCard("Possible duplicate") {
+    TitledCard("Possible duplicate", icon = R.drawable.ms_call_split, tone = Tone.ACCENT) {
         Body("“${n.name}” is new, but its name matches:")
         Column(Modifier.selectableGroup()) {
             n.possibleDuplicates.forEach { old ->
@@ -183,7 +246,7 @@ private fun DuplicateChoice(vm: PlanViewModel, r: Review, n: PlanDiff.New) {
 @Composable
 private fun EditChoice(vm: PlanViewModel, r: Review, cf: io.github.m3rcury02.liftlog.plan.UserEdits.Conflict) {
     val theirs = Review.key(cf) in r.takeTheirs
-    TitledCard("You changed this by hand") {
+    TitledCard("You changed this by hand", icon = R.drawable.ms_edit, tone = Tone.ACCENT) {
         Body(cf.label, weight = FontWeight.SemiBold)
         Column(Modifier.selectableGroup()) {
             Option(
@@ -208,18 +271,32 @@ private fun EditChoice(vm: PlanViewModel, r: Review, cf: io.github.m3rcury02.lif
 
 @Composable
 private fun Option(selected: Boolean, enabled: Boolean, text: String, detail: String, tag: String, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
-            .testTag(tag),
-        verticalAlignment = Alignment.CenterVertically,
+    val c = Lift.colors
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = if (selected) c.accentSoft else Color.Transparent,
+        border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) c.accentText else c.line),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
     ) {
-        RadioButton(selected = selected, onClick = null, enabled = enabled)
-        Column(Modifier.padding(start = 8.dp)) {
-            Body(text, weight = FontWeight.SemiBold)
-            Muted(detail)
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+                .testTag(tag)
+                .padding(end = 12.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RadioButton(selected = selected, onClick = null, enabled = enabled, modifier = Modifier.padding(horizontal = 12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (enabled) Color.Unspecified else c.muted,
+                )
+                Muted(detail)
+            }
         }
     }
 }

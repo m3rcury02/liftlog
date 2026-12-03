@@ -7,8 +7,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -20,9 +24,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.m3rcury02.liftlog.R
 import io.github.m3rcury02.liftlog.engine.Dates
 import io.github.m3rcury02.liftlog.engine.Format
 import io.github.m3rcury02.liftlog.engine.SessionLog
@@ -31,6 +39,9 @@ import io.github.m3rcury02.liftlog.plan.ExerciseDef
 import io.github.m3rcury02.liftlog.plan.LiftPlan
 import io.github.m3rcury02.liftlog.ui.common.Muted
 import io.github.m3rcury02.liftlog.ui.common.NumberBox
+import io.github.m3rcury02.liftlog.ui.common.OutlineButton
+import io.github.m3rcury02.liftlog.ui.common.Sym
+import io.github.m3rcury02.liftlog.ui.common.segmentShape
 import io.github.m3rcury02.liftlog.ui.theme.DataFamily
 import io.github.m3rcury02.liftlog.ui.theme.Lift
 import kotlinx.coroutines.delay
@@ -68,39 +79,56 @@ fun HistoryList(
         }
     }
     val list = if (showAll) all else all.take(HISTORY_CAP)
-    Column(Modifier.fillMaxWidth()) {
-        list.forEach { e ->
-            HorizontalDivider(color = c.line)
-            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    val day = plan?.day(e.dayId)?.name ?: "Day ${e.dayId}"
-                    Text("${Dates.day(e.date, today)} · $day", color = c.muted, fontSize = 13.sp)
-                    Text(Weights.sessionText(ex.load, e), fontFamily = DataFamily, fontSize = 14.sp)
-                    Weights.rirText(e.rir).takeIf {
-                        it.isNotEmpty()
-                    }?.let { Text(it, fontFamily = DataFamily, fontSize = 12.sp, color = c.muted) }
-                }
-                TextButton(onClick = { editing = e }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Edit") }
-                val confirming = confirm == e
-                TextButton(
-                    onClick = {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        list.forEachIndexed { i, e ->
+            Surface(shape = segmentShape(i, list.size, outer = 16.dp, inner = 4.dp), color = c.sunken, contentColor = c.ink) {
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        val day = plan?.day(e.dayId)?.name ?: "Day ${e.dayId}"
+                        Text("${Dates.day(e.date, today)} · $day", color = c.muted, style = MaterialTheme.typography.bodySmall)
+                        Text(Weights.sessionText(ex.load, e), fontFamily = DataFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        Weights.rirText(e.rir).takeIf {
+                            it.isNotEmpty()
+                        }?.let { Text(it, fontFamily = DataFamily, fontSize = 12.sp, color = c.muted) }
+                    }
+                    val confirming = confirm == e
+                    if (!confirming) {
+                        IconButton(onClick = { editing = e }, shapes = IconButtonDefaults.shapes()) {
+                            Sym(R.drawable.ms_edit, "Edit ${Dates.day(e.date, today)}", tint = c.muted, size = 22.dp)
+                        }
+                    }
+                    val delete = {
                         if (confirming) {
                             confirm = null
                             onDelete(e)
                         } else {
                             confirm = e
                         }
-                    },
-                    modifier = Modifier.heightIn(min = 48.dp).testTag("delete-${e.date}"),
-                ) {
-                    Text(if (confirming) "Tap again to delete" else "Delete", color = if (confirming) c.warn else c.muted)
+                    }
+                    if (confirming) {
+                        Button(
+                            onClick = delete,
+                            shapes = ButtonDefaults.shapes(),
+                            colors = ButtonDefaults.buttonColors(containerColor = c.warn, contentColor = MaterialTheme.colorScheme.onError),
+                            modifier = Modifier.heightIn(min = 48.dp).padding(end = 6.dp).testTag("delete-${e.date}"),
+                        ) { Text("Tap again to delete", style = MaterialTheme.typography.labelLarge) }
+                    } else {
+                        IconButton(
+                            onClick = delete,
+                            shapes = IconButtonDefaults.shapes(),
+                            modifier = Modifier.testTag("delete-${e.date}"),
+                        ) {
+                            Sym(R.drawable.ms_delete, "Delete ${Dates.day(e.date, today)}", tint = c.muted, size = 22.dp)
+                        }
+                    }
                 }
             }
         }
         if (list.size < all.size) {
-            OutlinedButton(onClick = {
-                showAll = true
-            }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Show all ${all.size}") }
+            OutlineButton("Show all ${all.size}", { showAll = true }, Modifier.fillMaxWidth().padding(top = 8.dp))
         }
     }
     editing?.let { e ->
@@ -121,7 +149,8 @@ private fun EntryEditDialog(ex: ExerciseDef, e: SessionLog, today: LocalDate, on
     var error by remember(e) { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("${ex.name} · ${Dates.day(e.date, today)}") },
+        icon = { Sym(R.drawable.ms_edit, null) },
+        title = { Text("${ex.name} · ${Dates.day(e.date, today)}", style = MaterialTheme.typography.titleLarge) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -147,7 +176,8 @@ private fun EntryEditDialog(ex: ExerciseDef, e: SessionLog, today: LocalDate, on
                                 1.4f,
                             ),
                             decimal = true,
-                            height = 44.dp,
+                            height = 48.dp,
+                            container = c.sunken,
                             textStyle = androidx.compose.ui.text.TextStyle(fontSize = 16.sp),
                         )
                         NumberBox(
@@ -160,7 +190,8 @@ private fun EntryEditDialog(ex: ExerciseDef, e: SessionLog, today: LocalDate, on
                             Modifier.weight(
                                 1f,
                             ),
-                            height = 44.dp,
+                            height = 48.dp,
+                            container = c.sunken,
                             textStyle = androidx.compose.ui.text.TextStyle(fontSize = 16.sp),
                         )
                         NumberBox(
@@ -172,16 +203,28 @@ private fun EntryEditDialog(ex: ExerciseDef, e: SessionLog, today: LocalDate, on
                             Modifier.weight(
                                 1f,
                             ),
-                            height = 44.dp,
+                            height = 48.dp,
+                            container = c.sunken,
                             textStyle = androidx.compose.ui.text.TextStyle(fontSize = 16.sp),
                         )
                     }
                 }
-                error?.let { Text(it, color = c.warn, fontWeight = FontWeight.SemiBold) }
+                error?.let {
+                    Text(
+                        it,
+                        color = c.warn,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier =
+                            Modifier.semantics {
+                                liveRegion =
+                                    LiveRegionMode.Polite
+                            },
+                    )
+                }
             }
         },
         confirmButton = {
-            TextButton(onClick = {
+            Button(shapes = ButtonDefaults.shapes(), onClick = {
                 val parsed =
                     rows.map { (w, r, q) ->
                         Triple(Format.parseWeight(w), r.toIntOrNull()?.takeIf { it > 0 }, q.toIntOrNull()?.coerceIn(0, 9))
@@ -191,7 +234,7 @@ private fun EntryEditDialog(ex: ExerciseDef, e: SessionLog, today: LocalDate, on
                 } else {
                     onSave(parsed.map { Triple(it.first!!, it.second!!, it.third) })
                 }
-            }) { Text("Save", fontWeight = FontWeight.Bold) }
+            }) { Text("Save", style = MaterialTheme.typography.labelLarge) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )

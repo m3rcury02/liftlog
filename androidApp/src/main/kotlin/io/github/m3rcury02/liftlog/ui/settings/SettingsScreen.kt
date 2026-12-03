@@ -3,14 +3,18 @@ package io.github.m3rcury02.liftlog.ui.settings
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -25,12 +29,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.m3rcury02.liftlog.AppContainer
 import io.github.m3rcury02.liftlog.BuildConfig
+import io.github.m3rcury02.liftlog.R
 import io.github.m3rcury02.liftlog.backup.Backup
 import io.github.m3rcury02.liftlog.backup.BackupMergePlan
 import io.github.m3rcury02.liftlog.data.ImportPreview
@@ -40,9 +46,14 @@ import io.github.m3rcury02.liftlog.plan.PlanValidator
 import io.github.m3rcury02.liftlog.timer.TimerMode
 import io.github.m3rcury02.liftlog.ui.WorkoutViewModel
 import io.github.m3rcury02.liftlog.ui.common.Body
+import io.github.m3rcury02.liftlog.ui.common.ExpressiveShapes
+import io.github.m3rcury02.liftlog.ui.common.IconBadge
+import io.github.m3rcury02.liftlog.ui.common.LiftCard
 import io.github.m3rcury02.liftlog.ui.common.Muted
 import io.github.m3rcury02.liftlog.ui.common.SubScreen
-import io.github.m3rcury02.liftlog.ui.common.TitledCard
+import io.github.m3rcury02.liftlog.ui.common.Sym
+import io.github.m3rcury02.liftlog.ui.common.Tag
+import io.github.m3rcury02.liftlog.ui.common.Tone
 import io.github.m3rcury02.liftlog.ui.theme.Lift
 import kotlinx.coroutines.launch
 
@@ -81,51 +92,103 @@ fun SettingsScreen(container: AppContainer, onReviewBackupPlan: (String) -> Unit
         }
 
     SubScreen("Settings", onBack, snackbar) {
-        TitledCard("Rest timer") {
-            ToggleRow("Timer sound", "The beep when a rest ends.", container.prefs.soundOn) { container.prefs.soundOn = it }
-            ToggleRow("Ring in silent mode", "Plays at alarm volume, which silent mode doesn’t mute.", container.prefs.ringInSilent) {
-                container.prefs.ringInSilent = it
+        GroupLabel("Rest timer")
+        val timerItems = 6
+        Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+            ToggleItem(0, timerItems, R.drawable.ms_volume_up, "Timer sound", "The beep when a rest ends.", container.prefs.soundOn) {
+                container.prefs.soundOn = it
             }
-            ToggleRow("Vibration", "Vibrates when a rest ends.", container.prefs.vibrateOn) { container.prefs.vibrateOn = it }
-            StatusRow("Alarms & reminders", if (perms.exactAlarms) "Allowed" else "Off", !perms.exactAlarms) {
-                context.startActivity(container.permissions.exactAlarmSettingsIntent())
+            ToggleItem(
+                1,
+                timerItems,
+                R.drawable.ms_notifications_active_fill1,
+                "Ring in silent mode",
+                "Plays at alarm volume, which silent mode doesn’t mute.",
+                container.prefs.ringInSilent,
+            ) { container.prefs.ringInSilent = it }
+            ToggleItem(2, timerItems, R.drawable.ms_vibration, "Vibration", "Vibrates when a rest ends.", container.prefs.vibrateOn) {
+                container.prefs.vibrateOn = it
             }
-            StatusRow("Notifications", if (perms.notifications) "Allowed" else "Off", !perms.notifications) {
-                context.startActivity(container.permissions.notificationSettingsIntent())
-            }
-            Muted(
-                if (mode == TimerMode.EXACT_ALARM) {
-                    "The timer uses an exact alarm, the most reliable way to ring on time."
-                } else {
-                    "The timer uses its backup mode, which some phones delay. Turn on Alarms & reminders to fix that."
-                },
-            )
-            OutlinedButton(onClick = { guide = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text("Battery settings for this phone", fontWeight = FontWeight.Bold)
+            StatusItem(
+                3,
+                timerItems,
+                R.drawable.ms_alarm,
+                "Alarms & reminders",
+                if (perms.exactAlarms) "Rings on time with the screen off." else "Off: the timer may ring late.",
+                perms.exactAlarms,
+            ) { context.startActivity(container.permissions.exactAlarmSettingsIntent()) }
+            StatusItem(
+                4,
+                timerItems,
+                R.drawable.ms_notifications,
+                "Notifications",
+                if (perms.notifications) "The countdown shows on your lock screen." else "Off: no countdown on the lock screen.",
+                perms.notifications,
+            ) { context.startActivity(container.permissions.notificationSettingsIntent()) }
+            ActionItem(
+                5,
+                timerItems,
+                R.drawable.ms_battery_saver,
+                "Battery settings for this phone",
+                "Stop the battery saver from killing the timer.",
+            ) {
+                guide = true
             }
         }
+        Muted(
+            if (mode == TimerMode.EXACT_ALARM) {
+                "The timer uses an exact alarm, the most reliable way to ring on time."
+            } else {
+                "The timer uses its backup mode, which some phones delay. Turn on Alarms & reminders to fix that."
+            },
+            Modifier.padding(horizontal = 4.dp),
+        )
 
-        TitledCard("Backup") {
-            Body("A backup file holds your plan, every logged set and your block dates. Keep one somewhere safe, like Google Drive.")
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(
-                    onClick = { exportLauncher.launch("restbell-backup-${WorkoutViewModel.systemToday()}.json") },
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("export-backup"),
-                ) { Text("Export backup", fontWeight = FontWeight.Bold) }
-                OutlinedButton(
-                    onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("import-backup"),
-                ) { Text("Import backup", fontWeight = FontWeight.Bold) }
-            }
-            Muted(
-                "Importing only adds: nothing on this phone is changed or deleted. Restbell also keeps its own copy before every import or plan change (the last 5).",
-            )
+        GroupLabel("Backup")
+        Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+            ActionItem(
+                0,
+                2,
+                R.drawable.ms_file_upload,
+                "Export backup",
+                "A file with your plan, every logged set and your block dates.",
+                Modifier.testTag("export-backup"),
+            ) { exportLauncher.launch("restbell-backup-${WorkoutViewModel.systemToday()}.json") }
+            ActionItem(
+                1,
+                2,
+                R.drawable.ms_file_download,
+                "Import backup",
+                "Only adds: nothing on this phone is changed or deleted.",
+                Modifier.testTag("import-backup"),
+            ) { importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
         }
+        Muted(
+            "Keep a backup somewhere safe, like Google Drive. Restbell also keeps its own copy before every import or plan change (the last 5).",
+            Modifier.padding(horizontal = 4.dp),
+        )
 
-        TitledCard("About") {
-            Body("Restbell ${BuildConfig.VERSION_NAME}", weight = FontWeight.SemiBold)
-            Body("No account and no internet permission: your data stays on this phone unless you export a backup.")
-            Muted("Fonts: Atkinson Hyperlegible Next and Mono (Braille Institute), Big Shoulders Display. SIL Open Font License 1.1.")
+        GroupLabel("About")
+        LiftCard {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Box(Modifier.size(52.dp).background(Lift.colors.accent, ExpressiveShapes.cookie), contentAlignment = Alignment.Center) {
+                        Sym(R.drawable.ms_notifications_active_fill1, null, tint = Lift.colors.onAccent, size = 28.dp)
+                    }
+                    Column {
+                        Text("Restbell", style = MaterialTheme.typography.headlineSmall)
+                        Muted("Version ${BuildConfig.VERSION_NAME}")
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Sym(R.drawable.ms_shield, null, tint = Lift.colors.good, size = 20.dp)
+                    Body("No account and no internet permission: your data stays on this phone unless you export a backup.")
+                }
+                Muted(
+                    "Fonts: Atkinson Hyperlegible Next and Mono (Braille Institute), Big Shoulders Display; SIL Open Font License 1.1. " +
+                        "Icons: Material Symbols (Google), Apache License 2.0.",
+                )
+            }
         }
     }
 
@@ -165,11 +228,12 @@ private fun ImportDialog(
     val m = p.merge
     AlertDialog(
         onDismissRequest = onCancel,
+        icon = { Sym(if (b == null) R.drawable.ms_warning else R.drawable.ms_file_download, null) },
         title = { Text(if (b == null) "Can’t import this file" else "Import backup") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (b == null || m == null) {
-                    p.check.errors.take(8).forEach { Text("• $it", color = Lift.colors.warn) }
+                    p.check.errors.take(8).forEach { Text("• $it", color = Lift.colors.warn, style = MaterialTheme.typography.bodyMedium) }
                     if (p.check.errors.size > 8) Muted("…and ${p.check.errors.size - 8} more.")
                 } else {
                     b.exportedAt?.let { Muted("Exported $it") }
@@ -207,31 +271,90 @@ private fun ImportDialog(
 }
 
 @Composable
-private fun ToggleRow(title: String, detail: String, initial: Boolean, onChange: (Boolean) -> Unit) {
-    var on by remember { mutableStateOf(initial) }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .toggleable(value = on, role = Role.Switch) {
-                on = it
-                onChange(it)
-            },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, fontWeight = FontWeight.SemiBold)
-            Muted(detail)
-        }
-        Switch(checked = on, onCheckedChange = null)
-    }
+private fun GroupLabel(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleSmall,
+        color = Lift.colors.accentText,
+        modifier = Modifier.padding(start = 4.dp, top = 8.dp).semantics { heading() },
+    )
 }
 
 @Composable
-private fun StatusRow(title: String, value: String, warn: Boolean, onOpen: () -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-        Text(value, color = if (warn) Lift.colors.warn else Lift.colors.good, fontWeight = FontWeight.Bold)
-        TextButton(onClick = onOpen, modifier = Modifier.heightIn(min = 48.dp)) { Text("Open") }
-    }
+private fun ToggleItem(
+    index: Int,
+    count: Int,
+    @DrawableRes icon: Int,
+    title: String,
+    detail: String,
+    initial: Boolean,
+    onChange: (Boolean) -> Unit,
+) {
+    var on by remember { mutableStateOf(initial) }
+    SegmentedListItem(
+        checked = on,
+        onCheckedChange = {
+            on = it
+            onChange(it)
+        },
+        shapes = ListItemDefaults.segmentedShapes(index, count),
+        leadingContent = { IconBadge(icon, size = 40.dp, iconSize = 22.dp) },
+        trailingContent = { Switch(checked = on, onCheckedChange = null) },
+        supportingContent = { Text(detail) },
+        colors = itemColors(),
+    ) { Text(title, style = MaterialTheme.typography.titleMedium) }
 }
+
+@Composable
+private fun StatusItem(
+    index: Int,
+    count: Int,
+    @DrawableRes icon: Int,
+    title: String,
+    detail: String,
+    ok: Boolean,
+    onOpen: () -> Unit,
+) {
+    SegmentedListItem(
+        onClick = onOpen,
+        shapes = ListItemDefaults.segmentedShapes(index, count),
+        leadingContent = { IconBadge(icon, tone = if (ok) Tone.SECONDARY else Tone.WARN, size = 40.dp, iconSize = 22.dp) },
+        trailingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Tag(if (ok) "Allowed" else "Off", if (ok) Tone.GOOD else Tone.WARN)
+                Sym(R.drawable.ms_chevron_right, null, tint = Lift.colors.muted)
+            }
+        },
+        supportingContent = { Text(detail) },
+        colors = itemColors(),
+    ) { Text(title, style = MaterialTheme.typography.titleMedium) }
+}
+
+@Composable
+private fun ActionItem(
+    index: Int,
+    count: Int,
+    @DrawableRes icon: Int,
+    title: String,
+    detail: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    SegmentedListItem(
+        onClick = onClick,
+        shapes = ListItemDefaults.segmentedShapes(index, count),
+        modifier = modifier,
+        leadingContent = { IconBadge(icon, size = 40.dp, iconSize = 22.dp) },
+        trailingContent = { Sym(R.drawable.ms_chevron_right, null, tint = Lift.colors.muted) },
+        supportingContent = { Text(detail) },
+        colors = itemColors(),
+    ) { Text(title, style = MaterialTheme.typography.titleMedium) }
+}
+
+@Composable
+private fun itemColors() =
+    ListItemDefaults.segmentedColors(
+        containerColor = Lift.colors.surface,
+        contentColor = Lift.colors.ink,
+        supportingContentColor = Lift.colors.muted,
+    )

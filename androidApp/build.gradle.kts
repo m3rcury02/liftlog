@@ -108,7 +108,13 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
-            all { it.systemProperty("liftlog.repoRoot", rootDir.absolutePath) }
+            all {
+                it.systemProperty("liftlog.repoRoot", rootDir.absolutePath)
+                // Screenshots of every screen (./gradlew :androidApp:testDebugUnitTest -Pscreenshots --tests '*Screenshots*'),
+                // written to androidApp/build/screenshots. Off by default to keep CI fast.
+                it.systemProperty("liftlog.screenshots", (project.findProperty("screenshots") != null).toString())
+                it.systemProperty("liftlog.screenshotDir", layout.buildDirectory.dir("screenshots").get().asFile.absolutePath)
+            }
         }
     }
 }

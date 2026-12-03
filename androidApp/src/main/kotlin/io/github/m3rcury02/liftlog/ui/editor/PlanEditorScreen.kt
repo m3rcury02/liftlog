@@ -1,18 +1,25 @@
 package io.github.m3rcury02.liftlog.ui.editor
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -24,19 +31,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.m3rcury02.liftlog.R
 import io.github.m3rcury02.liftlog.engine.Notes
 import io.github.m3rcury02.liftlog.plan.Load
 import io.github.m3rcury02.liftlog.plan.PlanDiff
+import io.github.m3rcury02.liftlog.ui.common.Banner
 import io.github.m3rcury02.liftlog.ui.common.Muted
 import io.github.m3rcury02.liftlog.ui.common.SubScreen
+import io.github.m3rcury02.liftlog.ui.common.Sym
 import io.github.m3rcury02.liftlog.ui.common.TitledCard
+import io.github.m3rcury02.liftlog.ui.common.TonalButton
+import io.github.m3rcury02.liftlog.ui.common.Tone
+import io.github.m3rcury02.liftlog.ui.common.segmentShape
 import io.github.m3rcury02.liftlog.ui.theme.DataFamily
 import io.github.m3rcury02.liftlog.ui.theme.Lift
 
@@ -49,43 +59,73 @@ fun PlanEditorScreen(vm: EditorViewModel, onEditLift: (dayId: String, exerciseId
     var adding by remember { mutableStateOf<String?>(null) }
     SubScreen("Edit plan", onBack, snackbar) {
         val p = current?.plan ?: return@SubScreen
-        Muted("Every change saves a new plan version. History is never changed or deleted.")
-        vm.error?.let { Text(it, color = Lift.colors.warn, fontWeight = FontWeight.SemiBold) }
+        val c = Lift.colors
+        Banner("Every change saves a new plan version. History is never changed or deleted.", Tone.NEUTRAL, icon = R.drawable.ms_history)
+        vm.error?.let { Banner(it, Tone.WARN, icon = R.drawable.ms_warning) }
         p.days.forEach { d ->
-            TitledCard(d.name) {
+            TitledCard(d.name, icon = R.drawable.ms_calendar_month) {
                 d.blocks.forEachIndexed { bi, b ->
-                    if (bi > 0) HorizontalDivider(color = Lift.colors.line)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(Notes.blockHeader(d, bi), fontSize = 12.sp, color = Lift.colors.muted, modifier = Modifier.weight(1f))
-                        SmallButton("↑", "Move block ${bi + 1} up", enabled = bi > 0) { vm.moveBlock(d.id, bi, -1) }
-                        SmallButton("↓", "Move block ${bi + 1} down", enabled = bi < d.blocks.size - 1) { vm.moveBlock(d.id, bi, 1) }
+                    Row(Modifier.padding(top = if (bi > 0) 6.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            Notes.blockHeader(d, bi),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = c.muted,
+                            modifier = Modifier.weight(1f),
+                        )
+                        MoveButton(R.drawable.ms_arrow_upward, "Move block ${bi + 1} up", enabled = bi > 0) { vm.moveBlock(d.id, bi, -1) }
+                        MoveButton(R.drawable.ms_arrow_downward, "Move block ${bi + 1} down", enabled = bi < d.blocks.size - 1) {
+                            vm.moveBlock(d.id, bi, 1)
+                        }
                     }
-                    b.lifts.forEachIndexed { li, l ->
-                        val ex = p.exercise(l.exercise)!!
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                PlanDiff.blockLabel(bi, li, b.lifts.size),
-                                fontFamily = DataFamily,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(end = 8.dp),
-                            )
-                            Column(Modifier.weight(1f)) {
-                                Text(ex.name, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                Muted("${l.sets} × ${l.repMin}–${l.repMax} · RIR ${l.rirRange.display} · ${l.restAfterSec} s")
-                            }
-                            TextButton(onClick = {
-                                onEditLift(d.id, ex.id)
-                            }, modifier = Modifier.heightIn(min = 48.dp).testTag("edit-${d.id}-${ex.id}")) {
-                                Text("Edit")
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        b.lifts.forEachIndexed { li, l ->
+                            val ex = p.exercise(l.exercise)!!
+                            Surface(
+                                onClick = { onEditLift(d.id, ex.id) },
+                                shape = segmentShape(li, b.lifts.size, outer = 16.dp, inner = 4.dp),
+                                color = c.sunken,
+                                modifier = Modifier.fillMaxWidth().testTag("edit-${d.id}-${ex.id}"),
+                            ) {
+                                Row(
+                                    Modifier.heightIn(min = 56.dp).padding(start = 10.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    Box(
+                                        Modifier.size(
+                                            34.dp,
+                                        ).background(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.shapes.small),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(
+                                            PlanDiff.blockLabel(bi, li, b.lifts.size),
+                                            fontFamily = DataFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                        )
+                                    }
+                                    Column(Modifier.weight(1f)) {
+                                        Text(
+                                            ex.name,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Muted(
+                                            "${l.sets} × ${l.repMin}–${l.repMax} · RIR\u00A0${l.rirRange.display} · ${l.restAfterSec}\u00A0s",
+                                        )
+                                    }
+                                    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                                        Sym(R.drawable.ms_edit, "Edit ${ex.name}", tint = c.muted, size = 22.dp)
+                                    }
+                                }
                             }
                         }
                     }
                 }
-                OutlinedButton(onClick = {
+                TonalButton("Add a lift to ${d.name}", {
                     adding = d.id
-                }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("add-${d.id}")) {
-                    Text("Add a lift to ${d.name}", fontWeight = FontWeight.Bold)
-                }
+                }, Modifier.fillMaxWidth().padding(top = 4.dp).testTag("add-${d.id}"), icon = R.drawable.ms_add)
             }
         }
     }
@@ -93,9 +133,14 @@ fun PlanEditorScreen(vm: EditorViewModel, onEditLift: (dayId: String, exerciseId
 }
 
 @Composable
-private fun SmallButton(text: String, label: String, enabled: Boolean, onClick: () -> Unit) {
-    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.semantics { contentDescription = label }) {
-        Text(text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+private fun MoveButton(
+    @DrawableRes icon: Int,
+    label: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    IconButton(onClick = onClick, enabled = enabled, shapes = IconButtonDefaults.shapes()) {
+        Sym(icon, label, size = 22.dp)
     }
 }
 
@@ -121,7 +166,8 @@ private fun AddLiftDialog(vm: EditorViewModel, dayId: String, onDone: () -> Unit
             vm.error = null
             onDone()
         },
-        title = { Text("Add a lift to ${day?.name.orEmpty()}") },
+        icon = { Sym(R.drawable.ms_add, null) },
+        title = { Text("Add a lift to ${day?.name.orEmpty()}", style = MaterialTheme.typography.titleLarge) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (choices.isNotEmpty()) {
@@ -148,14 +194,14 @@ private fun AddLiftDialog(vm: EditorViewModel, dayId: String, onDone: () -> Unit
                 }
                 Field("RIR target", rir, "add-rir") { rir = it }
                 Muted("It's added as its own block at the end of the day. Use Edit to pair it with another lift.")
-                vm.error?.let { Text(it, color = Lift.colors.warn, fontWeight = FontWeight.SemiBold) }
+                vm.error?.let { Banner(it, Tone.WARN, icon = R.drawable.ms_warning) }
             }
         },
         confirmButton = {
-            TextButton(onClick = {
+            Button(onClick = {
                 vm.add(dayId, existing, name, load, step, sets, lo, hi, rir, rest, onDone)
-            }, modifier = Modifier.testTag("add-confirm")) {
-                Text("Add", fontWeight = FontWeight.Bold)
+            }, shapes = ButtonDefaults.shapes(), modifier = Modifier.testTag("add-confirm")) {
+                Text("Add", style = MaterialTheme.typography.labelLarge)
             }
         },
         dismissButton = {

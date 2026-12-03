@@ -3,11 +3,10 @@ package io.github.m3rcury02.liftlog.ui.all
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -26,14 +25,16 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import io.github.m3rcury02.liftlog.R
 import io.github.m3rcury02.liftlog.engine.Dates
 import io.github.m3rcury02.liftlog.engine.Notes
 import io.github.m3rcury02.liftlog.engine.Program
 import io.github.m3rcury02.liftlog.ui.WorkoutViewModel
 import io.github.m3rcury02.liftlog.ui.common.Body
 import io.github.m3rcury02.liftlog.ui.common.Muted
+import io.github.m3rcury02.liftlog.ui.common.OutlineButton
 import io.github.m3rcury02.liftlog.ui.common.TitledCard
+import io.github.m3rcury02.liftlog.ui.common.TonalButton
 import io.github.m3rcury02.liftlog.ui.day.WorkoutData
 import io.github.m3rcury02.liftlog.ui.theme.Lift
 import kotlinx.coroutines.delay
@@ -61,7 +62,7 @@ fun ProgramBlockCard(vm: WorkoutViewModel, d: WorkoutData, program: Program) {
             confirmDeload = false
         }
     }
-    TitledCard("Program block") {
+    TitledCard("Program block", icon = R.drawable.ms_calendar_month) {
         if (program.plan.blockSchedule == null) {
             Body("This plan has no block schedule, so every week runs the written targets.")
             return@TitledCard
@@ -73,7 +74,7 @@ fun ProgramBlockCard(vm: WorkoutViewModel, d: WorkoutData, program: Program) {
                     withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(banner.first) }
                     append(" · ${banner.second}")
                 },
-                fontSize = 14.sp,
+                style = MaterialTheme.typography.bodyMedium,
             )
         } else {
             Body("Set the date you started block 1 to get the right sets and effort for each week.")
@@ -81,23 +82,29 @@ fun ProgramBlockCard(vm: WorkoutViewModel, d: WorkoutData, program: Program) {
         Notes.scheduleLine(program, today) { Dates.short(it, today) }?.let { Muted(it) }
 
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Block 1 began the week of", fontSize = 14.sp, modifier = Modifier.weight(1f))
-            OutlinedButton(onClick = { picking = true }, modifier = Modifier.heightIn(min = 48.dp).testTag("block-start")) {
-                Text(s.blockStart?.let { Dates.short(it, today) } ?: "Pick a date", fontWeight = FontWeight.Bold)
-            }
+            Text("Block 1 began the week of", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            OutlineButton(
+                s.blockStart?.let { Dates.short(it, today) } ?: "Pick a date",
+                { picking = true },
+                Modifier.testTag("block-start"),
+                icon = R.drawable.ms_edit,
+            )
         }
-        error?.let { Text(it, color = c.warn, fontWeight = FontWeight.SemiBold, fontSize = 14.sp) }
+        error?.let { Text(it, color = c.warn, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium) }
 
         val thisMonday = Dates.mondayOf(today)
         when {
             ph != null && ph.isDeload && s.earlyDeloadWeek == thisMonday ->
-                OutlinedButton(
-                    onClick = { vm.saveProgramSettings(s.copy(earlyDeloadWeek = null), "Deload undone") },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                ) { Text("Undo the deload", fontWeight = FontWeight.Bold) }
+                TonalButton(
+                    "Undo the deload",
+                    { vm.saveProgramSettings(s.copy(earlyDeloadWeek = null), "Deload undone") },
+                    Modifier.fillMaxWidth(),
+                    icon = R.drawable.ms_undo,
+                )
             ph != null && !ph.isDeload && program.deloadPhase != null ->
-                OutlinedButton(
-                    onClick = {
+                OutlineButton(
+                    if (confirmDeload) "Tap again to deload this week" else "Deload this week",
+                    {
                         if (confirmDeload) {
                             confirmDeload = false
                             vm.saveProgramSettings(s.copy(earlyDeloadWeek = thisMonday), "Deload week on")
@@ -105,14 +112,10 @@ fun ProgramBlockCard(vm: WorkoutViewModel, d: WorkoutData, program: Program) {
                             confirmDeload = true
                         }
                     },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("deload-now"),
-                ) {
-                    Text(
-                        if (confirmDeload) "Tap again to deload this week" else "Deload this week",
-                        fontWeight = FontWeight.Bold,
-                        color = if (confirmDeload) c.warn else c.ink,
-                    )
-                }
+                    Modifier.fillMaxWidth().testTag("deload-now"),
+                    icon = R.drawable.ms_restart_alt,
+                    contentColor = if (confirmDeload) c.warn else c.ink,
+                )
         }
         Muted("Deload early if 2 or more lifts go backwards in the same week, or your joints ache. A new block starts the week after.")
     }

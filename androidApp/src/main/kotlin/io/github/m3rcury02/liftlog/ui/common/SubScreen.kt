@@ -5,86 +5,104 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.os.Build
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import io.github.m3rcury02.liftlog.R
 import io.github.m3rcury02.liftlog.ui.theme.Lift
 
-/** A secondary screen: a back button and title, then a scrolling column. */
+/**
+ * A secondary screen: a large top app bar that collapses as you scroll (back arrow, title,
+ * optional subtitle and actions), then a scrolling column of cards.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SubScreen(
     title: String,
     onBack: () -> Unit,
     snackbar: SnackbarHostState? = null,
     scroll: Boolean = true,
+    subtitle: String? = null,
+    actions: @Composable RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val c = Lift.colors
     BackHandler(onBack = onBack)
-    Column(Modifier.fillMaxSize().background(c.bg).statusBarsPadding().navigationBarsPadding().imePadding()) {
-        Row(Modifier.fillMaxWidth().padding(end = 16.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = "Back" }) {
-                Text("←", fontSize = 24.sp, fontWeight = FontWeight.Bold)
-            }
-            Text(
-                title.uppercase(),
-                fontSize = 24.sp,
-                fontWeight = FontWeight.ExtraBold,
-                modifier = Modifier.semantics { heading() },
+    val behavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scheme = MaterialTheme.colorScheme
+    Scaffold(
+        modifier = Modifier.fillMaxSize().nestedScroll(behavior.nestedScrollConnection),
+        containerColor = scheme.background,
+        topBar = {
+            LargeFlexibleTopAppBar(
+                title = {
+                    Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
+                },
+                subtitle = subtitle?.let { s -> { Text(s, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
+                navigationIcon = { BackButton(onBack) },
+                actions = actions,
+                colors =
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = scheme.background,
+                        scrolledContainerColor = scheme.surfaceContainer,
+                        titleContentColor = scheme.onSurface,
+                        subtitleContentColor = scheme.onSurfaceVariant,
+                        navigationIconContentColor = scheme.onSurface,
+                        actionIconContentColor = scheme.onSurfaceVariant,
+                    ),
+                scrollBehavior = behavior,
             )
-        }
-        HorizontalDivider(color = c.line)
+        },
+        snackbarHost = { snackbar?.let { SnackbarHost(it) } },
+    ) { padding ->
         Column(
             Modifier
-                .weight(1f)
+                .fillMaxSize()
+                .padding(padding)
+                .consumeWindowInsets(padding)
+                .imePadding()
                 .let { if (scroll) it.verticalScroll(rememberScrollState()) else it }
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
             content = content,
         )
-        snackbar?.let { SnackbarHost(it) }
     }
 }
 
-/** A card with a small caps title. */
 @Composable
-fun TitledCard(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    LiftCard(modifier) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Caps(title, Modifier.semantics { heading() })
-            content()
-        }
+fun BackButton(onBack: () -> Unit) {
+    IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
+        Sym(R.drawable.ms_arrow_back, "Back")
     }
 }
 
 @Composable
 fun Muted(text: String, modifier: Modifier = Modifier) {
-    Text(text, color = Lift.colors.muted, fontSize = 13.sp, modifier = modifier)
+    Text(text, color = Lift.colors.muted, style = MaterialTheme.typography.bodySmall, modifier = modifier)
 }
 
 @Composable

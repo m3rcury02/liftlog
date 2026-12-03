@@ -48,21 +48,21 @@ val LiftTypography =
             displayLarge = t.displayLarge.display(),
             displayMedium = t.displayMedium.display(),
             displaySmall = t.displaySmall.display(),
-            headlineLarge = t.headlineLarge.display(),
-            headlineMedium = t.headlineMedium.display(),
-            headlineSmall = t.headlineSmall.display(),
-            titleLarge = t.titleLarge.body(),
-            titleMedium = t.titleMedium.body().copy(fontWeight = FontWeight.Bold, fontSize = 17.sp),
-            titleSmall = t.titleSmall.body(),
+            headlineLarge = t.headlineLarge.display().copy(letterSpacing = 0.3.sp),
+            headlineMedium = t.headlineMedium.display().copy(fontSize = 30.sp, lineHeight = 34.sp, letterSpacing = 0.3.sp),
+            headlineSmall = t.headlineSmall.display().copy(fontSize = 26.sp, lineHeight = 30.sp, letterSpacing = 0.3.sp),
+            titleLarge = t.titleLarge.body().copy(fontWeight = FontWeight.Bold, fontSize = 21.sp, lineHeight = 27.sp),
+            titleMedium = t.titleMedium.body().copy(fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 23.sp),
+            titleSmall = t.titleSmall.body().copy(fontWeight = FontWeight.Bold),
             bodyLarge = t.bodyLarge.body().copy(fontSize = 16.sp, lineHeight = 23.sp),
             bodyMedium = t.bodyMedium.body().copy(fontSize = 14.sp, lineHeight = 20.sp),
-            bodySmall = t.bodySmall.body(),
-            labelLarge = t.labelLarge.body(),
-            labelMedium = t.labelMedium.body(),
-            labelSmall = t.labelSmall.body().copy(fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp),
+            bodySmall = t.bodySmall.body().copy(fontSize = 13.sp, lineHeight = 18.sp),
+            labelLarge = t.labelLarge.body().copy(fontWeight = FontWeight.Bold, fontSize = 15.sp, letterSpacing = 0.2.sp),
+            labelMedium = t.labelMedium.body().copy(fontWeight = FontWeight.Bold),
+            labelSmall = t.labelSmall.body().copy(fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp),
         )
     }
 
 val BigNumber = TextStyle(fontFamily = DisplayFamily, fontWeight = FontWeight.ExtraBold, fontSize = 30.sp, lineHeight = 30.sp)
-val ClockNumber = TextStyle(fontFamily = DisplayFamily, fontWeight = FontWeight.ExtraBold, fontSize = 42.sp, lineHeight = 42.sp)
+val ClockNumber = TextStyle(fontFamily = DisplayFamily, fontWeight = FontWeight.ExtraBold, fontSize = 52.sp, lineHeight = 52.sp)
 val CapsLabel = TextStyle(fontFamily = BodyFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 0.8.sp)

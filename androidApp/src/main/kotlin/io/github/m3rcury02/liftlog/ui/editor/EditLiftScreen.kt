@@ -7,11 +7,13 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,19 +24,27 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.m3rcury02.liftlog.R
 import io.github.m3rcury02.liftlog.plan.Load
 import io.github.m3rcury02.liftlog.plan.Technique
 import io.github.m3rcury02.liftlog.plan.Warmup
-import io.github.m3rcury02.liftlog.ui.common.Caps
+import io.github.m3rcury02.liftlog.ui.common.Banner
+import io.github.m3rcury02.liftlog.ui.common.BrandButton
 import io.github.m3rcury02.liftlog.ui.common.Muted
+import io.github.m3rcury02.liftlog.ui.common.OutlineButton
 import io.github.m3rcury02.liftlog.ui.common.SubScreen
+import io.github.m3rcury02.liftlog.ui.common.Sym
 import io.github.m3rcury02.liftlog.ui.common.TitledCard
+import io.github.m3rcury02.liftlog.ui.common.TonalButton
+import io.github.m3rcury02.liftlog.ui.common.Tone
 import io.github.m3rcury02.liftlog.ui.theme.Lift
 import kotlinx.coroutines.delay
 
@@ -67,48 +77,40 @@ fun EditLiftScreen(vm: EditorViewModel, dayId: String, exerciseId: String, onBac
         onBack()
     }) {
         if (f == null) return@SubScreen
-        Field("Name", f.name, "edit-name") { vm.form = f.copy(name = it) }
-        Muted("On $dayName. Renaming keeps this lift’s history.")
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Field("Sets", f.sets, "edit-sets", Modifier.weight(1f), number = true) { vm.form = f.copy(sets = it) }
-            Field("Rest timer (sec)", f.rest, "edit-rest", Modifier.weight(1f), number = true) { vm.form = f.copy(rest = it) }
+        TitledCard("Exercise", icon = R.drawable.ms_fitness_center) {
+            Field("Name", f.name, "edit-name") { vm.form = f.copy(name = it) }
+            Muted("On $dayName. Renaming keeps this lift’s history.")
+            Choice("Weight means", LOAD_OPTIONS, f.load) { vm.form = f.copy(load = it) }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Field("Weight jump (kg)", f.step, "edit-step", Modifier.weight(1f), decimal = true) { vm.form = f.copy(step = it) }
+                Field("Bar weight (kg)", f.bar, "edit-bar", Modifier.weight(1f), decimal = true) { vm.form = f.copy(bar = it) }
+            }
+            Muted("Set the weight jump to the smallest step your gym has. Bar weight shows which plates to load; 0 turns it off.")
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Field("Reps from", f.repMin, "edit-repmin", Modifier.weight(1f), number = true) { vm.form = f.copy(repMin = it) }
-            Field("Reps to", f.repMax, "edit-repmax", Modifier.weight(1f), number = true) { vm.form = f.copy(repMax = it) }
+        TitledCard("On $dayName", icon = R.drawable.ms_checklist) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Field("Sets", f.sets, "edit-sets", Modifier.weight(1f), number = true) { vm.form = f.copy(sets = it) }
+                Field("Rest timer (sec)", f.rest, "edit-rest", Modifier.weight(1f), number = true) { vm.form = f.copy(rest = it) }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Field("Reps from", f.repMin, "edit-repmin", Modifier.weight(1f), number = true) { vm.form = f.copy(repMin = it) }
+                Field("Reps to", f.repMax, "edit-repmax", Modifier.weight(1f), number = true) { vm.form = f.copy(repMax = it) }
+            }
+            Field("RIR target", f.rir, "edit-rir") { vm.form = f.copy(rir = it) }
+            Muted("Sets are the full program; re-entry and deload weeks cut them for you.")
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Field("RIR target", f.rir, "edit-rir", Modifier.weight(1f)) { vm.form = f.copy(rir = it) }
-            Field("Weight jump (kg)", f.step, "edit-step", Modifier.weight(1f), decimal = true) { vm.form = f.copy(step = it) }
+        TitledCard("Extras", icon = R.drawable.ms_bolt) {
+            Choice("Warm-up", WARMUPS, f.warmup) { vm.form = f.copy(warmup = it) }
+            Choice("Last-set technique", TECHNIQUES, f.technique) { vm.form = f.copy(technique = it) }
+            Field("Cue (optional)", f.cue, "edit-cue") { vm.form = f.copy(cue = it) }
         }
-        Field("Bar weight (kg, 0 = none)", f.bar, "edit-bar", decimal = true) { vm.form = f.copy(bar = it) }
-        Choice("Weight means", LOAD_OPTIONS, f.load) { vm.form = f.copy(load = it) }
-        Choice("Warm-up", WARMUPS, f.warmup) { vm.form = f.copy(warmup = it) }
-        Choice("Last-set technique", TECHNIQUES, f.technique) { vm.form = f.copy(technique = it) }
-        Field("Cue (optional)", f.cue, "edit-cue") { vm.form = f.copy(cue = it) }
         vm.error?.let {
-            Text(
-                it,
-                color = Lift.colors.warn,
-                fontWeight = FontWeight.SemiBold,
-                modifier =
-                    Modifier.semantics {
-                        liveRegion =
-                            LiveRegionMode.Assertive
-                    },
-            )
+            Banner(it, Tone.WARN, Modifier.semantics { liveRegion = LiveRegionMode.Assertive }, icon = R.drawable.ms_warning)
         }
-        Button(onClick = {
+        BrandButton("Save changes", {
             vm.saveForm(dayId, exerciseId, onBack)
-        }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("save-lift")) {
-            Text("Save changes", fontWeight = FontWeight.Bold)
-        }
-        Muted(
-            "Sets are the full program; re-entry and deload weeks cut them for you. " +
-                "Set the weight jump to the smallest step your gym has. " +
-                "Bar weight shows which plates to load; 0 turns it off. " +
-                "Saving makes a new plan version, and a later import will ask before replacing what you changed here.",
-        )
+        }, Modifier.fillMaxWidth().testTag("save-lift"), icon = R.drawable.ms_check)
+        Muted("Saving makes a new plan version, and a later import will ask before replacing what you changed here.")
         LiftArrangement(vm, dayId, exerciseId, onRemoved = onBack)
     }
 }
@@ -129,39 +131,34 @@ private fun LiftArrangement(vm: EditorViewModel, dayId: String, exerciseId: Stri
             confirm = false
         }
     }
-    TitledCard("Place on ${day.name}") {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = {
-                vm.moveLift(dayId, exerciseId, -1)
-            }, enabled = li > 0, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-                Text("Earlier in block")
-            }
-            OutlinedButton(
-                onClick = { vm.moveLift(dayId, exerciseId, 1) },
-                enabled = li < block.lifts.size - 1,
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-            ) { Text("Later in block") }
-        }
+    TitledCard("Place on ${day.name}", icon = R.drawable.ms_swap_horiz) {
         if (block.lifts.size > 1) {
-            OutlinedButton(onClick = { vm.split(dayId, exerciseId) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text("Take out of the ${if (block.lifts.size == 2) "superset" else "block"}")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TonalButton("Earlier in block", { vm.moveLift(dayId, exerciseId, -1) }, Modifier.weight(1f), enabled = li > 0)
+                TonalButton(
+                    "Later in block",
+                    { vm.moveLift(dayId, exerciseId, 1) },
+                    Modifier.weight(1f),
+                    enabled =
+                        li < block.lifts.size - 1,
+                )
             }
-        } else if (bi > 0) {
-            OutlinedButton(onClick = { vm.joinAbove(dayId, bi) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text("Pair with the block above")
-            }
-        }
-        OutlinedButton(
-            onClick = {
-                if (confirm) vm.remove(dayId, exerciseId, onRemoved) else confirm = true
-            },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("remove-lift"),
-        ) {
-            Text(
-                if (confirm) "Tap again to remove it" else "Remove from ${day.name}",
-                color = if (confirm) Lift.colors.warn else Lift.colors.ink,
+            OutlineButton(
+                "Take out of the ${if (block.lifts.size == 2) "superset" else "block"}",
+                { vm.split(dayId, exerciseId) },
+                Modifier.fillMaxWidth(),
+                icon = R.drawable.ms_call_split,
             )
+        } else if (bi > 0) {
+            OutlineButton("Pair with the block above", { vm.joinAbove(dayId, bi) }, Modifier.fillMaxWidth(), icon = R.drawable.ms_merge)
         }
+        OutlineButton(
+            if (confirm) "Tap again to remove it" else "Remove from ${day.name}",
+            { if (confirm) vm.remove(dayId, exerciseId, onRemoved) else confirm = true },
+            Modifier.fillMaxWidth().testTag("remove-lift"),
+            icon = R.drawable.ms_delete,
+            contentColor = Lift.colors.warn,
+        )
         Muted("Removing a lift never deletes its history. If it's on no other day, it moves to Past lifts.")
     }
 }
@@ -179,8 +176,14 @@ fun Field(
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
-        label = { Text(label) },
+        label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         singleLine = true,
+        shape = MaterialTheme.shapes.medium,
+        colors =
+            OutlinedTextFieldDefaults.colors(
+                unfocusedBorderColor = Lift.colors.lineStrong,
+                unfocusedLabelColor = Lift.colors.muted,
+            ),
         keyboardOptions =
             KeyboardOptions(
                 keyboardType =
@@ -197,13 +200,28 @@ fun Field(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun <T> Choice(label: String, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Caps(label)
+    val c = Lift.colors
+    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(label, style = MaterialTheme.typography.labelLarge, color = c.muted)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             options.forEach { (v, text) ->
-                FilterChip(selected = v == selected, onClick = {
-                    onSelect(v)
-                }, label = { Text(text) }, modifier = Modifier.heightIn(min = 48.dp))
+                val on = v == selected
+                FilterChip(
+                    selected = on,
+                    onClick = { onSelect(v) },
+                    label = { Text(text, style = MaterialTheme.typography.labelLarge) },
+                    leadingIcon = if (on) ({ Sym(R.drawable.ms_check, null, size = 18.dp) }) else null,
+                    shape = MaterialTheme.shapes.small,
+                    colors =
+                        FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            selectedLeadingIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            labelColor = c.ink,
+                        ),
+                    border = FilterChipDefaults.filterChipBorder(enabled = true, selected = on, borderColor = c.lineStrong),
+                    modifier = Modifier.heightIn(min = 48.dp).semantics { role = Role.RadioButton },
+                )
             }
         }
     }

@@ -1,9 +1,11 @@
 package io.github.m3rcury02.liftlog.ui.day
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,8 +15,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -30,16 +37,19 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.m3rcury02.liftlog.R
 import io.github.m3rcury02.liftlog.engine.Format
 import io.github.m3rcury02.liftlog.engine.Notes
 import io.github.m3rcury02.liftlog.engine.Plates
 import io.github.m3rcury02.liftlog.engine.Suggestion
 import io.github.m3rcury02.liftlog.engine.Weights
 import io.github.m3rcury02.liftlog.ui.WorkoutViewModel
-import io.github.m3rcury02.liftlog.ui.common.Caps
 import io.github.m3rcury02.liftlog.ui.common.NumberBox
+import io.github.m3rcury02.liftlog.ui.common.Sym
+import io.github.m3rcury02.liftlog.ui.common.TonalButton
 import io.github.m3rcury02.liftlog.ui.theme.BigNumber
 import io.github.m3rcury02.liftlog.ui.theme.DataFamily
 import io.github.m3rcury02.liftlog.ui.theme.Lift
@@ -69,92 +79,108 @@ fun LiftPanel(vm: WorkoutViewModel, day: DayModel, block: BlockModel, l: LiftMod
         }
     }
 
-    Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Column(
-            Modifier.fillMaxWidth().background(c.sunken, RoundedCornerShape(12.dp)).padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            // Weight
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(Modifier.fillMaxWidth()) {
-                    Caps("Weight")
-                    Spacer(Modifier.weight(1f))
-                    Text(Weights.unitLabel(ex.load), fontSize = 12.sp, color = c.muted)
+    Column(Modifier.padding(start = 10.dp, end = 10.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Surface(shape = RoundedCornerShape(20.dp), color = c.sunken) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                // Weight
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Weight", style = MaterialTheme.typography.labelLarge, color = c.muted)
+                        Spacer(Modifier.weight(1f))
+                        Text(Weights.unitLabel(ex.load), style = MaterialTheme.typography.bodySmall, color = c.muted)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        StepButton(R.drawable.ms_remove, "Lower by ${Format.num(ex.incrementKg)} kg") { vm.stepWeight(dayId, l, -1) }
+                        NumberBox(
+                            value = d.weight,
+                            onValueChange = { vm.editWeight(dayId, l, it) },
+                            label = "Weight, ${Weights.unitLabel(ex.load)}",
+                            modifier = Modifier.weight(1f).testTag("weight-${l.id}"),
+                            height = 56.dp,
+                            textStyle = BigNumber.copy(fontSize = 34.sp, lineHeight = 34.sp),
+                            decimal = true,
+                            imeAction = ImeAction.Next,
+                            onIme = { repFocus.getOrNull(l.logged)?.let { runCatching { it.requestFocus() } } },
+                            focusRequester = weightFocus,
+                            shape = RoundedCornerShape(18.dp),
+                        )
+                        StepButton(R.drawable.ms_add, "Raise by ${Format.num(ex.incrementKg)} kg") { vm.stepWeight(dayId, l, 1) }
+                    }
+                    Plates.forWeight(ex, weight)?.let { PlateDiagram(it) }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    StepButton("−", "Lower by ${Format.num(ex.incrementKg)} kg") { vm.stepWeight(dayId, l, -1) }
-                    NumberBox(
-                        value = d.weight,
-                        onValueChange = { vm.editWeight(dayId, l, it) },
-                        label = "Weight, ${Weights.unitLabel(ex.load)}",
-                        modifier = Modifier.weight(1f).testTag("weight-${l.id}"),
-                        height = 52.dp,
-                        textStyle = BigNumber,
-                        decimal = true,
-                        imeAction = ImeAction.Next,
-                        onIme = { repFocus.getOrNull(l.logged)?.let { runCatching { it.requestFocus() } } },
-                        focusRequester = weightFocus,
-                    )
-                    StepButton("+", "Raise by ${Format.num(ex.incrementKg)} kg") { vm.stepWeight(dayId, l, 1) }
-                }
-                Plates.forWeight(ex, weight)?.let { PlateDiagram(it) }
-            }
 
-            // Sets
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(Modifier.fillMaxWidth()) {
-                    Caps("Reps per set")
-                    Spacer(Modifier.weight(1f))
-                    Text(
-                        if (l.suggestion is Suggestion.FirstTime) "RIR is optional" else "faint numbers are today’s aim; RIR is optional",
-                        fontSize = 12.sp,
-                        color = c.muted,
-                    )
-                }
-                val aims = l.suggestion.aims
-                d.reps.indices.chunked(4).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        row.forEach { i ->
-                            SetColumn(
-                                vm = vm,
-                                day = day,
-                                l = l,
-                                i = i,
-                                reps = d.reps[i],
-                                rir = d.rir.getOrElse(i) { "" },
-                                aim = aims.getOrNull(i)?.toString() ?: "",
-                                savedWeight = todaySets.getOrNull(i)?.weightKg,
-                                stepperWeight = weight,
-                                focus = repFocus[i],
-                                modifier = Modifier.weight(1f),
+                // Sets
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Side by side when they fit; the hint drops below the label at 320 dp.
+                    FlowRow(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        itemVerticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("Reps per set", style = MaterialTheme.typography.labelLarge, color = c.muted)
+                        Text(
+                            if (l.suggestion is Suggestion.FirstTime) "RIR is optional" else "faint numbers are today’s aim",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = c.muted,
+                        )
+                    }
+                    val aims = l.suggestion.aims
+                    d.reps.indices.chunked(4).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            row.forEach { i ->
+                                SetColumn(
+                                    vm = vm,
+                                    day = day,
+                                    l = l,
+                                    i = i,
+                                    reps = d.reps[i],
+                                    rir = d.rir.getOrElse(i) { "" },
+                                    aim = aims.getOrNull(i)?.toString() ?: "",
+                                    savedWeight = todaySets.getOrNull(i)?.weightKg,
+                                    stepperWeight = weight,
+                                    focus = repFocus[i],
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                            repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
+                    vm.errors["${day.today}|$dayId|${l.id}"]?.let {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Sym(R.drawable.ms_warning, null, tint = c.warn, size = 20.dp)
+                            Text(
+                                it,
+                                color = c.warn,
+                                fontWeight = FontWeight.SemiBold,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
                             )
                         }
-                        repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
-                vm.errors["${day.today}|$dayId|${l.id}"]?.let {
-                    Text(
-                        it,
-                        color = c.warn,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp,
-                        modifier = Modifier.padding(top = 4.dp).semantics { liveRegion = LiveRegionMode.Assertive },
-                    )
-                }
             }
+        }
 
-            // Notes (SPEC 6.5)
-            val notes =
-                Notes.forLift(l.eff, l.suggestion, l.stalled, block.block, weight, day.program) { id ->
-                    day.program.plan.exercise(id)?.name ?: id
-                }
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                notes.forEach { n ->
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Caps(n.label, color = if (n.warn) c.warn else c.muted)
+        // Notes (SPEC 6.5)
+        val notes =
+            Notes.forLift(l.eff, l.suggestion, l.stalled, block.block, weight, day.program) { id ->
+                day.program.plan.exercise(id)?.name ?: id
+            }
+        Column(Modifier.padding(horizontal = 6.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            notes.forEach { n ->
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Sym(
+                        noteIcon(n.label),
+                        null,
+                        tint = if (n.warn) c.warn else c.accentText,
+                        size = 20.dp,
+                        modifier = Modifier.padding(top = 1.dp),
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text(n.label, style = MaterialTheme.typography.labelMedium, color = if (n.warn) c.warn else c.muted)
                         Text(
                             n.text,
-                            fontSize = 14.sp,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = if (n.warn) c.warn else c.ink,
                             fontWeight = if (n.warn) FontWeight.SemiBold else null,
                         )
@@ -165,28 +191,44 @@ fun LiftPanel(vm: WorkoutViewModel, day: DayModel, block: BlockModel, l: LiftMod
         if (onProgress != null || onEdit != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (onProgress != null) {
-                    OutlinedButton(onClick = onProgress, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-                        Text("Progress" + if (l.sessions > 0) " · ${l.sessions}" else "", fontWeight = FontWeight.Bold)
-                    }
+                    TonalButton(
+                        "Progress" + if (l.sessions > 0) " · ${l.sessions}" else "",
+                        onProgress,
+                        Modifier.weight(1f),
+                        icon = R.drawable.ms_monitoring,
+                    )
                 }
-                if (onEdit != null) {
-                    OutlinedButton(onClick = onEdit, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-                        Text("Edit lift", fontWeight = FontWeight.Bold)
-                    }
-                }
+                if (onEdit != null) TonalButton("Edit lift", onEdit, Modifier.weight(1f), icon = R.drawable.ms_edit)
             }
         }
     }
 }
 
+private fun noteIcon(label: String): Int =
+    when (label) {
+        "Stalled" -> R.drawable.ms_warning
+        "Warm-up" -> R.drawable.ms_local_fire_department
+        "Effort" -> R.drawable.ms_speed
+        "Cue" -> R.drawable.ms_lightbulb
+        "Rest" -> R.drawable.ms_timer
+        "Swaps" -> R.drawable.ms_swap_horiz
+        "Arms" -> R.drawable.ms_back_hand
+        "Drop set", "Myo-reps", "Partials" -> R.drawable.ms_bolt
+        else -> R.drawable.ms_info
+    }
+
 @Composable
-private fun StepButton(text: String, label: String, onClick: () -> Unit) {
-    OutlinedButton(
+private fun StepButton(icon: Int, label: String, onClick: () -> Unit) {
+    FilledIconButton(
         onClick = onClick,
-        modifier = Modifier.size(52.dp).semantics { contentDescription = label },
-        shape = RoundedCornerShape(10.dp),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
-    ) { Text(text, fontSize = 24.sp, fontWeight = FontWeight.Bold) }
+        shapes = IconButtonDefaults.shapes(),
+        modifier = Modifier.size(56.dp),
+        colors =
+            IconButtonDefaults.filledIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.surfaceBright,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ),
+    ) { Sym(icon, label, size = 28.dp) }
 }
 
 @Composable
@@ -208,23 +250,29 @@ private fun SetColumn(
     val logged = i < l.logged
     val isNext = i == l.logged
     val rest = Format.clock(l.eff.restSec)
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("Set ${i + 1}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = c.muted)
+    val saved = l.suggestion.today?.sets?.getOrNull(i)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            "Set ${i + 1}",
+            style = MaterialTheme.typography.labelMedium,
+            color = if (isNext) c.accentText else c.muted,
+        )
         if (logged) {
-            // Saved: shown, not edited here. Tap "Saved" to correct it (DECISIONS D1).
-            Text(
-                l.suggestion.today?.sets?.getOrNull(i)?.reps?.toString() ?: reps,
-                style = TextStyle(fontFamily = DataFamily, fontSize = 22.sp, fontWeight = FontWeight.Bold),
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .background(c.surface, RoundedCornerShape(10.dp))
-                        .border(1.dp, c.good, RoundedCornerShape(10.dp))
-                        .padding(top = 10.dp)
-                        .semantics { contentDescription = "Set ${i + 1}: ${l.suggestion.today?.sets?.getOrNull(i)?.reps} reps, saved" },
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            )
+            // Saved: shown, not edited here. Tap the check to correct it (DECISIONS D1).
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .background(c.goodBg, MaterialTheme.shapes.medium)
+                    .semantics(mergeDescendants = true) { contentDescription = "Set ${i + 1}: ${saved?.reps} reps, saved" },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    saved?.reps?.toString() ?: reps,
+                    style = TextStyle(fontFamily = DataFamily, fontSize = 22.sp, fontWeight = FontWeight.Bold),
+                    color = c.onGoodBg,
+                )
+            }
         } else {
             NumberBox(
                 value = reps,
@@ -235,17 +283,18 @@ private fun SetColumn(
                 imeAction = ImeAction.Done,
                 onIme = { vm.setDone(day, l, i) },
                 focusRequester = focus,
+                borderColor = if (isNext) c.accentText.copy(alpha = 0.5f) else Color.Transparent,
                 modifier = Modifier.testTag("reps-${l.id}-$i"),
             )
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("RIR", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = c.muted)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("RIR", style = MaterialTheme.typography.labelSmall, color = c.muted)
             if (logged) {
                 Text(
-                    l.suggestion.today?.sets?.getOrNull(i)?.rir?.toString() ?: "–",
-                    fontSize = 16.sp,
+                    saved?.rir?.toString() ?: "–",
+                    style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.weight(1f),
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    textAlign = TextAlign.Center,
                 )
             } else {
                 NumberBox(
@@ -257,45 +306,47 @@ private fun SetColumn(
                     textStyle = TextStyle(fontSize = 16.sp),
                     onIme = { vm.setDone(day, l, i) },
                     modifier = Modifier.weight(1f),
+                    shape = MaterialTheme.shapes.small,
                 )
             }
         }
         // A saved set done at another weight than the stepper shows (D1).
         if (logged && savedWeight != null && stepperWeight != null && savedWeight != stepperWeight) {
-            Text("@ ${Format.num(savedWeight)} kg", fontSize = 11.sp, color = c.muted)
+            Text("@ ${Format.num(savedWeight)} kg", style = MaterialTheme.typography.labelSmall, color = c.muted)
         }
         val doneLabel = if (logged) "Set ${i + 1} saved. Tap to change it." else "Save set ${i + 1} and start $rest rest"
-        if (isNext) {
-            Button(
-                onClick = { vm.setDone(day, l, i) },
-                modifier =
-                    Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics {
-                        contentDescription = doneLabel
-                    }.testTag("done-${l.id}-$i"),
-                shape = RoundedCornerShape(10.dp),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(4.dp),
-            ) { Text("Done", fontWeight = FontWeight.Bold) }
-        } else if (logged) {
-            Button(
-                onClick = { vm.startCorrection(dayId, l, i) },
-                modifier =
-                    Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics {
-                        contentDescription = doneLabel
-                    }.testTag("done-${l.id}-$i"),
-                shape = RoundedCornerShape(10.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = c.goodBg, contentColor = c.good),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(4.dp),
-            ) { Text("✓ Saved", fontWeight = FontWeight.Bold, fontSize = 14.sp) }
-        } else {
-            OutlinedButton(
-                onClick = { vm.setDone(day, l, i) },
-                modifier =
-                    Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics {
-                        contentDescription = doneLabel
-                    }.testTag("done-${l.id}-$i"),
-                shape = RoundedCornerShape(10.dp),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(4.dp),
-            ) { Text("Done", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface) }
+        val m =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .semantics { contentDescription = doneLabel }
+                .testTag("done-${l.id}-$i")
+        val pad = PaddingValues(horizontal = 2.dp)
+        when {
+            logged ->
+                FilledTonalButton(
+                    onClick = { vm.startCorrection(dayId, l, i) },
+                    shapes = ButtonDefaults.shapes(),
+                    modifier = m,
+                    colors = ButtonDefaults.filledTonalButtonColors(containerColor = c.goodBg, contentColor = c.onGoodBg),
+                    contentPadding = pad,
+                ) { Sym(R.drawable.ms_check, null) }
+            isNext ->
+                Button(
+                    onClick = { vm.setDone(day, l, i) },
+                    shapes = ButtonDefaults.shapes(),
+                    modifier = m,
+                    colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent),
+                    contentPadding = pad,
+                ) { Text("Done", style = MaterialTheme.typography.labelLarge, maxLines = 1) }
+            else ->
+                OutlinedButton(
+                    onClick = { vm.setDone(day, l, i) },
+                    shapes = ButtonDefaults.shapes(),
+                    modifier = m,
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+                    contentPadding = pad,
+                ) { Text("Done", style = MaterialTheme.typography.labelLarge, maxLines = 1) }
         }
     }
 }

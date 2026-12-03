@@ -80,3 +80,19 @@ Test the conversion prompt in Claude or ChatGPT first (PROMPTS.md tip), then:
       builds, so this is the build that matters.
 - [ ] Turn Alarms & reminders off for Restbell and run one rest: the fallback banner shows and
       the alert still rings (this is the path whose crash was fixed in this milestone).
+
+## Redesign (Material 3 Expressive)
+Install over the old build (your data stays). Check in light **and** dark mode (system setting).
+- [ ] Every screen is readable in dark mode, Settings and Plan especially (they were near-black).
+- [ ] Day tabs: the selected day is yellow, the next-up day has a dot; tapping switches days.
+- [ ] Tap "Up next": it opens the right lift and set. Long lift names wrap to two lines.
+- [ ] Open and close a lift: it slides open smoothly, no jump.
+- [ ] Log a set: the rest panel floats at the bottom with the countdown and a yellow progress
+      line; −15s / +15s / Skip and the sound button work; "Up next" in it takes you there.
+- [ ] The rest panel never hides a Done button you need (scroll still reaches the last set).
+- [ ] Settings: switches toggle; Alarms & reminders and Notifications show Allowed or Off.
+- [ ] Plan: Import plan, Copy conversion prompt, Export plan and Edit plan all work.
+- [ ] Progress: the edit (pencil) and delete (bin) buttons work; delete asks for a second tap.
+- [ ] Turn on TalkBack for a minute: icon buttons say what they do (Plan, Settings, Back,
+      "Raise by 2.5 kg", "Delete Thu 22 Oct", …).
+- [ ] Set the system font size to the largest: nothing is cut off or overlaps.

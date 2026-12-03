@@ -157,7 +157,7 @@ class PlanImportTest {
         compose.waitForIdle()
         assertNotNull("problems: ${vm.problems}", vm.review)
         compose.onNodeWithText("Day A: 22 sets · about 47 min (estimate)").assertExists()
-        compose.onNodeWithText("The converter’s choices".uppercase()).performScrollTo().assertExists()
+        compose.onNodeWithText("The converter’s choices").performScrollTo().assertExists()
         compose.onNodeWithTag("accept-plan").performScrollTo().performClick()
         waitFor { done != null }
         assertEquals(1, runBlocking { db.plans().count() })

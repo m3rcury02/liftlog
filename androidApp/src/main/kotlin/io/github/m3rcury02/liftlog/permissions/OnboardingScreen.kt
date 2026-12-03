@@ -3,8 +3,10 @@ package io.github.m3rcury02.liftlog.permissions
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,13 +14,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -26,9 +27,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.m3rcury02.liftlog.R
+import io.github.m3rcury02.liftlog.ui.common.Banner
+import io.github.m3rcury02.liftlog.ui.common.BrandButton
+import io.github.m3rcury02.liftlog.ui.common.ExpressiveShapes
+import io.github.m3rcury02.liftlog.ui.common.IconBadge
+import io.github.m3rcury02.liftlog.ui.common.LiftCard
+import io.github.m3rcury02.liftlog.ui.common.Sym
+import io.github.m3rcury02.liftlog.ui.common.Tag
+import io.github.m3rcury02.liftlog.ui.common.TonalButton
+import io.github.m3rcury02.liftlog.ui.common.Tone
 import io.github.m3rcury02.liftlog.ui.theme.Lift
 
 /**
@@ -44,19 +54,22 @@ fun OnboardingScreen(permissions: PermissionState, onDone: () -> Unit) {
             permissions.refresh()
             if (!it) context.startActivity(permissions.notificationSettingsIntent())
         }
+    val c = Lift.colors
     Column(
         Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .safeDrawingPadding()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(horizontal = 16.dp, vertical = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        Box(Modifier.size(96.dp).background(c.accent, ExpressiveShapes.sunny), contentAlignment = Alignment.Center) {
+            Sym(R.drawable.ms_notifications_active_fill1, null, tint = c.onAccent, size = 44.dp)
+        }
         Text(
             "Before your first rest",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.ExtraBold,
+            style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.semantics { heading() },
         )
         Text(
@@ -65,9 +78,10 @@ fun OnboardingScreen(permissions: PermissionState, onDone: () -> Unit) {
             style = MaterialTheme.typography.bodyLarge,
         )
         PermissionStep(
+            icon = R.drawable.ms_notifications,
             title = "Notifications",
             body =
-                "Shows the countdown on your lock screen with −15 s, +15 s and Skip, " +
+                "Shows the countdown on your lock screen with −15\u00A0s, +15\u00A0s and Skip, " +
                     "and tells you when the rest is over.",
             granted = p.notifications,
             action = "Allow notifications",
@@ -80,6 +94,7 @@ fun OnboardingScreen(permissions: PermissionState, onDone: () -> Unit) {
             },
         )
         PermissionStep(
+            icon = R.drawable.ms_alarm,
             title = "Alarms & reminders",
             body =
                 "Lets the timer ring on time while the phone sleeps. " +
@@ -89,31 +104,34 @@ fun OnboardingScreen(permissions: PermissionState, onDone: () -> Unit) {
             action = "Open Alarms & reminders",
             onAction = { context.startActivity(permissions.exactAlarmSettingsIntent()) },
         )
-        Button(onClick = onDone, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(if (p.allGood) "Continue" else "Continue anyway", fontWeight = FontWeight.Bold)
-        }
+        BrandButton(
+            if (p.allGood) "Continue" else "Continue anyway",
+            onDone,
+            Modifier.fillMaxWidth().padding(top = 8.dp),
+            icon = if (p.allGood) R.drawable.ms_check else null,
+        )
     }
 }
 
 @Composable
-private fun PermissionStep(title: String, body: String, granted: Boolean, action: String, onAction: () -> Unit) {
+private fun PermissionStep(
+    @DrawableRes icon: Int,
+    title: String,
+    body: String,
+    granted: Boolean,
+    action: String,
+    onAction: () -> Unit,
+) {
     val c = Lift.colors
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .background(c.surface, RoundedCornerShape(14.dp))
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            if (granted) Text("✓ Allowed", color = c.good, fontWeight = FontWeight.Bold)
-        }
-        Text(body, style = MaterialTheme.typography.bodyMedium, color = c.muted)
-        if (!granted) {
-            OutlinedButton(onClick = onAction, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text(action, fontWeight = FontWeight.Bold)
+    LiftCard {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                IconBadge(icon, tone = if (granted) Tone.GOOD else Tone.SECONDARY)
+                Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).semantics { heading() })
+                if (granted) Tag("Allowed", Tone.GOOD, icon = R.drawable.ms_check)
             }
+            Text(body, style = MaterialTheme.typography.bodyMedium, color = c.muted)
+            if (!granted) TonalButton(action, onAction, Modifier.fillMaxWidth())
         }
     }
 }
@@ -137,24 +155,9 @@ fun TimerReliabilityBanner(permissions: PermissionState, modifier: Modifier = Mo
                     permissions.notificationSettingsIntent()
             else -> return
         }
-    Row(
-        modifier
-            .fillMaxWidth()
-            .background(c.warnBg, RoundedCornerShape(10.dp))
-            .padding(start = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text,
-            color = c.warn,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.weight(1f).padding(vertical = 8.dp),
-        )
-        androidx.compose.material3.TextButton(onClick = {
-            context.startActivity(intent)
-        }, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text("Turn on", color = c.warn, fontWeight = FontWeight.Bold)
+    Banner(text, Tone.WARN, modifier, icon = R.drawable.ms_warning) {
+        TextButton(onClick = { context.startActivity(intent) }, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text("Turn on", color = c.onWarnBg, style = MaterialTheme.typography.labelLarge)
         }
     }
 }
