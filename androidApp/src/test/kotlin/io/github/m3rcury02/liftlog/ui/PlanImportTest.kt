@@ -1,5 +1,7 @@
 package io.github.m3rcury02.liftlog.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -12,8 +14,11 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.m3rcury02.liftlog.AppContainer
 import io.github.m3rcury02.liftlog.data.LiftLogDatabase
+import io.github.m3rcury02.liftlog.plan.ConversionPrompt
+import io.github.m3rcury02.liftlog.plan.PlanRequest
 import io.github.m3rcury02.liftlog.plan.PlanValidator
 import io.github.m3rcury02.liftlog.ui.plan.ImportScreen
+import io.github.m3rcury02.liftlog.ui.plan.PlanHelperScreen
 import io.github.m3rcury02.liftlog.ui.plan.PlanViewModel
 import io.github.m3rcury02.liftlog.ui.theme.LiftLogTheme
 import kotlinx.coroutines.runBlocking
@@ -157,9 +162,55 @@ class PlanImportTest {
         compose.waitForIdle()
         assertNotNull("problems: ${vm.problems}", vm.review)
         compose.onNodeWithText("Day A: 22 sets · about 47 min (estimate)").assertExists()
-        compose.onNodeWithText("The converter’s choices").performScrollTo().assertExists()
+        compose.onNodeWithText("Notes from the AI").performScrollTo().assertExists()
         compose.onNodeWithTag("accept-plan").performScrollTo().performClick()
         waitFor { done != null }
         assertEquals(1, runBlocking { db.plans().count() })
+    }
+
+    /** DECISIONS P67: answers → message for the AI → its answer from the clipboard → the review. */
+    @Test
+    fun planHelperFlow() {
+        var reviewed = false
+        compose.setContent { LiftLogTheme { PlanHelperScreen(vm, onReview = { reviewed = true }, onBack = {}) } }
+        compose.onNodeWithTag("helper-change").assertDoesNotExist() // no plan to change yet
+        compose.onNodeWithTag("helper-design").performClick()
+        compose.onNodeWithTag("days-3").performScrollTo().performClick()
+        compose.onNodeWithTag("goal-muscle").performScrollTo().performClick()
+        compose.onNodeWithTag("helper-notes").performScrollTo().performTextReplacement("Bad lower back")
+        compose.onNodeWithTag("helper-next").performScrollTo().performClick()
+        compose.onNodeWithTag("helper-send").assertExists()
+
+        val prompt =
+            vm.helperPrompt(
+                PlanRequest(PlanRequest.Mode.DESIGN, daysPerWeek = 3, goal = PlanRequest.Goal.MUSCLE, notes = "Bad lower back"),
+            )
+        assertTrue(prompt.contains(ConversionPrompt.DESIGN_HEADING))
+        assertTrue(prompt.contains("- Days a week: 3"))
+        assertTrue(prompt.contains("- Notes from the lifter: Bad lower back"))
+
+        // Nothing copied yet: says so, stays here.
+        val clipboard = ApplicationProvider.getApplicationContext<Context>().getSystemService(ClipboardManager::class.java)
+        clipboard.setPrimaryClip(ClipData.newPlainText("", " "))
+        compose.onNodeWithTag("helper-paste").performScrollTo().performClick()
+        assertFalse(reviewed)
+        // The AI's answer copied: checked and off to the review.
+        clipboard.setPrimaryClip(ClipData.newPlainText("", reply))
+        compose.onNodeWithTag("helper-paste").performScrollTo().performClick()
+        assertTrue(reviewed)
+        assertNotNull("problems: ${vm.problems}", vm.review)
+    }
+
+    @Test
+    fun mistakesCanBeSentBackToTheAi() {
+        compose.setContent { LiftLogTheme { ImportScreen(vm, onDone = {}, onBack = {}) } }
+        compose.onNodeWithTag("paste-box").performTextReplacement(reply.replace("\"rir\": \"1-2\"", "\"rir\": \"1–2\""))
+        compose.onNodeWithTag("check-plan").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertNull(vm.review)
+        assertTrue(vm.problems.isNotEmpty())
+        compose.onNodeWithTag("send-fix").performScrollTo().assertExists()
+        val m = vm.fixMessage()
+        assertTrue(m, m.contains(".rir: ") && m.contains("ONE ```json code block"))
     }
 }

@@ -56,6 +56,7 @@ import io.github.m3rcury02.liftlog.ui.common.SectionHeading
 import io.github.m3rcury02.liftlog.ui.common.SubScreen
 import io.github.m3rcury02.liftlog.ui.common.Sym
 import io.github.m3rcury02.liftlog.ui.common.Tag
+import io.github.m3rcury02.liftlog.ui.common.Term
 import io.github.m3rcury02.liftlog.ui.common.TitledCard
 import io.github.m3rcury02.liftlog.ui.common.Tone
 import io.github.m3rcury02.liftlog.ui.common.copyToClipboard
@@ -68,7 +69,7 @@ import java.time.ZoneId
 
 /** The Plan screen (SPEC 8 screen 6). */
 @Composable
-fun PlanScreen(vm: PlanViewModel, onImport: () -> Unit, onEdit: () -> Unit, onBack: () -> Unit) {
+fun PlanScreen(vm: PlanViewModel, onImport: () -> Unit, onEdit: () -> Unit, onBack: () -> Unit, onHelper: () -> Unit = {}) {
     val current by vm.current.collectAsStateWithLifecycle()
     val versions by vm.versions.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -80,7 +81,7 @@ fun PlanScreen(vm: PlanViewModel, onImport: () -> Unit, onEdit: () -> Unit, onBa
         scope.launch { snackbar.showSnackbar(text) }
     }
 
-    SubScreen("Plan", onBack, snackbar) {
+    SubScreen("My plan", onBack, snackbar) {
         val p = current?.plan
         LiftCard(shape = MaterialTheme.shapes.extraLarge) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -90,7 +91,8 @@ fun PlanScreen(vm: PlanViewModel, onImport: () -> Unit, onEdit: () -> Unit, onBa
                 if (p == null) {
                     Text("No plan yet", style = MaterialTheme.typography.headlineSmall)
                     Body(
-                        "Copy the conversion prompt, paste it into Claude or ChatGPT with your training plan, then import the reply here.",
+                        "Your plan tells Restbell which lifts to do, how many sets and reps, and how long to rest. " +
+                            "An AI app like ChatGPT or Gemini can make one for you, or put your trainer’s plan into Restbell.",
                     )
                 } else {
                     Text(p.name, style = MaterialTheme.typography.titleLarge)
@@ -102,24 +104,40 @@ fun PlanScreen(vm: PlanViewModel, onImport: () -> Unit, onEdit: () -> Unit, onBa
         }
 
         BrandButton(
-            "Import plan",
-            {
-                vm.startImport()
-                onImport()
-            },
-            Modifier.fillMaxWidth().testTag("import-plan"),
-            icon = R.drawable.ms_content_paste,
+            if (p == null) "Make my plan with AI" else "Change my plan with AI",
+            onHelper,
+            Modifier.fillMaxWidth().testTag("plan-helper"),
+            icon = R.drawable.ms_auto_awesome,
         )
         val actions =
             buildList<Triple<Int, Pair<String, String>, Pair<String?, () -> Unit>>> {
                 add(
                     Triple(
+                        R.drawable.ms_content_paste,
+                        "Paste the AI’s answer" to "Already have the AI’s answer? Paste it here to check it.",
+                        "import-plan" to {
+                            vm.startImport()
+                            onImport()
+                        },
+                    ),
+                )
+                if (p != null) {
+                    add(
+                        Triple(
+                            R.drawable.ms_edit,
+                            "Edit by hand" to "Change sets, reps or rest, or add and remove lifts.",
+                            "edit-plan" to onEdit,
+                        ),
+                    )
+                }
+                add(
+                    Triple(
                         R.drawable.ms_content_copy,
-                        "Copy conversion prompt" to
-                            "Paste it into Claude or ChatGPT with your new plan. It includes your current plan, so the ids stay the same.",
+                        "Copy the AI instructions" to
+                            "For your own AI chat: the instructions, with your current plan, ready for your training plan at the end.",
                         null to {
                             if (copyToClipboard(context, "Restbell conversion prompt", vm.conversionPrompt())) {
-                                say("Prompt copied" + if (p != null) ", with your current plan in it." else ".")
+                                say("Copied" + if (p != null) ", with your current plan in it." else ".")
                             }
                         },
                     ),
@@ -128,22 +146,14 @@ fun PlanScreen(vm: PlanViewModel, onImport: () -> Unit, onEdit: () -> Unit, onBa
                     add(
                         Triple(
                             R.drawable.ms_file_upload,
-                            "Export plan" to "Copies this plan as JSON, to paste into an LLM with your changes.",
+                            "Copy my plan" to "Your plan in the AI’s format (JSON), to share or to change in your own AI chat.",
                             null to {
                                 vm.exportJson()?.let {
-                                    if (copyToClipboard(
-                                            context,
-                                            "Restbell plan",
-                                            it,
-                                        )
-                                    ) {
-                                        say("Plan copied. Paste it into the LLM with your new plan.")
-                                    }
+                                    if (copyToClipboard(context, "Restbell plan", it)) say("Plan copied.")
                                 }
                             },
                         ),
                     )
-                    add(Triple(R.drawable.ms_edit, "Edit plan" to "Reorder, add, remove or change lifts by hand.", "edit-plan" to onEdit))
                 }
             }
         Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
@@ -164,8 +174,8 @@ fun PlanScreen(vm: PlanViewModel, onImport: () -> Unit, onEdit: () -> Unit, onBa
 
         if (versions.isNotEmpty()) {
             SectionHeading(
-                "Plan versions",
-                supporting = "Old versions stay. Making one current again goes through the same review as an import.",
+                "Earlier versions",
+                supporting = "Every change keeps the old plan here. You can go back to one; it’s checked first, like a new plan.",
             )
             Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
                 versions.forEachIndexed { i, v ->
@@ -252,7 +262,7 @@ private fun VersionItem(
                         },
                         modifier = Modifier.heightIn(min = 48.dp),
                         contentPadding = PaddingValues(horizontal = 0.dp),
-                    ) { Text("Review and make current") }
+                    ) { Text("Go back to this version") }
                 }
             }
         },
@@ -267,9 +277,9 @@ fun PlanDetails(p: LiftPlan) {
     val s = PlanSummary.of(p)
     SummaryCard(s)
     p.blockSchedule?.let { bs ->
-        TitledCard("Block schedule", icon = R.drawable.ms_calendar_month) {
+        TitledCard("Training cycle", icon = R.drawable.ms_calendar_month, help = Term.CYCLE) {
             if (bs.firstBlock.isNotEmpty()) {
-                PhaseGroup("Block 1", bs.firstBlock)
+                PhaseGroup("Cycle 1", bs.firstBlock)
             }
             PhaseGroup(if (bs.firstBlock.isNotEmpty()) "Then, repeating" else "Repeating", bs.laterBlocks)
         }
@@ -341,14 +351,14 @@ fun SummaryCard(s: PlanSummary) {
 fun ConverterNotes(decisions: List<String>, warnings: List<String>) {
     val c = Lift.colors
     if (warnings.isNotEmpty()) {
-        TitledCard("Warnings", icon = R.drawable.ms_warning, tone = Tone.WARN) {
+        TitledCard("Things to check", icon = R.drawable.ms_warning, tone = Tone.WARN) {
             warnings.forEach {
                 Text("• $it", color = c.warn, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
             }
         }
     }
     if (decisions.isNotEmpty()) {
-        TitledCard("The converter’s choices", icon = R.drawable.ms_lightbulb) { decisions.forEach { Body("• $it") } }
+        TitledCard("Notes from the AI", icon = R.drawable.ms_lightbulb) { decisions.forEach { Body("• $it") } }
     }
 }
 
@@ -356,13 +366,13 @@ fun phaseLine(p: Phase): String {
     val sets =
         when (p.sets) {
             SetsRule.BASE -> "all sets"
-            SetsRule.CAP2 -> "3+ set lifts get 2"
+            SetsRule.CAP2 -> "2 sets for lifts with 3 or more"
             SetsRule.HALF -> "half the sets"
         }
-    val rir = p.rirRange?.let { "RIR ${it.display}" } ?: "each lift’s RIR"
-    val tech = if (p.techniques) "techniques on" else "no techniques"
+    val rir = p.rirRange?.let { "stop ${it.display} reps short" } ?: "usual effort"
+    val tech = if (p.techniques) "last-set extras on" else "no last-set extras"
     return "${p.name} · ${p.weeks} ${if (p.weeks == 1) "week" else "weeks"} · $sets · $rir · $tech" +
-        if (p.holdLoad) " · same weights" else ""
+        if (p.holdLoad) " · same weights (easy week)" else ""
 }
 
 private fun sourceText(source: String) =

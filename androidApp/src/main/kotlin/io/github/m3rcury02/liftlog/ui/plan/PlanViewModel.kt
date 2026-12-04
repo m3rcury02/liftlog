@@ -15,6 +15,7 @@ import io.github.m3rcury02.liftlog.plan.ConversionPrompt
 import io.github.m3rcury02.liftlog.plan.LiftPlan
 import io.github.m3rcury02.liftlog.plan.PlanDiff
 import io.github.m3rcury02.liftlog.plan.PlanRemap
+import io.github.m3rcury02.liftlog.plan.PlanRequest
 import io.github.m3rcury02.liftlog.plan.PlanSummary
 import io.github.m3rcury02.liftlog.plan.PlanValidator
 import io.github.m3rcury02.liftlog.plan.Problem
@@ -156,10 +157,15 @@ class PlanViewModel(private val c: AppContainer, private val now: () -> Long = S
 
     fun exportJson(): String? = current.value?.plan?.let(PlanValidator::encode)
 
-    fun conversionPrompt(): String {
-        val template = c.appContext.assets.open(PROMPT_ASSET).bufferedReader().use { it.readText() }
-        return ConversionPrompt.fill(template, exportJson())
-    }
+    private fun template(): String = c.appContext.assets.open(PROMPT_ASSET).bufferedReader().use { it.readText() }
+
+    fun conversionPrompt(): String = ConversionPrompt.fill(template(), exportJson())
+
+    /** The plan helper's message for the AI (DECISIONS P67), with the current plan in it. */
+    fun helperPrompt(r: PlanRequest): String = ConversionPrompt.build(template(), exportJson(), r)
+
+    /** What to send back to the AI when its answer didn't pass the checks. */
+    fun fixMessage(): String = ConversionPrompt.fixMessage(problems)
 
     suspend fun versionJson(id: Long): String? = c.plans.version(id)?.let(PlanValidator::encode)
 

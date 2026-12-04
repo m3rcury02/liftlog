@@ -74,7 +74,9 @@ import io.github.m3rcury02.liftlog.ui.day.WorkoutData
 import io.github.m3rcury02.liftlog.ui.editor.EditLiftScreen
 import io.github.m3rcury02.liftlog.ui.editor.EditorViewModel
 import io.github.m3rcury02.liftlog.ui.editor.PlanEditorScreen
+import io.github.m3rcury02.liftlog.ui.help.HelpScreen
 import io.github.m3rcury02.liftlog.ui.plan.ImportScreen
+import io.github.m3rcury02.liftlog.ui.plan.PlanHelperScreen
 import io.github.m3rcury02.liftlog.ui.plan.PlanScreen
 import io.github.m3rcury02.liftlog.ui.plan.PlanViewModel
 import io.github.m3rcury02.liftlog.ui.progress.ProgressScreen
@@ -92,6 +94,8 @@ object Screens {
     const val SETTINGS = "settings"
     const val EDITOR = "editor"
     const val EDIT_LIFT = "edit:"
+    const val HELP = "help"
+    const val HELPER = "helper"
 
     fun editLift(dayId: String, exerciseId: String) = "$EDIT_LIFT$dayId:$exerciseId"
 
@@ -99,18 +103,39 @@ object Screens {
 }
 
 @Composable
-fun AppRoot(container: AppContainer) {
+fun AppRoot(
+    container: AppContainer,
+    onSetup: () -> Unit = {},
+    sharedText: String? = null,
+    onSharedTextUsed: () -> Unit = {},
+) {
     val vm: WorkoutViewModel = viewModel(factory = WorkoutViewModel.factory(container))
     val planVm: PlanViewModel = viewModel(factory = PlanViewModel.factory(container))
     val editorVm: EditorViewModel = viewModel(factory = EditorViewModel.factory(container))
     var screen by rememberSaveable { mutableStateOf(Screens.WORKOUT) }
     val home = { screen = Screens.WORKOUT }
+    // Text shared to Restbell from another app (an AI's answer): straight to the check (DECISIONS P67).
+    LaunchedEffect(sharedText) {
+        if (sharedText != null) {
+            planVm.startImport(sharedText)
+            screen = Screens.IMPORT
+            onSharedTextUsed()
+        }
+    }
     when (screen) {
         Screens.TIMER_TEST -> {
             BackHandler(onBack = home)
             DebugTools.TimerTestScreen(container)
         }
-        Screens.PLAN -> PlanScreen(planVm, onImport = { screen = Screens.IMPORT }, onEdit = { screen = Screens.EDITOR }, onBack = home)
+        Screens.PLAN ->
+            PlanScreen(
+                planVm,
+                onImport = { screen = Screens.IMPORT },
+                onEdit = { screen = Screens.EDITOR },
+                onBack = home,
+                onHelper = { screen = Screens.HELPER },
+            )
+        Screens.HELPER -> PlanHelperScreen(planVm, onReview = { screen = Screens.IMPORT }, onBack = { screen = Screens.PLAN })
         Screens.EDITOR ->
             PlanEditorScreen(editorVm, onEditLift = { d, e -> screen = Screens.editLift(d, e) }, onBack = {
                 screen =
@@ -124,7 +149,10 @@ fun AppRoot(container: AppContainer) {
                     screen = Screens.IMPORT
                 },
                 onBack = home,
+                trackEffort = vm.trackEffort(),
+                onHelp = { screen = Screens.HELP },
             )
+        Screens.HELP -> HelpScreen(onSetup = onSetup, onPlan = { screen = Screens.PLAN }, onBack = home)
         Screens.IMPORT ->
             ImportScreen(
                 planVm,
@@ -166,6 +194,7 @@ fun WorkoutShell(container: AppContainer, vm: WorkoutViewModel, onNavigate: (Str
                 vm,
                 onPlan = { onNavigate(Screens.PLAN) },
                 onSettings = { onNavigate(Screens.SETTINGS) },
+                onHelp = { onNavigate(Screens.HELP) },
                 debugMenu = debugMenu,
             )
         },
@@ -200,12 +229,13 @@ fun WorkoutShell(container: AppContainer, vm: WorkoutViewModel, onNavigate: (Str
                 )
             d.plan == null ->
                 Notice(
-                    "No lifts yet",
-                    "Bring in your training plan: on the Plan screen, copy the conversion prompt, paste it into Claude or " +
-                        "ChatGPT with your plan, then import the reply." +
+                    "Let’s get your plan",
+                    "Restbell needs a workout plan: which lifts, how many sets and reps, and how long to rest. " +
+                        "An AI app like ChatGPT or Gemini can make one for you in a few minutes, " +
+                        "or put your trainer’s plan into Restbell." +
                         if (DebugTools.ENABLED) " In this debug build you can also load the sample backup from the menu (⋮)." else "",
                     padding,
-                    action = "Go to Plan" to { onNavigate(Screens.PLAN) },
+                    action = "Make my plan" to { onNavigate(Screens.HELPER) },
                 )
             else -> {
                 val dayId = vm.currentDayId(d) ?: return@Scaffold
@@ -248,6 +278,7 @@ private fun Header(
     vm: WorkoutViewModel,
     onPlan: () -> Unit,
     onSettings: () -> Unit,
+    onHelp: () -> Unit,
     debugMenu: List<Pair<String, () -> Unit>>,
 ) {
     val c = Lift.colors
@@ -273,7 +304,12 @@ private fun Header(
                 maxLines = 1,
                 modifier = Modifier.weight(1f).padding(start = 10.dp).semantics { heading() },
             )
-            IconButton(onClick = onPlan, shapes = IconButtonDefaults.shapes()) { Sym(R.drawable.ms_list_alt, "Plan") }
+            IconButton(onClick = onHelp, shapes = IconButtonDefaults.shapes(), modifier = Modifier.testTag("help")) {
+                Sym(R.drawable.ms_help, "Help")
+            }
+            IconButton(onClick = onPlan, shapes = IconButtonDefaults.shapes(), modifier = Modifier.testTag("plan")) {
+                Sym(R.drawable.ms_list_alt, "My plan")
+            }
             IconButton(onClick = onSettings, shapes = IconButtonDefaults.shapes()) { Sym(R.drawable.ms_settings, "Settings") }
             if (debugMenu.isNotEmpty()) {
                 Box {
@@ -408,7 +444,12 @@ fun Notice(title: String, body: String, padding: PaddingValues, action: Pair<Str
                 Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
                 Text(body, style = MaterialTheme.typography.bodyMedium, color = c.muted)
                 action?.let { (label, onClick) ->
-                    BrandButton(label, onClick, Modifier.padding(top = 8.dp).testTag("notice-action"), icon = R.drawable.ms_list_alt)
+                    BrandButton(
+                        label,
+                        onClick,
+                        Modifier.fillMaxWidth().padding(top = 8.dp).testTag("notice-action"),
+                        icon = R.drawable.ms_auto_awesome,
+                    )
                 }
             }
         }

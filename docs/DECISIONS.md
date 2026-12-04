@@ -370,3 +370,31 @@ word opens a short explanation (`Term` in `ui/common/Help.kt`); Help lists them 
 name ("<name> exercise proper form") in the YouTube app or the browser. Restbell still has no
 INTERNET permission: the other app makes the request, and only when the user taps. Only the
 exercise name leaves the phone; the privacy policy says so.
+
+**P67. A guided way to get a plan from an AI** (adds to SPEC 8 screens 5–6; the liftplan/1
+format, the validator and the review are unchanged). "My plan" (was "Plan") leads with one
+yellow button, "Make my plan with AI" ("Change my plan with AI" once there is one), which opens
+a three-step helper:
+1. What to do: *I don't have a plan* (the AI designs one), *I have a plan from a trainer or
+   the internet* (the AI converts it), or *Change my plan* (only with a plan).
+2. A few taps: days a week, minutes, gym or home, experience, goal, and a free "anything
+   else" box (injuries, lifts to avoid); for converting, a box to paste the plan into
+   (or leave empty and attach a photo in the AI app); for changing, a box and example chips.
+3. "Send to an AI app" opens Android's share sheet with the whole message (the bundled
+   conversion prompt with the current plan filled in, and its last section replaced by what
+   was asked: `ConversionPrompt.build`, `PlanRequest`); "Copy" is there too. Then "Paste the
+   AI's answer" reads the clipboard and goes straight to the check and review.
+The helper keeps its answers if Android closes Restbell while the user is in the AI app.
+Restbell is also a share target for text ("Restbell plan"): sharing the AI's answer to it opens
+the check with that text. When the check finds problems, "Ask the AI to fix it" sends the AI a
+message with every problem and its field path (`ConversionPrompt.fixMessage`, at most 40);
+nothing is fixed silently and nothing is imported. The helper asks the AI to write its notes
+and warnings in simple English; the review calls them "Notes from the AI" and "Things to
+check". "Copy the AI instructions", "Paste the AI's answer" and "Edit by hand" stay on My plan
+for users who know the old way. No plans are built in: the owner chose to keep the AI import
+as the way in.
+
+**P68. Help and Settings.** A Help screen (the "?" in the top bar, and in Settings) has a
+workout step by step, how getting a plan works, what to do if the timer doesn't ring (with
+"Show the setup steps again"), and every gym word from P65. Settings has a "Workout" group
+with the Track effort switch (P64).

@@ -18,9 +18,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -44,6 +47,7 @@ import io.github.m3rcury02.liftlog.ui.common.BrandButton
 import io.github.m3rcury02.liftlog.ui.common.ExpressiveShapes
 import io.github.m3rcury02.liftlog.ui.common.IconBadge
 import io.github.m3rcury02.liftlog.ui.common.LiftCard
+import io.github.m3rcury02.liftlog.ui.common.Links
 import io.github.m3rcury02.liftlog.ui.common.Muted
 import io.github.m3rcury02.liftlog.ui.common.OutlineButton
 import io.github.m3rcury02.liftlog.ui.common.SubScreen
@@ -51,9 +55,11 @@ import io.github.m3rcury02.liftlog.ui.common.Sym
 import io.github.m3rcury02.liftlog.ui.common.TitledCard
 import io.github.m3rcury02.liftlog.ui.common.TonalButton
 import io.github.m3rcury02.liftlog.ui.common.Tone
+import io.github.m3rcury02.liftlog.ui.common.copyToClipboard
 import io.github.m3rcury02.liftlog.ui.common.readClipboard
 import io.github.m3rcury02.liftlog.ui.theme.DataFamily
 import io.github.m3rcury02.liftlog.ui.theme.Lift
+import kotlinx.coroutines.launch
 
 /**
  * Import plan (SPEC 8 screen 6): paste → extract and validate (every problem listed) →
@@ -62,20 +68,47 @@ import io.github.m3rcury02.liftlog.ui.theme.Lift
 @Composable
 fun ImportScreen(vm: PlanViewModel, onDone: (String) -> Unit, onBack: () -> Unit) {
     val review = vm.review
-    SubScreen(if (review == null) "Import plan" else "Review plan", onBack = { if (review != null) vm.backToPaste() else onBack() }) {
-        if (review == null) PasteStep(vm) else ReviewStep(vm, review, onDone)
+    val snackbar = remember { SnackbarHostState() }
+    SubScreen(
+        if (review == null) "Paste the AI’s answer" else "Check your new plan",
+        onBack = { if (review != null) vm.backToPaste() else onBack() },
+        snackbar,
+    ) {
+        if (review == null) PasteStep(vm, snackbar) else ReviewStep(vm, review, onDone)
     }
 }
 
 @Composable
-private fun PasteStep(vm: PlanViewModel) {
+private fun PasteStep(vm: PlanViewModel, snackbar: SnackbarHostState) {
     val c = Lift.colors
     val context = LocalContext.current
-    Body("Paste the whole reply from the LLM. Restbell takes the JSON out of it and checks every field before anything changes.")
+    val scope = rememberCoroutineScope()
+
+    fun say(t: String) {
+        scope.launch { snackbar.showSnackbar(t) }
+    }
+    Body(
+        "Copy the AI’s whole answer and paste it here. Restbell finds the plan in it and checks every part " +
+            "before anything changes.",
+    )
+    BrandButton(
+        "Paste and check",
+        {
+            val text = readClipboard(context)
+            if (text.isNullOrBlank()) {
+                say("Nothing copied yet. Copy the AI’s answer first.")
+            } else {
+                vm.pasted = text
+                vm.check()
+            }
+        },
+        Modifier.fillMaxWidth().testTag("paste-and-check"),
+        icon = R.drawable.ms_content_paste,
+    )
     OutlinedTextField(
         value = vm.pasted,
         onValueChange = { vm.pasted = it },
-        label = { Text("LLM reply or plan JSON") },
+        label = { Text("The AI’s answer") },
         minLines = 8,
         maxLines = 16,
         shape = MaterialTheme.shapes.large,
@@ -88,25 +121,40 @@ private fun PasteStep(vm: PlanViewModel) {
             ),
         modifier = Modifier.fillMaxWidth().testTag("paste-box"),
     )
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        TonalButton(
-            "Paste",
-            { readClipboard(context)?.let { vm.pasted = it } },
-            Modifier.weight(1f),
-            icon = R.drawable.ms_content_paste,
-            minHeight = 56.dp,
-        )
-        BrandButton(
-            "Check plan",
-            { vm.check() },
-            Modifier.weight(1f).testTag("check-plan"),
-            icon = R.drawable.ms_checklist,
-            enabled = vm.pasted.isNotBlank(),
-        )
-    }
+    TonalButton(
+        "Check again",
+        { vm.check() },
+        Modifier.fillMaxWidth().testTag("check-plan"),
+        icon = R.drawable.ms_checklist,
+        enabled = vm.pasted.isNotBlank(),
+    )
     if (vm.problems.isNotEmpty()) {
         val n = vm.problems.size
-        TitledCard("$n ${if (n == 1) "problem" else "problems"} · nothing was imported", icon = R.drawable.ms_warning, tone = Tone.WARN) {
+        TitledCard("Ask the AI to fix it", icon = R.drawable.ms_auto_awesome, tone = Tone.BRAND) {
+            Body(
+                "The answer has $n ${if (n == 1) "mistake" else "mistakes"}, so nothing was changed. " +
+                    "This happens sometimes. Send the list back to the same AI chat, then copy its new answer and paste it here.",
+            )
+            BrandButton(
+                "Send the mistakes to the AI",
+                {
+                    if (!Links.shareText(context, vm.fixMessage(), "Send to your AI app")) say("No app on this phone can take the message.")
+                },
+                Modifier.fillMaxWidth().testTag("send-fix"),
+                icon = R.drawable.ms_share,
+            )
+            TonalButton(
+                "Copy the message instead",
+                { if (copyToClipboard(context, "Restbell fix-up message", vm.fixMessage())) say("Copied. Paste it into the AI chat.") },
+                Modifier.fillMaxWidth().testTag("copy-fix"),
+                icon = R.drawable.ms_content_copy,
+            )
+        }
+        TitledCard(
+            "$n ${if (n == 1) "mistake" else "mistakes"} found · nothing was changed",
+            icon = R.drawable.ms_warning,
+            tone = Tone.WARN,
+        ) {
             Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 vm.problems.forEach { p ->
                     Surface(shape = MaterialTheme.shapes.small, color = c.warnBg, contentColor = c.onWarnBg) {
@@ -124,7 +172,7 @@ private fun PasteStep(vm: PlanViewModel) {
                     }
                 }
             }
-            Muted("Ask the LLM to fix these and send the plan again, or edit the JSON above.")
+            Muted("For the AI: these are the parts it needs to fix. You don’t need to understand them.")
         }
     }
 }
@@ -140,7 +188,7 @@ private fun ReviewStep(vm: PlanViewModel, r: Review, onDone: (String) -> Unit) {
             }
             Column(Modifier.weight(1f)) {
                 Text(r.plan.name, style = MaterialTheme.typography.titleLarge)
-                Muted(if (r.current == null) "Your first plan" else "Replaces “${r.current.name}”")
+                Muted(if (r.current == null) "Your first plan" else "Replaces “${r.current.name}”. Your history stays.")
             }
         }
     }
@@ -192,7 +240,7 @@ private fun ReviewStep(vm: PlanViewModel, r: Review, onDone: (String) -> Unit) {
         icon = R.drawable.ms_check,
         enabled = !vm.busy,
     )
-    Muted("Accepting makes a new plan version. Old versions and every logged set stay. A backup is saved first.")
+    Muted("Every set you logged stays, and your old plan is kept as an earlier version. A backup is saved first.")
     OutlineButton("Back", { vm.backToPaste() }, Modifier.fillMaxWidth(), icon = R.drawable.ms_arrow_back)
 }
 

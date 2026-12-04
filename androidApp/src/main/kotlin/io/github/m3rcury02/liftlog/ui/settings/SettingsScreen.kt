@@ -59,7 +59,13 @@ import kotlinx.coroutines.launch
 
 /** Settings (SPEC 8 screen 8). */
 @Composable
-fun SettingsScreen(container: AppContainer, onReviewBackupPlan: (String) -> Unit, onBack: () -> Unit) {
+fun SettingsScreen(
+    container: AppContainer,
+    onReviewBackupPlan: (String) -> Unit,
+    onBack: () -> Unit,
+    trackEffort: Boolean = container.prefs.trackEffort ?: false,
+    onHelp: () -> Unit = {},
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
@@ -92,6 +98,28 @@ fun SettingsScreen(container: AppContainer, onReviewBackupPlan: (String) -> Unit
         }
 
     SubScreen("Settings", onBack, snackbar) {
+        GroupLabel("Workout")
+        Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+            ToggleItem(
+                0,
+                2,
+                R.drawable.ms_speed,
+                "Track effort",
+                "Also log how many more reps you could have done (reps spare). Optional, for experienced lifters.",
+                trackEffort,
+                Modifier.testTag("track-effort"),
+            ) { container.prefs.trackEffort = it }
+            ActionItem(
+                1,
+                2,
+                R.drawable.ms_help,
+                "Help and gym words",
+                "How a workout works, and what words like “superset” mean.",
+                Modifier.testTag("open-help"),
+                onHelp,
+            )
+        }
+
         GroupLabel("Rest timer")
         val timerItems = 6
         Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
@@ -130,7 +158,7 @@ fun SettingsScreen(container: AppContainer, onReviewBackupPlan: (String) -> Unit
                 timerItems,
                 R.drawable.ms_battery_saver,
                 "Battery settings for this phone",
-                "Stop the battery saver from killing the timer.",
+                "Stop the battery saver from stopping the timer.",
             ) {
                 guide = true
             }
@@ -151,7 +179,7 @@ fun SettingsScreen(container: AppContainer, onReviewBackupPlan: (String) -> Unit
                 2,
                 R.drawable.ms_file_upload,
                 "Export backup",
-                "A file with your plan, every logged set and your block dates.",
+                "Saves a file with your plan and every set you logged.",
                 Modifier.testTag("export-backup"),
             ) { exportLauncher.launch("restbell-backup-${WorkoutViewModel.systemToday()}.json") }
             ActionItem(
@@ -159,7 +187,7 @@ fun SettingsScreen(container: AppContainer, onReviewBackupPlan: (String) -> Unit
                 2,
                 R.drawable.ms_file_download,
                 "Import backup",
-                "Only adds: nothing on this phone is changed or deleted.",
+                "Brings in a backup file. Only adds: nothing on this phone is changed or deleted.",
                 Modifier.testTag("import-backup"),
             ) { importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
         }
@@ -288,6 +316,7 @@ private fun ToggleItem(
     title: String,
     detail: String,
     initial: Boolean,
+    modifier: Modifier = Modifier,
     onChange: (Boolean) -> Unit,
 ) {
     var on by remember { mutableStateOf(initial) }
@@ -298,6 +327,7 @@ private fun ToggleItem(
             onChange(it)
         },
         shapes = ListItemDefaults.segmentedShapes(index, count),
+        modifier = modifier,
         leadingContent = { IconBadge(icon, size = 40.dp, iconSize = 22.dp) },
         trailingContent = { Switch(checked = on, onCheckedChange = null) },
         supportingContent = { Text(detail) },
