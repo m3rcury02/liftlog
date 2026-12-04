@@ -116,7 +116,10 @@ class WorkoutViewModel(
         drafts[k]?.let { d ->
             val n = maxOf(lift.eff.sets, lift.logged)
             if (d.reps.size >= n) return d
-            return d.copy(reps = d.reps + List(n - d.reps.size) { "" }, rir = d.rir + List(n - d.rir.size) { "" })
+            return d.copy(
+                reps = d.reps + List(n - d.reps.size) { "${defaultReps(lift, d.reps.size + it)}" },
+                rir = d.rir + List(n - d.rir.size) { "" },
+            )
         }
         val today = lift.suggestion.today
         val n = maxOf(lift.eff.sets, today?.sets?.size ?: 0)
@@ -124,7 +127,8 @@ class WorkoutViewModel(
         val d =
             Draft(
                 weight = w?.let { Format.num(it) } ?: if (lift.eff.exercise.load == Load.BODYWEIGHT_PLUS) "0" else "",
-                reps = List(n) { i -> today?.sets?.getOrNull(i)?.reps?.toString() ?: "" },
+                // Filled in with today's aim, so a set done as planned is one tap (DECISIONS P64).
+                reps = List(n) { i -> today?.sets?.getOrNull(i)?.reps?.toString() ?: "${defaultReps(lift, i)}" },
                 rir = List(n) { i -> today?.sets?.getOrNull(i)?.rir?.toString() ?: "" },
             )
         drafts[k] = d
@@ -145,6 +149,27 @@ class WorkoutViewModel(
         val d = draft(dayId, lift)
         drafts[key(dayId, lift.id)] = d.copy(rir = d.rir.toMutableList().also { it[i] = text.filter(Char::isDigit).take(1) })
     }
+
+    /** ± 1 rep on set [i] (the reps stepper), between 1 and 100. */
+    fun stepReps(dayId: String, lift: LiftModel, i: Int, dir: Int) {
+        val d = draft(dayId, lift)
+        val cur = d.reps.getOrNull(i)?.trim()?.toIntOrNull() ?: defaultReps(lift, i)
+        drafts[key(dayId, lift.id)] = d.copy(reps = d.reps.toMutableList().also { it[i] = "${(cur + dir).coerceIn(1, 100)}" })
+    }
+
+    /** ± 1 on set [i]'s reps spare (RIR), between 0 and 9; starts from the target's low end. */
+    fun stepRir(dayId: String, lift: LiftModel, i: Int, dir: Int) {
+        val d = draft(dayId, lift)
+        val cur = d.rir.getOrNull(i)?.trim()?.toIntOrNull()
+        val next = if (cur == null) lift.eff.rir.lo else (cur + dir).coerceIn(0, 9)
+        drafts[key(dayId, lift.id)] = d.copy(rir = d.rir.toMutableList().also { it[i] = "$next" })
+    }
+
+    /**
+     * Whether the logger asks for reps spare (RIR). Until the user picks in Settings, it's on
+     * only when the history already has some, so a lifter who logs it keeps it (DECISIONS P64).
+     */
+    fun trackEffort(): Boolean = c.prefs.trackEffort ?: (data.value?.history?.any { s -> s.sets.any { it.rir != null } } == true)
 
     /** ± one increment (the stepper). Changes the weight for the next set only (D1). */
     fun stepWeight(dayId: String, lift: LiftModel, dir: Int) {
@@ -179,7 +204,7 @@ class WorkoutViewModel(
                     FocusTarget(lift.id, -1),
                 )
         val vals = d.reps.map { it.trim().toIntOrNull() ?: 0 }
-        if (vals.getOrElse(i) { 0 } <= 0) return fail("Type your reps for set ${i + 1}, then tap Done.", FocusTarget(lift.id, i))
+        if (vals.getOrElse(i) { 0 } <= 0) return fail("Enter how many reps you did in set ${i + 1}.", FocusTarget(lift.id, i))
         val logged = lift.logged
         for (kk in logged until i) {
             if (vals[kk] <= 0) return fail("Log set ${kk + 1} first.", FocusTarget(lift.id, kk))
@@ -312,6 +337,9 @@ class WorkoutViewModel(
         }
 
         fun parseRir(v: String): Int? = v.trim().toIntOrNull()?.coerceIn(0, 9)
+
+        /** What a set's reps start at: today's aim for that set, else the bottom of the range. */
+        fun defaultReps(lift: LiftModel, i: Int): Int = lift.suggestion.aims.getOrNull(i) ?: lift.eff.repMin
 
         fun systemToday(): LocalDate {
             val j = java.time.LocalDate.now()

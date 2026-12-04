@@ -74,4 +74,12 @@ class TimerPrefs(context: Context) {
     var batteryGuideShown: Boolean
         get() = prefs.getBoolean("battery_guide_shown", false)
         set(v) = prefs.edit { putBoolean("battery_guide_shown", v) }
+
+    /**
+     * "Track effort": whether the logger asks how many reps were left (RIR). Null until the
+     * user chooses in Settings; the app then decides from the history (DECISIONS P64).
+     */
+    var trackEffort: Boolean?
+        get() = if (prefs.contains("track_effort")) prefs.getBoolean("track_effort", false) else null
+        set(v) = prefs.edit { if (v == null) remove("track_effort") else putBoolean("track_effort", v) }
 }

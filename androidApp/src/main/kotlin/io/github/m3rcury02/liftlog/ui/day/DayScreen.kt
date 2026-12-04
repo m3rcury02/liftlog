@@ -41,14 +41,17 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.m3rcury02.liftlog.R
+import io.github.m3rcury02.liftlog.engine.Notes
 import io.github.m3rcury02.liftlog.engine.Weights
 import io.github.m3rcury02.liftlog.plan.Load
 import io.github.m3rcury02.liftlog.ui.WorkoutViewModel
 import io.github.m3rcury02.liftlog.ui.common.Banner
 import io.github.m3rcury02.liftlog.ui.common.ExpressiveShapes
+import io.github.m3rcury02.liftlog.ui.common.HelpButton
 import io.github.m3rcury02.liftlog.ui.common.LiftCard
 import io.github.m3rcury02.liftlog.ui.common.StatusLine
 import io.github.m3rcury02.liftlog.ui.common.Sym
+import io.github.m3rcury02.liftlog.ui.common.Term
 import io.github.m3rcury02.liftlog.ui.common.Tone
 import io.github.m3rcury02.liftlog.ui.common.segmentShape
 import io.github.m3rcury02.liftlog.ui.theme.BigNumber
@@ -92,30 +95,9 @@ private fun BlockSection(
 ) {
     val c = Lift.colors
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(
-            Modifier
-                .padding(start = 4.dp, top = 4.dp)
-                .clearAndSetSemantics {
-                    heading()
-                    contentDescription = "Block ${b.index + 1}: ${b.header}"
-                },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            val done = b.lifts.all { it.complete }
-            Box(
-                Modifier
-                    .size(32.dp)
-                    .background(if (done) c.accent else MaterialTheme.colorScheme.secondaryContainer, ExpressiveShapes.cookie),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    "${b.index + 1}",
-                    style = BigNumber.copy(fontSize = 18.sp, lineHeight = 18.sp),
-                    color = if (done) c.onAccent else MaterialTheme.colorScheme.onSecondaryContainer,
-                )
-            }
-            Text(b.header, style = MaterialTheme.typography.labelLarge, color = c.muted)
+        Row(Modifier.padding(start = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            BlockTitle(b, Modifier.weight(1f))
+            if (b.lifts.size > 1) HelpButton(Term.SUPERSET)
         }
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             b.lifts.forEachIndexed { i, l ->
@@ -139,6 +121,35 @@ private fun BlockSection(
     }
 }
 
+/** The block's number in a shaped badge (yellow once every set is in) and how to do it. */
+@Composable
+private fun BlockTitle(b: BlockModel, modifier: Modifier) {
+    val c = Lift.colors
+    Row(
+        modifier.clearAndSetSemantics {
+            heading()
+            contentDescription = "Group ${b.index + 1}: ${b.header}"
+        },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        val done = b.lifts.all { it.complete }
+        Box(
+            Modifier
+                .size(32.dp)
+                .background(if (done) c.accent else MaterialTheme.colorScheme.secondaryContainer, ExpressiveShapes.cookie),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                "${b.index + 1}",
+                style = BigNumber.copy(fontSize = 18.sp, lineHeight = 18.sp),
+                color = if (done) c.onAccent else MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+        }
+        Text(b.header, style = MaterialTheme.typography.labelLarge, color = c.muted)
+    }
+}
+
 @Composable
 private fun DayHead(vm: WorkoutViewModel, model: DayModel) {
     val c = Lift.colors
@@ -151,12 +162,13 @@ private fun DayHead(vm: WorkoutViewModel, model: DayModel) {
                 },
                 Tone.ACCENT,
                 icon = R.drawable.ms_calendar_month,
+                action = { HelpButton(if (model.program.phaseAt(model.today)?.isDeload == true) Term.EASY_WEEK else Term.CYCLE) },
             )
         }
         if (model.backwards.size >= 2) {
             Banner(
                 "${model.backwards.size} lifts went backwards this week: ${andList(model.backwards)}. " +
-                    "If that keeps happening or your joints ache, deload early from All lifts.",
+                    "If that keeps happening or your joints ache, take your easy week early: All lifts → Start an easy week now.",
                 Tone.WARN,
                 icon = R.drawable.ms_trending_down,
             )
@@ -246,11 +258,12 @@ private fun LiftRow(vm: WorkoutViewModel, l: LiftModel) {
             Load.ASSISTED -> " · assisted"
             Load.TOTAL -> ""
         }
-    val meta = "${l.eff.sets} × ${l.eff.repMin}–${l.eff.repMax} · RIR\u00A0${l.eff.rir.display}$loadTag"
+    val sets = if (l.eff.sets == 1) "1 set" else "${l.eff.sets} sets"
+    val meta = "$sets × ${l.eff.repMin}–${l.eff.repMax} reps · ${Notes.effortShort(l.eff.rir)}$loadTag"
     Column(
         Modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClickLabel = if (open) "Close" else "Open to log") { vm.toggleLift(l.id) }
+            .clickable(role = Role.Button, onClickLabel = if (open) "Close" else "Open to log sets") { vm.toggleLift(l.id) }
             .semantics { stateDescription = if (open) "Open" else "Closed" }
             .padding(16.dp)
             .testTag("lift-${l.id}"),
@@ -283,7 +296,7 @@ private fun LiftRow(vm: WorkoutViewModel, l: LiftModel) {
                 Text(
                     when {
                         s.today?.sets?.isNotEmpty() == true -> "TODAY"
-                        shown != null -> "LAST"
+                        shown != null -> "LAST TIME"
                         else -> ""
                     },
                     style = MaterialTheme.typography.labelSmall,
@@ -300,7 +313,7 @@ private fun LiftRow(vm: WorkoutViewModel, l: LiftModel) {
                         )
                     }
                 }
-                Text(shown?.let { Weights.repsText(it.reps) } ?: "no log yet", fontFamily = DataFamily, fontSize = 12.sp, color = c.muted)
+                Text(shown?.let { Weights.repsText(it.reps) } ?: "not done yet", fontFamily = DataFamily, fontSize = 12.sp, color = c.muted)
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {

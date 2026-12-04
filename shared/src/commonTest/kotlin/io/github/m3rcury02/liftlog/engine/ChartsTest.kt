@@ -82,8 +82,8 @@ class ChartsTest {
     fun scheduleLine() {
         val program = Program(plan, ProgramSettings(blockStart = LocalDate(2026, 9, 28)))
         val short = { d: LocalDate -> Dates.short(d, LocalDate(2026, 10, 1)) }
-        assertEquals("Build from 12 Oct · next deload: week of 23 Nov.", Notes.scheduleLine(program, LocalDate(2026, 10, 1), short))
-        assertEquals("Next deload: week of 23 Nov.", Notes.scheduleLine(program, LocalDate(2026, 11, 4), short))
+        assertEquals("Build from 12 Oct · next easy week: week of 23 Nov.", Notes.scheduleLine(program, LocalDate(2026, 10, 1), short))
+        assertEquals("Next easy week: week of 23 Nov.", Notes.scheduleLine(program, LocalDate(2026, 11, 4), short))
         assertNull(Notes.scheduleLine(program, LocalDate(2026, 11, 25), short)) // in the deload
         assertNull(Notes.scheduleLine(Program(plan, ProgramSettings()), LocalDate(2026, 11, 4), short))
     }

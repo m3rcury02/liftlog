@@ -293,6 +293,7 @@ fun TitledCard(
     modifier: Modifier = Modifier,
     @DrawableRes icon: Int? = null,
     tone: Tone = Tone.SECONDARY,
+    help: Term? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     LiftCard(modifier) {
@@ -302,7 +303,8 @@ fun TitledCard(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 icon?.let { IconBadge(it, tone = tone, size = 36.dp, iconSize = 20.dp) }
-                Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+                Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).semantics { heading() })
+                help?.let { HelpButton(it) }
             }
             content()
         }

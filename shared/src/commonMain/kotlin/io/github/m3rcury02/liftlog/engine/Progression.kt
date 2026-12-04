@@ -171,9 +171,9 @@ object Weights {
 
     fun repsText(reps: List<Int>): String = if (reps.isEmpty()) "—" else reps.joinToString(" · ")
 
-    /** "RIR 1 · – · 0" when any set has RIR (prototype rirTxt). */
+    /** "Reps spare 1 · – · 0" when any set has RIR (prototype rirTxt). */
     fun rirText(rir: List<Int?>): String =
-        if (rir.any { it != null }) "RIR " + rir.joinToString(" · ") { it?.toString() ?: "–" } else ""
+        if (rir.any { it != null }) "Reps spare " + rir.joinToString(" · ") { it?.toString() ?: "–" } else ""
 
     /** "50 kg × 10 · 10 · 9", with a set at another weight shown in brackets (D1). */
     fun sessionText(load: Load, s: SessionLog): String {

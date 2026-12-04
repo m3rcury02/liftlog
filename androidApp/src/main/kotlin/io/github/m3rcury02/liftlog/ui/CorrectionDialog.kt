@@ -28,10 +28,12 @@ import io.github.m3rcury02.liftlog.ui.theme.Lift
 fun CorrectionDialog(vm: WorkoutViewModel, c0: Correction) {
     var c by remember(c0) { mutableStateOf(c0) }
     var error by remember(c0) { mutableStateOf<String?>(null) }
+    // Shown when "Track effort" is on, or when this set already has a value to correct.
+    val effort = vm.trackEffort() || c0.rir.isNotEmpty()
     AlertDialog(
         onDismissRequest = { vm.correction = null },
         icon = { Sym(R.drawable.ms_edit, null) },
-        title = { Text("${c0.name} · set ${c0.setIndex + 1}", style = MaterialTheme.typography.titleLarge) },
+        title = { Text("Change ${c0.name} · set ${c0.setIndex + 1}", style = MaterialTheme.typography.titleLarge) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Weight (${Weights.unitLabel(c0.load)})", style = MaterialTheme.typography.labelLarge, color = Lift.colors.muted)
@@ -43,11 +45,13 @@ fun CorrectionDialog(vm: WorkoutViewModel, c0: Correction) {
                         Text("Reps", style = MaterialTheme.typography.labelLarge, color = Lift.colors.muted)
                         NumberBox(c.reps, { c = c.copy(reps = it.filter(Char::isDigit).take(3)) }, "Reps", container = Lift.colors.sunken)
                     }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("RIR (optional)", style = MaterialTheme.typography.labelLarge, color = Lift.colors.muted)
-                        NumberBox(c.rir, {
-                            c = c.copy(rir = it.filter(Char::isDigit).take(1))
-                        }, "Reps in reserve, optional", container = Lift.colors.sunken)
+                    if (effort) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("Reps spare", style = MaterialTheme.typography.labelLarge, color = Lift.colors.muted)
+                            NumberBox(c.rir, {
+                                c = c.copy(rir = it.filter(Char::isDigit).take(1))
+                            }, "Reps spare, optional", container = Lift.colors.sunken)
+                        }
                     }
                 }
                 error?.let { Text(it, color = Lift.colors.warn, fontWeight = FontWeight.SemiBold) }

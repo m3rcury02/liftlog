@@ -161,7 +161,7 @@ class EngineTest {
         assertIs<Suggestion.Deload>(s)
         assertEquals(60.0, s.weightKg)
         assertEquals(
-            "60 kg · 2 sets, 3–4 reps short of failure",
+            "60 kg · 2 sets, stop 3–4 reps short",
             Notes.status(eff, s, false).let {
                 it.bold + it.after
             },
@@ -248,7 +248,7 @@ class EngineTest {
         assertEquals(2.5, (up as Suggestion.AddWeight).weightKg)
         assertEquals("BW + 2.5 kg", Notes.status(Fixture.effectiveOf(l), up, false).bold)
         val below = suggest(l, listOf(session("dip", today.minusDays(7), "A", 0.0, 2, 2, 2)), today)
-        assertEquals("Below range", Notes.status(Fixture.effectiveOf(l), below, false).chips.single().text)
+        assertEquals("Too hard", Notes.status(Fixture.effectiveOf(l), below, false).chips.single().text)
     }
 
     @Test
@@ -543,11 +543,11 @@ class EngineTest {
         val db = exercise("incline-db-press", Load.PER_DUMBBELL, 2.5)
         assertEquals("One light set: 12.5 kg × 6–8, per dumbbell.", Notes.warmupText(db, Warmup.LIGHT, 20.0))
         assertEquals(
-            "Two ramp sets: 8 reps at about half your working weight, then 3–4 at about three-quarters. Rest 45–60 s between them.",
+            "Two warm-up sets: 8 reps at about half your working weight, then 3–4 at about three-quarters. Rest 45–60 s between them.",
             Notes.warmupText(squat, Warmup.RAMP, null),
         )
         assertEquals(
-            "Two ramp sets: 8 reps at about half your working weight, then 3–4 at about three-quarters.",
+            "Two warm-up sets: 8 reps at about half your working weight, then 3–4 at about three-quarters.",
             Notes.warmupText(squat, Warmup.RAMP, 5.0),
         )
         assertEquals(
@@ -562,7 +562,8 @@ class EngineTest {
         val drop = real.day("A")!!.lifts.first { it.technique == Technique.DROP } // oh-triceps-ext
         val on = realProgram.effective(drop, "A", today)
         assertEquals(
-            "Last set: at failure, cut to about 15 kg and go to failure again. Log the main set only.",
+            "Last set: when you can’t do another rep, lower the weight to about 15 kg and keep going until you can’t again. " +
+                "Log the main set only.",
             Notes.techniqueText(on, 20.0, realProgram),
         )
         val off = realProgram.effective(drop, "A", LocalDate(2026, 10, 1))
@@ -571,19 +572,25 @@ class EngineTest {
                 off,
                 null,
                 realProgram,
-            ).startsWith("Starts in week 5 of the block. Last set: at failure, cut the weight by 25–30%"),
+            ).startsWith("Starts in week 5 of the cycle. Last set: when you can’t do another rep, lower the weight by 25–30%"),
         )
         val deload = realProgram.effective(drop, "A", LocalDate(2026, 11, 25))
-        assertEquals("Skip it this week (deload).", Notes.techniqueText(deload, 20.0, realProgram))
+        assertEquals("Skip it this week (easy week).", Notes.techniqueText(deload, 20.0, realProgram))
     }
 
     @Test
     fun effort() {
-        assertEquals("Take every set to failure", Notes.effortText(Rir(0, 0)))
-        assertEquals("Stop 0–1 reps short, and take the last set to failure", Notes.effortText(Rir(0, 1)))
-        assertEquals("Stop 1 rep short of failure", Notes.effortText(Rir(1, 1)))
-        assertEquals("Stop 2 reps short of failure", Notes.effortText(Rir(2, 2)))
-        assertEquals("Stop 1–2 reps short of failure", Notes.effortText(Rir(1, 2)))
+        assertEquals("Do every set until you can’t do one more rep", Notes.effortText(Rir(0, 0)))
+        assertEquals(
+            "Stop when you could do at most 1 more rep. On the last set, keep going until you can’t do one more",
+            Notes.effortText(Rir(0, 1)),
+        )
+        assertEquals("Stop each set when you could still do 1 more rep", Notes.effortText(Rir(1, 1)))
+        assertEquals("Stop each set when you could still do 2 more reps", Notes.effortText(Rir(2, 2)))
+        assertEquals("Stop each set when you could still do 1–2 more reps", Notes.effortText(Rir(1, 2)))
+        assertEquals("go to your limit", Notes.effortShort(Rir(0, 0)))
+        assertEquals("leave 1 rep", Notes.effortShort(Rir(1, 1)))
+        assertEquals("leave 1–2 reps", Notes.effortShort(Rir(1, 2)))
     }
 
     @Test
@@ -592,17 +599,19 @@ class EngineTest {
         val names = { id: String -> real.exercise(id)!!.name }
         val hack = realProgram.effective(dayA.lifts[0], "A", today)
         assertEquals(
-            "1:00 after every set. Alternate with Standing calf raise. About 3 min between sets of this lift.",
+            "1:00 after every set. The timer starts when you tap Done. Take turns with Standing calf raise. " +
+                "About 3 min between sets of this lift.",
             Notes.restText(hack, dayA.blocks[0], names),
         )
         val dayB = real.day("B")!!
         val lat = realProgram.effective(dayB.blocks[2].lifts[1], "B", today)
         assertEquals(
-            "1:00 after every set. Rotate with Leg extension and Reverse pec deck. About 4½ min between sets of this lift.",
+            "1:00 after every set. The timer starts when you tap Done. Take turns with Leg extension and Reverse pec deck. " +
+                "About 4½ min between sets of this lift.",
             Notes.restText(lat, dayB.blocks[2], names),
         )
         val rdl = realProgram.effective(dayB.blocks[0].lifts[0], "B", today)
-        assertEquals("2:30 after every set.", Notes.restText(rdl, dayB.blocks[0], names))
+        assertEquals("2:30 after every set. The timer starts when you tap Done.", Notes.restText(rdl, dayB.blocks[0], names))
         assertEquals("1", Notes.halfMin(45))
         assertEquals("1½", Notes.halfMin(100))
     }
@@ -623,7 +632,7 @@ class EngineTest {
             ) {
                 real.exercise(it)!!.name
             }.map { it.label }
-        assertEquals(listOf("Stalled", "Effort", "Cue", "Arms", "Rest", "Drop set"), labels)
+        assertEquals(listOf("Stuck", "Effort", "Tip", "One side at a time", "Rest", "Drop set"), labels)
         val hack = realProgram.effective(dayA.blocks[0].lifts[0], "A", today)
         val labels2 =
             Notes.forLift(
@@ -636,7 +645,7 @@ class EngineTest {
             ) {
                 real.exercise(it)!!.name
             }.map { it.label }
-        assertEquals(listOf("Warm-up", "Effort", "Cue", "Rest", "Swaps"), labels2)
+        assertEquals(listOf("Warm-up", "Effort", "Tip", "Rest", "Can’t do it? Swap for"), labels2)
     }
 
     @Test
@@ -651,7 +660,8 @@ class EngineTest {
                 ),
             )
         assertEquals(
-            "No added rep or weight in your last 3 sessions. First check your RIR is honest. Then drop to about 90 kg (10% less) " +
+            "No extra rep or weight in your last 3 sessions. First make sure you really push close to your limit. " +
+                "Then drop to about 90 kg (10% less) " +
                 "and build back up, or swap to Bulgarian split squat.",
             Notes.stallText(l, session("leg-press", today, "A", 100.0, 8)),
         )
@@ -682,15 +692,15 @@ class EngineTest {
                 today,
             )
         Notes.status(eff, add, stalled = true).let {
-            assertEquals(listOf("Add weight", "Stalled", "Had reps to spare"), it.chips.map { c -> c.text })
+            assertEquals(listOf("Add weight", "Stuck", "Had reps to spare"), it.chips.map { c -> c.text })
             assertEquals("52.5 kg · aim for 6+ reps each set", it.text)
         }
         val same = suggest(squatLift, listOf(session("hack-squat", today.minusDays(7), "A", 50.0, 9, 8, 8)), today)
-        assertEquals("50 kg · aim 10 · 9 · 9", Notes.status(eff, same, false).text)
+        assertEquals("50 kg · aim 10 · 9 · 9 reps", Notes.status(eff, same, false).text)
         val heavy = suggest(squatLift, listOf(session("hack-squat", today.minusDays(7), "A", 50.0, 3, 3, 3)), today)
-        assertEquals("Drop to 45 kg to land in 6–10 reps", Notes.status(eff, heavy, false).text)
+        assertEquals("Go down to 45 kg so you can do 6–10 reps", Notes.status(eff, heavy, false).text)
         assertEquals(
-            "Pick a weight that gets you about 6 reps with 1–2 left in reserve.",
+            "Pick a weight that lets you do about 6 reps with 1–2 reps to spare.",
             Notes.status(eff, Suggestion.FirstTime(null, null), false).text,
         )
         val partway = suggest(squatLift, listOf(session("hack-squat", today, "A", 52.5, 8, 7)), today)
@@ -705,11 +715,11 @@ class EngineTest {
     @Test
     fun blockHeaders() {
         val a = real.day("A")!!
-        assertEquals("Superset · rest 1:00 between lifts, 1:15 after 1b", Notes.blockHeader(a, 0))
-        assertEquals("Superset · rest 1:30 after every set", Notes.blockHeader(a, 1))
+        assertEquals("Superset: take turns, 1a → 1b · rest 1:00 between lifts, 1:15 after 1b", Notes.blockHeader(a, 0))
+        assertEquals("Superset: take turns, 2a → 2b · rest 1:30 after every set", Notes.blockHeader(a, 1))
         val b = real.day("B")!!
-        assertEquals("Straight sets · rest 2:30 after every set", Notes.blockHeader(b, 0))
-        assertEquals("Tri-set · rest 1:00 after every set", Notes.blockHeader(b, 2))
+        assertEquals("Rest 2:30 after every set", Notes.blockHeader(b, 0))
+        assertEquals("Tri-set: take turns, 3a → 3b → 3c · rest 1:00 after every set", Notes.blockHeader(b, 2))
     }
 
     @Test
@@ -717,7 +727,7 @@ class EngineTest {
         fun at(d: LocalDate, p: Program = realProgram) = Notes.phaseBanner(p.phaseAt(d), p)
         assertEquals(
             "Week 1 · Re-entry" to
-                "Lifts written as 3+ sets get 2. Stop 3 reps short on every set. No drop sets, myo-reps or partials yet.",
+                "2 sets for lifts that usually have 3 or more. Stop 3 reps short on every set. No drop sets, myo-reps or partials yet.",
             at(LocalDate(2026, 10, 1)),
         )
         assertEquals(
@@ -725,17 +735,18 @@ class EngineTest {
             at(LocalDate(2026, 10, 15)),
         )
         assertEquals(
-            "Week 6 · Full targets" to "Each lift’s own RIR, with the last-set techniques. Deload in 3 weeks.",
+            "Week 6 · Full targets" to "Each lift’s usual effort, with the last-set extras. Easy week in 3 weeks.",
             at(LocalDate(2026, 11, 4)),
         )
-        assertEquals("Each lift’s own RIR, with the last-set techniques. Deload next week.", at(today)!!.second)
+        assertEquals("Each lift’s usual effort, with the last-set extras. Easy week next week.", at(today)!!.second)
         assertEquals(
-            "Week 9 · Deload" to "Half the sets, stop 3–4 reps short, same weights. No drop sets, myo-reps or partials.",
+            "Week 9 · Deload" to
+                "An easy week to recover: half the sets, stop 3–4 reps short, same weights. No drop sets, myo-reps or partials.",
             at(LocalDate(2026, 11, 25)),
         )
-        assertEquals("Block 2 · week 1 · Full targets", at(LocalDate(2026, 12, 2))!!.first)
+        assertEquals("Cycle 2 · week 1 · Full targets", at(LocalDate(2026, 12, 2))!!.first)
         assertEquals(
-            "Each lift’s own RIR, with the last-set techniques. Deload in 8 weeks.",
+            "Each lift’s usual effort, with the last-set extras. Easy week in 8 weeks.",
             at(LocalDate(2026, 12, 2))!!.second,
         )
         val early = Program(real, ProgramSettings(blockStart = start, earlyDeloadWeek = LocalDate(2026, 10, 19)))

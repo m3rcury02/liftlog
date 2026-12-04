@@ -5,12 +5,12 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -24,6 +24,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -94,7 +95,7 @@ class LoggingFlowTest {
         val id = vm.openLift!!
         val n = counts.getOrDefault(id, 0)
         compose.onNodeWithTag("weight-$id").performScrollTo().performTextReplacement("50")
-        compose.onNodeWithTag("reps-$id-$n").performScrollTo().performTextInput("10")
+        compose.onNodeWithTag("reps-$id-$n").performScrollTo().performTextReplacement("10")
         compose.onNodeWithTag("done-$id-$n").performScrollTo().performClick()
         compose.waitForIdle()
         counts[id] = n + 1
@@ -147,10 +148,46 @@ class LoggingFlowTest {
     fun missingWeightIsExplained() {
         show()
         compose.onNodeWithTag("lift-hack-squat").performClick()
-        compose.onNodeWithTag("reps-hack-squat-0").performScrollTo().performTextInput("8")
+        compose.onNodeWithTag("reps-hack-squat-0").performScrollTo().performTextReplacement("8")
         compose.onNodeWithTag("done-hack-squat-0").performScrollTo().performClick()
         compose.onNodeWithText("Enter the weight you used first.").assertExists()
         assertEquals(null, container.timer.state.value)
+    }
+
+    /** DECISIONS P64: reps start at the aim (first time: the bottom of the range), so Done alone logs it. */
+    @Test
+    fun oneTapLogsThePrefilledReps() {
+        show()
+        compose.onNodeWithTag("lift-hack-squat").performClick()
+        compose.onNodeWithTag("weight-hack-squat").performScrollTo().performTextReplacement("50")
+        compose.onNodeWithTag("reps-hack-squat-0").assertTextContains("6") // hack squat: 6–10 reps
+        compose.onNodeWithTag("done-hack-squat-0").performScrollTo().performClick()
+        waitFor { runBlocking { container.log.historyNow() }.isNotEmpty() }
+        assertEquals(listOf(6), runBlocking { container.log.historyNow() }.single().reps)
+        assertNotNull(container.timer.state.value)
+
+        // Set 2 of the hack squat: the stepper adds a rep, Done saves 7.
+        compose.onNodeWithTag("lift-hack-squat").performScrollTo().performClick()
+        if (vm.openLift != "hack-squat") compose.onNodeWithTag("lift-hack-squat").performClick()
+        compose.onNodeWithContentDescription("One rep more").performScrollTo().performClick()
+        compose.onNodeWithTag("reps-hack-squat-1").assertTextContains("7")
+        compose.onNodeWithTag("done-hack-squat-1").performScrollTo().performClick()
+        waitFor { runBlocking { container.log.historyNow() }.single().reps == listOf(6, 7) }
+    }
+
+    /** Reps spare (RIR) is asked for only with "Track effort" on, or once the history has some. */
+    @Test
+    fun repsSpareOnlyWhenTrackingEffort() {
+        show()
+        compose.onNodeWithTag("lift-hack-squat").performClick()
+        compose.onNodeWithTag("reps-hack-squat-0").assertExists()
+        compose.onNodeWithTag("rir-hack-squat-0").assertDoesNotExist()
+        assertFalse(vm.trackEffort())
+        container.prefs.trackEffort = true
+        compose.onNodeWithTag("lift-hack-squat").performClick() // close and open again to re-read the setting
+        compose.onNodeWithTag("lift-hack-squat").performClick()
+        compose.onNodeWithTag("rir-hack-squat-0").assertExists()
+        container.prefs.trackEffort = null
     }
 
     @Test

@@ -30,7 +30,8 @@ data class Chip(val kind: Kind, val text: String) {
 
 /**
  * The words the app shows, ported from the prototype (SPEC 6.5: notesHTML, warmupText,
- * techText, effortText, statusHTML). Keep the wording.
+ * techText, effortText, statusHTML), then rewritten in plain English for people new to the
+ * gym (DECISIONS P65): "reps spare" instead of RIR, "easy week" next to deload, no "failure".
  */
 object Notes {
     private fun perDb(ex: ExerciseDef) = if (ex.load == Load.PER_DUMBBELL) ", per dumbbell" else ""
@@ -54,14 +55,14 @@ object Notes {
                     return if (ex.load == Load.ASSISTED) {
                         "Two easier sets with more assistance: 8 reps, then 3–4."
                     } else {
-                        "Two ramp sets: 8 reps at about half your working weight, then 3–4 at about three-quarters. " +
+                        "Two warm-up sets: 8 reps at about half your working weight, then 3–4 at about three-quarters. " +
                             "Rest 45–60 s between them."
                     }
                 }
                 val a = atPct(ex, w!!, 0.5)
                 val b = atPct(ex, w, 0.75)
                 if (!(a > 0 && a < b && b < w)) {
-                    "Two ramp sets: 8 reps at about half your working weight, then 3–4 at about three-quarters."
+                    "Two warm-up sets: 8 reps at about half your working weight, then 3–4 at about three-quarters."
                 } else {
                     "${kgTxt(ex, a)} × 8, then ${kgTxt(ex, b)} × 3–4${perDb(ex)}. Rest 45–60 s between them."
                 }
@@ -94,42 +95,51 @@ object Notes {
                         val v = atPct(ex, w!!, 0.725)
                         if (v > 0 && v < w) to = v
                     }
-                    "Last set: at failure, cut ${if (to == null) {
+                    "Last set: when you can’t do another rep, lower ${if (to == null) {
                         "the weight by 25–30%"
                     } else {
-                        "to about ${num(
+                        "the weight to about ${num(
                             to,
                         )} kg${perDb(ex)}"
                     }} " +
-                        "and go to failure again. Log the main set only."
+                        "and keep going until you can’t again. Log the main set only."
                 }
-                Technique.MYO -> "Last set: after it, rest 15–20 s and do 3–5 more reps. Repeat 3–4 times. Log the main set only."
+                Technique.MYO -> "Last set: after it, rest 15–20 s and do 3–5 more reps. Do that 3–4 times. Log the main set only."
                 Technique.PARTIALS ->
-                    "Optional, last set: after failure, keep going with half reps in the stretched bottom half. Log the full reps only."
+                    "Optional, last set: when full reps get too hard, keep going with half reps in the bottom half. " +
+                        "Log the full reps only."
             }
         if (lift.techniqueOn) return main
         val info = lift.phase
-        if (info != null && info.isDeload) return "Skip it this week (deload)."
+        if (info != null && info.isDeload) return "Skip it this week (easy week)."
         val startWeek = info?.let { program?.firstTechniqueWeekInBlock(it) }
         return if (startWeek !=
             null
         ) {
-            "Starts in week $startWeek of the block. $main"
+            "Starts in week $startWeek of the cycle. $main"
         } else {
-            "Not used in this block. $main"
+            "Not used in this cycle. $main"
         }
     }
 
-    /** SPEC 6.5 effort, from the RIR target. */
+    /** SPEC 6.5 effort, from the RIR target, in "reps spare" words. */
     fun effortText(rir: Rir): String {
-        fun reps(n: Int) = "$n " + if (n == 1) "rep" else "reps"
+        fun more(n: Int) = "$n more " + if (n == 1) "rep" else "reps"
         return when {
-            rir.hi == 0 -> "Take every set to failure"
-            rir.lo == 0 -> "Stop 0–${rir.hi} reps short, and take the last set to failure"
-            rir.lo == rir.hi -> "Stop ${reps(rir.lo)} short of failure"
-            else -> "Stop ${rir.lo}–${rir.hi} reps short of failure"
+            rir.hi == 0 -> "Do every set until you can’t do one more rep"
+            rir.lo == 0 -> "Stop when you could do at most ${more(rir.hi)}. On the last set, keep going until you can’t do one more"
+            rir.lo == rir.hi -> "Stop each set when you could still do ${more(rir.lo)}"
+            else -> "Stop each set when you could still do ${rir.lo}–${rir.hi} more reps"
         }
     }
+
+    /** The effort target in a few words, for the lift row: "leave 1–2 reps", "go to your limit". */
+    fun effortShort(rir: Rir): String =
+        when {
+            rir.hi == 0 -> "go to your limit"
+            rir.lo == rir.hi -> "leave ${rir.lo} " + if (rir.lo == 1) "rep" else "reps"
+            else -> "leave ${rir.display} reps"
+        }
 
     /** First-time hint (prototype startHint). */
     fun startHint(lift: EffectiveLift): String {
@@ -138,11 +148,11 @@ object Notes {
         val r = lift.rir
         val how =
             when {
-                r.hi == 0 -> "before you fail"
-                r.lo == 0 -> "at or just short of failure"
-                else -> "with ${r.display} left in reserve"
+                r.hi == 0 -> "before you can’t do another"
+                r.lo == 0 -> "at or just before your limit"
+                else -> "with ${r.display} reps to spare"
             }
-        return "Pick ${if (ex.load == Load.ASSISTED) "the assistance" else "a weight"} that gets you about ${lift.repMin} reps $how."
+        return "Pick ${if (ex.load == Load.ASSISTED) "the assistance" else "a weight"} that lets you do about ${lift.repMin} reps $how."
     }
 
     /** "About 1½ min": half-minute rounding, at least 1 (prototype halfMin). */
@@ -157,12 +167,12 @@ object Notes {
         val partners = others.map { names(it.exercise) }
         val turn =
             when {
-                partners.size == 1 -> " Alternate with ${partners[0]}."
-                partners.size > 1 -> " Rotate with ${partners.dropLast(1).joinToString(", ")} and ${partners.last()}."
+                partners.size == 1 -> " Take turns with ${partners[0]}."
+                partners.size > 1 -> " Take turns with ${partners.dropLast(1).joinToString(", ")} and ${partners.last()}."
                 else -> ""
             }
         val cycle = if (others.isEmpty()) 0 else lift.restSec + others.sumOf { it.restAfterSec + 45 }
-        return "${clock(lift.restSec)} after every set.$turn" +
+        return "${clock(lift.restSec)} after every set. The timer starts when you tap Done.$turn" +
             if (cycle > 0) " About ${halfMin(cycle)} min between sets of this lift." else ""
     }
 
@@ -177,7 +187,8 @@ object Notes {
             } else {
                 "make it about 10% easier"
             }
-        return "No added rep or weight in your last 3 sessions. First check your RIR is honest. Then $lighter and build back up" +
+        return "No extra rep or weight in your last 3 sessions. First make sure you really push close to your limit. " +
+            "Then $lighter and build back up" +
             (ex.swaps.firstOrNull()?.let { ", or swap to $it" } ?: "") + "."
     }
 
@@ -188,7 +199,7 @@ object Notes {
             Technique.PARTIALS to "Partials",
         )
 
-    /** The notes under an open lift, in SPEC 6.5 order: Stalled, Warm-up, Effort, Cue, Arms, Rest, technique, Swaps. */
+    /** The notes under an open lift, in SPEC 6.5 order: Stuck, Warm-up, Effort, Tip, One side, Rest, technique, Swaps. */
     fun forLift(
         lift: EffectiveLift,
         suggestion: Suggestion,
@@ -200,22 +211,22 @@ object Notes {
     ): List<Note> =
         buildList {
             val ex = lift.exercise
-            if (stalled) add(Note("Stalled", stallText(lift, suggestion.last), warn = true))
+            if (stalled) add(Note("Stuck", stallText(lift, suggestion.last), warn = true))
             val warm = if (suggestion.today == null) warmupText(ex, lift.lift.warmup, weightKg) else ""
             if (warm.isNotEmpty()) add(Note("Warm-up", warm))
             add(Note("Effort", effortText(lift.rir)))
-            lift.lift.cue?.let { add(Note("Cue", it)) }
+            lift.lift.cue?.let { add(Note("Tip", it)) }
             if (ex.unilateral) {
                 add(
                     Note(
-                        "Arms",
-                        "One arm at a time. Start with your left, then match its reps on the right. Log the left arm’s reps.",
+                        "One side at a time",
+                        "Do your left side first, then the same reps on the right. Log the left side’s reps.",
                     ),
                 )
             }
             add(Note("Rest", restText(lift, block, names)))
             TECHNIQUE_LABEL[lift.technique]?.let { add(Note(it, techniqueText(lift, weightKg, program))) }
-            if (ex.swaps.isNotEmpty()) add(Note("Swaps", ex.swaps.joinToString(" · ")))
+            if (ex.swaps.isNotEmpty()) add(Note("Can’t do it? Swap for", ex.swaps.joinToString(" or ")))
         }
 
     /** The lift's status line (prototype statusHTML). */
@@ -223,7 +234,7 @@ object Notes {
         val ex = lift.exercise
         val flags =
             buildList {
-                if (stalled) add(Chip(Chip.Kind.HEAVY, "Stalled"))
+                if (stalled) add(Chip(Chip.Kind.HEAVY, "Stuck"))
                 if (s.hadRepsToSpare && s.today == null) add(Chip(Chip.Kind.LIVE, "Had reps to spare"))
             }
         val assisted = ex.load == Load.ASSISTED
@@ -246,10 +257,10 @@ object Notes {
             is Suggestion.Deload -> {
                 val rir = (lift.phase?.phase?.rirRange ?: lift.rir).display
                 Status(
-                    listOf(Chip(Chip.Kind.HOLD, "Deload")),
+                    listOf(Chip(Chip.Kind.HOLD, "Easy week")),
                     "",
                     Weights.label(ex.load, s.weightKg),
-                    " · ${lift.sets} ${if (lift.sets == 1) "set" else "sets"}, $rir reps short of failure",
+                    " · ${lift.sets} ${if (lift.sets == 1) "set" else "sets"}, stop $rir reps short",
                 )
             }
             is Suggestion.AddWeight ->
@@ -270,22 +281,22 @@ object Notes {
                 when {
                     ex.load == Load.BODYWEIGHT_PLUS && s.last.workingWeight == 0.0 ->
                         Status(
-                            listOf(Chip(Chip.Kind.HEAVY, "Below range")),
+                            listOf(Chip(Chip.Kind.HEAVY, "Too hard")),
                             "Switch “Weight means” to assistance under Edit lift, then use a machine or band to reach ${lift.repMin} reps.",
                         )
                     assisted ->
                         Status(
                             listOf(Chip(Chip.Kind.HEAVY, "More assistance")),
-                            "Go to ",
+                            "Use ",
                             Weights.label(ex.load, s.weightKg),
-                            " to land in $range reps",
+                            " so you can do $range reps",
                         )
                     else ->
                         Status(
                             listOf(Chip(Chip.Kind.HEAVY, "Too heavy")),
-                            "Drop to ",
+                            "Go down to ",
                             Weights.label(ex.load, s.weightKg),
-                            " to land in $range reps",
+                            " so you can do $range reps",
                         )
                 }
             is Suggestion.SameWeight ->
@@ -293,20 +304,24 @@ object Notes {
                     listOf(Chip(Chip.Kind.HOLD, if (assisted) "Same assistance" else "Same weight")) + flags,
                     "",
                     Weights.label(ex.load, s.weightKg),
-                    " · aim ${s.aim.joinToString(" · ")}",
+                    " · aim ${s.aim.joinToString(" · ")} reps",
                 )
         }
     }
 
-    /** Block header: "Superset · rest 1:30 after every set" (prototype blockHTML). */
+    /**
+     * Block header (prototype blockHTML), saying how to do the block: "Rest 2:30 after every
+     * set", "Superset: take turns, 1a → 1b · rest 1:30 after every set".
+     */
     fun blockHeader(day: io.github.m3rcury02.liftlog.plan.PlanDay, blockIndex: Int): String {
         val b = day.blocks[blockIndex]
+        val order = b.lifts.joinToString(" → ") { Order.labelOf(day, it.exercise) }
         val kind =
             when (b.lifts.size) {
-                1 -> "Straight sets"
-                2 -> "Superset"
-                3 -> "Tri-set"
-                else -> "Circuit"
+                1 -> ""
+                2 -> "Superset: take turns, $order"
+                3 -> "Tri-set: take turns, $order"
+                else -> "Circuit: take turns, $order"
             }
         val timers = b.lifts.map { it.restAfterSec }
         val before = timers.dropLast(1)
@@ -320,14 +335,14 @@ object Notes {
                     )} between lifts, ${clock(lastT)} after ${Order.labelOf(day, b.lifts.last().exercise)}"
                 else -> "rest after every set"
             }
-        return "$kind · $rest"
+        return if (kind.isEmpty()) rest.replaceFirstChar { it.uppercase() } else "$kind · $rest"
     }
 
     /** The phase banner (prototype phaseText, generated from the phase fields: DECISIONS P19). */
     fun phaseBanner(info: PhaseInfo?, program: Program): Pair<String, String>? {
         info ?: return null
         val ph = info.phase
-        val wk = if (info.block > 1) "Block ${info.block} · week ${info.week}" else "Week ${info.week}"
+        val wk = if (info.block > 1) "Cycle ${info.block} · week ${info.week}" else "Week ${info.week}"
         val head = if (info.week == 0) "${ph.name} week" else "$wk · ${ph.name}"
         return head to phaseBody(info, program)
     }
@@ -338,16 +353,16 @@ object Notes {
         if (ph.holdLoad) {
             val sets =
                 when (ph.sets) {
-                    SetsRule.HALF -> "Half the sets"
-                    SetsRule.CAP2 -> "Lifts written as 3+ sets get 2"
-                    SetsRule.BASE -> "All the sets"
+                    SetsRule.HALF -> "half the sets"
+                    SetsRule.CAP2 -> "2 sets for lifts that usually have 3 or more"
+                    SetsRule.BASE -> "all the sets"
                 }
-            val rir = ph.rirRange?.let { "stop ${it.display} reps short" } ?: "each lift's own RIR"
-            return "$sets, $rir, same weights." + if (ph.techniques) "" else " $noTech."
+            val rir = ph.rirRange?.let { "stop ${it.display} reps short" } ?: "each lift’s usual effort"
+            return "An easy week to recover: $sets, $rir, same weights." + if (ph.techniques) "" else " $noTech."
         }
         val parts = mutableListOf<String>()
         when (ph.sets) {
-            SetsRule.CAP2 -> parts += "Lifts written as 3+ sets get 2."
+            SetsRule.CAP2 -> parts += "2 sets for lifts that usually have 3 or more."
             SetsRule.HALF -> parts += "Half the sets."
             SetsRule.BASE -> Unit
         }
@@ -355,14 +370,14 @@ object Notes {
         when {
             rir != null && ph.techniques ->
                 parts +=
-                    "Stop ${rir.display} reps short on every set, with the last-set techniques."
+                    "Stop ${rir.display} reps short on every set, with the last-set extras."
             rir != null -> parts += "Stop ${rir.display} reps short on every set."
-            ph.techniques -> parts += "Each lift’s own RIR, with the last-set techniques."
-            else -> parts += "Each lift’s own RIR."
+            ph.techniques -> parts += "Each lift’s usual effort, with the last-set extras."
+            else -> parts += "Each lift’s usual effort."
         }
         if (!ph.techniques) parts += if (program.firstTechniqueWeekInBlock(info) != null) "$noTech yet." else "$noTech."
         program.weeksToNextDeload(info)?.let { left ->
-            parts += if (left == 1) "Deload next week." else "Deload in $left weeks."
+            parts += if (left == 1) "Easy week next week." else "Easy week in $left weeks."
         }
         return parts.joinToString(" ")
     }
@@ -378,7 +393,7 @@ object Notes {
         program.nextWeekWhere(today) { it != null && !it.isDeload && it.phase.name != ph.phase.name }?.let {
             lines += "${program.phaseAt(it)!!.phase.name} from ${short(it)}"
         }
-        program.nextWeekWhere(today) { it?.isDeload == true }?.let { lines += "next deload: week of ${short(it)}" }
+        program.nextWeekWhere(today) { it?.isDeload == true }?.let { lines += "next easy week: week of ${short(it)}" }
         if (lines.isEmpty()) return null
         return lines.joinToString(" · ").replaceFirstChar { it.uppercase() } + "."
     }

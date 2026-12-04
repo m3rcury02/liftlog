@@ -341,3 +341,32 @@ when the service was started with `startForegroundService()`.
 Behaviour, wording of instructions, data and the 48 dp / 320 dp / TalkBack rules are unchanged.
 `Screenshots.kt` renders every screen light and dark at 393 and 320 dp with Robolectric
 (`./gradlew :androidApp:testDebugUnitTest -Pscreenshots --tests '*Screenshots*'`).
+
+### Added for first-time and non-technical lifters (asked for by the owner, 2026-12-04)
+The owner asked for the app to be easy for a lifter in India who isn't tech-savvy. Decided
+with the owner: the AI import stays the core way in, made easier; simple English now
+(translations later, as their own milestone, with a native speaker checking them); one-tap
+logging with reps spare hidden; a "Watch how to do it" button.
+
+**P64. One-tap logging** (replaces the reps grid of SPEC 8.2 and P47). The next set is one card:
+a reps stepper (− / +, or type) that starts at today's aim for that set (first time and easy
+weeks: the bottom of the rep range), and one big "Done · rest M:SS" ("Done · finish workout"
+on the day's last set). A set done as planned is one tap. Saved sets are green rows ("10 reps ·
+80 kg") that open the correction dialog (P44); later sets show their aim, faintly. After Done
+the next set's card scrolls into view with the keyboard closed; the keyboard opens by itself
+only when the weight is still empty. Reps spare (RIR) is asked for only with **Track effort**
+on in Settings. Until the user chooses, it's on when the history already has an RIR, so a
+lifter who logs it keeps it, and off for new users. Progression works without it (SPEC 6.2).
+
+**P65. Plain words.** The engine's text (SPEC 6.5) and the screens were rewritten for someone
+new to the gym, replacing the prototype's wording where it used jargon. "RIR" becomes "reps
+spare" ("Stop each set when you could still do 1–2 more reps"; lift rows say "leave 1–2
+reps"); "failure" becomes "until you can't do another rep"; a deload is an "easy week" (the
+plan's own phase names, such as "Deload", still show); a program block is a "training
+cycle"; "Stalled" is "Stuck"; supersets say "take turns, 1a → 1b". A "?" next to each gym
+word opens a short explanation (`Term` in `ui/common/Help.kt`); Help lists them all.
+
+**P66. "Watch how to do it"** under an open lift opens a YouTube search for the exercise
+name ("<name> exercise proper form") in the YouTube app or the browser. Restbell still has no
+INTERNET permission: the other app makes the request, and only when the user taps. Only the
+exercise name leaves the phone; the privacy policy says so.

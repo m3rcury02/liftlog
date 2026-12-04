@@ -81,8 +81,8 @@ class AllLiftsTest {
         showAll()
         compose.onNodeWithText("sessions logged since 29\u00A0Sep", substring = true).assertExists()
         compose.onNodeWithText("Week 8 · Full targets", substring = true).assertExists()
-        compose.onNodeWithText("Deload next week.", substring = true).assertExists()
-        compose.onNodeWithText("Next deload: week of 23 Nov.").assertExists()
+        compose.onNodeWithText("Easy week next week.", substring = true).assertExists()
+        compose.onNodeWithText("Next easy week: week of 23 Nov.").assertExists()
         compose.onNodeWithText("Past lifts").performScrollTo().assertExists()
         listOf("bench-press", "cable-curl", "hammer-curl").forEach { compose.onNodeWithTag("record-$it").performScrollTo().assertExists() }
         assertEquals(3, compose.onAllNodesWithText("Last logged", substring = true, useUnmergedTree = true).fetchSemanticsNodes().size)
@@ -92,14 +92,14 @@ class AllLiftsTest {
     fun deloadThisWeekNeedsASecondTapAndCanBeUndone() {
         showAll()
         compose.onNodeWithTag("deload-now").performScrollTo().performClick()
-        compose.onNodeWithText("Tap again to deload this week").assertExists()
+        compose.onNodeWithText("Tap again to start it").assertExists()
         assertNull(runBlocking { container.settings.now() }.earlyDeloadWeek)
         compose.onNodeWithTag("deload-now").performClick()
         waitFor { runBlocking { container.settings.now() }.earlyDeloadWeek != null }
         assertEquals(LocalDate(2026, 11, 16), runBlocking { container.settings.now() }.earlyDeloadWeek)
         waitFor { vm.data.value?.settings?.earlyDeloadWeek != null }
-        compose.onNodeWithText("Deload week · Half the sets", substring = true).assertExists()
-        compose.onNodeWithText("Undo the deload").performScrollTo().performClick()
+        compose.onNodeWithText("Deload week · An easy week to recover: half the sets", substring = true).assertExists()
+        compose.onNodeWithText("Undo the easy week").performScrollTo().performClick()
         waitFor { runBlocking { container.settings.now() }.earlyDeloadWeek == null }
     }
 

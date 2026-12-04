@@ -33,6 +33,7 @@ import io.github.m3rcury02.liftlog.ui.WorkoutViewModel
 import io.github.m3rcury02.liftlog.ui.common.Body
 import io.github.m3rcury02.liftlog.ui.common.Muted
 import io.github.m3rcury02.liftlog.ui.common.OutlineButton
+import io.github.m3rcury02.liftlog.ui.common.Term
 import io.github.m3rcury02.liftlog.ui.common.TitledCard
 import io.github.m3rcury02.liftlog.ui.common.TonalButton
 import io.github.m3rcury02.liftlog.ui.day.WorkoutData
@@ -62,9 +63,9 @@ fun ProgramBlockCard(vm: WorkoutViewModel, d: WorkoutData, program: Program) {
             confirmDeload = false
         }
     }
-    TitledCard("Program block", icon = R.drawable.ms_calendar_month) {
+    TitledCard("Training cycle", icon = R.drawable.ms_calendar_month, help = Term.CYCLE) {
         if (program.plan.blockSchedule == null) {
-            Body("This plan has no block schedule, so every week runs the written targets.")
+            Body("This plan has no cycle of easier and harder weeks, so every week is the same.")
             return@TitledCard
         }
         val banner = Notes.phaseBanner(ph, program)
@@ -77,12 +78,12 @@ fun ProgramBlockCard(vm: WorkoutViewModel, d: WorkoutData, program: Program) {
                 style = MaterialTheme.typography.bodyMedium,
             )
         } else {
-            Body("Set the date you started block 1 to get the right sets and effort for each week.")
+            Body("Pick the week you started this plan, so Restbell shows the right sets and effort for each week.")
         }
         Notes.scheduleLine(program, today) { Dates.short(it, today) }?.let { Muted(it) }
 
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Block 1 began the week of", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            Text("Cycle 1 started the week of", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             OutlineButton(
                 s.blockStart?.let { Dates.short(it, today) } ?: "Pick a date",
                 { picking = true },
@@ -96,18 +97,18 @@ fun ProgramBlockCard(vm: WorkoutViewModel, d: WorkoutData, program: Program) {
         when {
             ph != null && ph.isDeload && s.earlyDeloadWeek == thisMonday ->
                 TonalButton(
-                    "Undo the deload",
-                    { vm.saveProgramSettings(s.copy(earlyDeloadWeek = null), "Deload undone") },
+                    "Undo the easy week",
+                    { vm.saveProgramSettings(s.copy(earlyDeloadWeek = null), "Easy week undone") },
                     Modifier.fillMaxWidth(),
                     icon = R.drawable.ms_undo,
                 )
             ph != null && !ph.isDeload && program.deloadPhase != null ->
                 OutlineButton(
-                    if (confirmDeload) "Tap again to deload this week" else "Deload this week",
+                    if (confirmDeload) "Tap again to start it" else "Start an easy week now",
                     {
                         if (confirmDeload) {
                             confirmDeload = false
-                            vm.saveProgramSettings(s.copy(earlyDeloadWeek = thisMonday), "Deload week on")
+                            vm.saveProgramSettings(s.copy(earlyDeloadWeek = thisMonday), "This week is now an easy week")
                         } else {
                             confirmDeload = true
                         }
@@ -117,7 +118,10 @@ fun ProgramBlockCard(vm: WorkoutViewModel, d: WorkoutData, program: Program) {
                     contentColor = if (confirmDeload) c.warn else c.ink,
                 )
         }
-        Muted("Deload early if 2 or more lifts go backwards in the same week, or your joints ache. A new block starts the week after.")
+        Muted(
+            "Take your easy week (deload) early if 2 or more lifts go backwards in the same week, or your joints ache. " +
+                "A new cycle starts the week after.",
+        )
     }
 
     if (picking) {
@@ -145,13 +149,13 @@ fun ProgramBlockCard(vm: WorkoutViewModel, d: WorkoutData, program: Program) {
                     error = null
                     val mon = Dates.mondayOf(picked)
                     val deload = s.earlyDeloadWeek?.takeIf { it >= mon }
-                    vm.saveProgramSettings(s.copy(blockStart = mon, earlyDeloadWeek = deload), "Block start saved")
+                    vm.saveProgramSettings(s.copy(blockStart = mon, earlyDeloadWeek = deload), "Start week saved")
                 }) { Text("Save", fontWeight = FontWeight.Bold) }
             },
             dismissButton = { TextButton(onClick = { picking = false }) { Text("Cancel") } },
         ) {
             DatePicker(state = state, title = {
-                Text("Pick the date of your first session in block 1", modifier = Modifier.fillMaxWidth())
+                Text("Pick the date of your first workout on this plan", modifier = Modifier.fillMaxWidth())
             })
         }
     }
