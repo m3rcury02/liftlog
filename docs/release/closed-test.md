@@ -28,7 +28,11 @@ there's a usable build: the clock only starts when testers opt in.
 
 ## During the 14 days
 - [ ] Check Play Console → Testing → Closed testing: opted-in tester count stays ≥ 12 every day.
-      If someone leaves, add a replacement right away (the count must hold for 14 days in a row).
+      A tester only counts after 14 days in a row opted in. A replacement starts their own 14
+      days, so someone leaving on day 10 can push your application back by up to 14 days.
+      That's why you invite 15 or more at the start.
+- [ ] The same people can test several of your apps at once: testers of another app of yours
+      can join this closed test too (add them to this track's Google Group or email list).
 - [ ] Watch Android vitals → Crashes & ANRs. Fix and ship updates as needed (updates don't reset
       the 14 days).
 - [ ] Note what testers reported. Play's production application asks how you tested, what
