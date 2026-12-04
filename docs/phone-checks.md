@@ -106,6 +106,13 @@ Best done with someone who has never seen the app, on their phone, without help 
       Gemini": the share menu lists your AI apps; the message arrives ready to send.
 - [ ] In the AI app, copy its whole answer, come back, "Paste the AI's answer": the check opens
       with the new plan. Also try sharing the answer to Restbell from the AI app's share menu.
+- [ ] "Make me a plan": five short pages; every question can be skipped. Equipment only shows for
+      a local gym or home, "Tell us more" only after ticking a pain or health condition, the split
+      only for 6+ months of lifting. The last page lists what the AI will know about you.
+- [ ] Try the message with your own answers in ChatGPT and in Gemini: does the plan use only
+      your equipment, fit your minutes (check the estimate on My plan), avoid your sore area, and
+      explain its choices in "Notes from the AI"? Paste anything odd back to Claude Code.
+- [ ] Leave the helper and open it again: your answers are still there.
 - [ ] Make the AI's answer wrong on purpose (delete a line): "Ask the AI to fix it" sends the
       list of problems; the AI's next answer passes.
 - [ ] Leave Restbell for a few minutes in the AI app: when you come back, the helper still has

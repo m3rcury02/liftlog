@@ -13,6 +13,7 @@ import io.github.m3rcury02.liftlog.data.Mappers
 import io.github.m3rcury02.liftlog.data.PlanVersionEntity
 import io.github.m3rcury02.liftlog.plan.ConversionPrompt
 import io.github.m3rcury02.liftlog.plan.LiftPlan
+import io.github.m3rcury02.liftlog.plan.LifterProfile
 import io.github.m3rcury02.liftlog.plan.PlanDiff
 import io.github.m3rcury02.liftlog.plan.PlanRemap
 import io.github.m3rcury02.liftlog.plan.PlanRequest
@@ -163,6 +164,13 @@ class PlanViewModel(private val c: AppContainer, private val now: () -> Long = S
 
     /** The plan helper's message for the AI (DECISIONS P67), with the current plan in it. */
     fun helperPrompt(r: PlanRequest): String = ConversionPrompt.build(template(), exportJson(), r)
+
+    /** The lifter's answers from last time (DECISIONS P70), or none. */
+    fun savedProfile(): LifterProfile = LifterProfile.decode(c.prefs.lifterProfile)
+
+    fun saveProfile(p: LifterProfile) {
+        c.prefs.lifterProfile = if (p.isEmpty) null else LifterProfile.encode(p)
+    }
 
     /** What to send back to the AI when its answer didn't pass the checks. */
     fun fixMessage(): String = ConversionPrompt.fixMessage(problems)

@@ -232,24 +232,71 @@ class Screenshots {
         shots("helper-1-choose-320") { PlanHelperScreen(pvm, onReview = {}, onBack = {}) }
     }
 
-    @Test
-    @Config(qualifiers = "w320dp-h700dp-xxhdpi")
-    fun helperQuestions() {
+    /** The helper from the start: "Make me a plan", then [steps]. */
+    private fun helper(name: String, steps: () -> Unit) {
         val pvm = PlanViewModel(container)
-        shots("helper-2-questions-320", between = {
+        shots(name, between = {
             tap("helper-design")
-            tap("days-3")
+            steps()
         }) { PlanHelperScreen(pvm, onReview = {}, onBack = {}) }
     }
 
     @Test
-    fun helperSend() {
-        val pvm = PlanViewModel(container)
-        shots("helper-3-send", between = {
-            tap("helper-convert")
+    @Config(qualifiers = "w320dp-h700dp-xxhdpi")
+    fun helperGoal() =
+        helper("helper-2-goal-320") {
+            tap("goal-muscle")
+            tap("focus-chest")
+        }
+
+    @Test
+    @Config(qualifiers = "w320dp-h700dp-xxhdpi")
+    fun helperWeek() =
+        helper("helper-3-week-320") {
             tap("helper-next")
-        }) { PlanHelperScreen(pvm, onReview = {}, onBack = {}) }
-    }
+            listOf("day-1", "day-3", "day-5", "minutes-60").forEach { tap(it) }
+        }
+
+    @Test
+    @Config(qualifiers = "w320dp-h700dp-xxhdpi")
+    fun helperGym() =
+        helper("helper-4-gym-320") {
+            tap("helper-next", 2)
+            listOf("place-small_gym", "equipment-dumbbells", "equipment-bench").forEach { tap(it) }
+            compose.onNodeWithTag("place-small_gym").performScrollTo()
+        }
+
+    @Test
+    @Config(qualifiers = "w320dp-h700dp-xxhdpi")
+    fun helperYou() =
+        helper("helper-5-you-320") {
+            tap("helper-next", 3)
+            listOf("experience-some", "age-age_30", "pain-knees").forEach { tap(it) }
+            compose.onNodeWithTag("experience-some").performScrollTo()
+        }
+
+    @Test
+    @Config(qualifiers = "w320dp-h700dp-xxhdpi")
+    fun helperMore() =
+        helper("helper-6-more-320") {
+            tap("helper-next", 3)
+            tap("experience-long")
+            tap("helper-next")
+            tap("activity-desk")
+            compose.onNodeWithTag("activity-desk").performScrollTo()
+        }
+
+    @Test
+    fun helperSend() =
+        helper("helper-7-send") {
+            tap("goal-muscle")
+            tap("helper-next")
+            listOf("day-1", "day-3", "day-5", "minutes-60").forEach { tap(it) }
+            tap("helper-next", 2)
+            tap("pain-knees")
+            tap("helper-next", 2)
+            compose.onNodeWithTag("helper-edit").performScrollTo()
+        }
 
     @Test
     @Config(qualifiers = "w320dp-h700dp-xxhdpi")

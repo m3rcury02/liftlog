@@ -409,3 +409,36 @@ real 10-second rest, so the user locks the phone and hears it ring before their 
 ("It rang · Next" stops it; a running workout rest is never replaced). The last screen leads to
 "Make my plan" (the P67 helper) or "Later"; with a plan already, "Start training". Help → "Show
 the setup steps again" runs it again, and Back on its first screen closes it.
+
+**P70. A plan made for the lifter: the questions and the rules** (asked for by the owner,
+2026-12-04; extends P67). "Make me a plan" asks, one topic per page, every answer optional:
+1. *Your goal*: build muscle / get stronger / lose fat, get fit / stay healthy; body parts to
+   improve most (chest, back, shoulders, arms, legs, glutes, belly / core).
+2. *Your week*: the weekdays they can train, or (days change) how many; minutes per workout.
+3. *Where you train*: big gym / local gym / home; for a local gym or home, what it has
+   (dumbbells, barbell, bench, rack, pull-up bar, cable, leg press, other machines, bands,
+   kettlebell; the last three gym machines aren't offered for home).
+4. *About you*: experience (new / 6 months–2 years / 2+ years) and "coming back after a
+   break"; age range; pain or injury (lower back, knees, shoulders, elbows or wrists, neck,
+   hips); health (high blood pressure, diabetes, heart problem, asthma, pregnant); "tell us
+   more" only once one of those is ticked. A line says Restbell and the AI aren't doctors.
+5. *A few more things*: the rest of the week (sitting job, physical work, sport, running or
+   cycling, yoga); the split (only for lifters with 6+ months); exercises they want and don't
+   want or can't do; anything else.
+Each answer changes the message, not only its "About the lifter" list: `PlanDesign` turns the
+answers into numbered rules with numbers (split from the days and back-to-back weekdays;
+weekly hard sets per muscle 6–10 / 10–14 / 12–20 by experience, focus muscles at the top;
+reps, effort and rest by goal; only the listed equipment; easy-to-learn lifts and a form cue on
+every lift for beginners; 1–3 swaps per exercise for a busy gym; techniques only for 2+ years;
+a block schedule with an "Easy start" after a break and an "Easy week" every 5–6 weeks; the
+time check with the app's estimate; per-area pain advice; careful effort, no sets under 6 reps
+and a doctor warning with a health condition, for teenagers and over-60s). The send page shows
+"What the AI will know about you", with "Change my answers". The answers are kept on the phone
+(not in backups: they're quick to give again) and go with "Change my plan" too, so a change
+doesn't undo what suits the lifter; with "I already have a plan" they only help choose between
+the plan's options and add warnings.
+Not asked, on purpose: sex (the plan follows the body parts they choose instead), height and
+weight (they matter for food, which the plan doesn't hold), current lifts or maxes (beginners
+can't say; the app's starting-weight hint and double progression find the weights in a week or
+two), diet. The real fit comes from the app over the weeks (progression, stuck lifts, easy
+weeks), not from more questions.

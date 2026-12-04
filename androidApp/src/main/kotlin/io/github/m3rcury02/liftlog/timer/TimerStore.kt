@@ -82,4 +82,9 @@ class TimerPrefs(context: Context) {
     var trackEffort: Boolean?
         get() = if (prefs.contains("track_effort")) prefs.getBoolean("track_effort", false) else null
         set(v) = prefs.edit { if (v == null) remove("track_effort") else putBoolean("track_effort", v) }
+
+    /** The plan helper's answers, as JSON (`LifterProfile.encode`), so they're there next time (DECISIONS P70). */
+    var lifterProfile: String?
+        get() = prefs.getString("lifter_profile", null)
+        set(v) = prefs.edit { if (v == null) remove("lifter_profile") else putString("lifter_profile", v) }
 }

@@ -3,11 +3,15 @@ package io.github.m3rcury02.liftlog.ui
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -15,6 +19,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.m3rcury02.liftlog.AppContainer
 import io.github.m3rcury02.liftlog.data.LiftLogDatabase
 import io.github.m3rcury02.liftlog.plan.ConversionPrompt
+import io.github.m3rcury02.liftlog.plan.LifterProfile
 import io.github.m3rcury02.liftlog.plan.PlanRequest
 import io.github.m3rcury02.liftlog.plan.PlanValidator
 import io.github.m3rcury02.liftlog.ui.plan.ImportScreen
@@ -168,26 +173,54 @@ class PlanImportTest {
         assertEquals(1, runBlocking { db.plans().count() })
     }
 
-    /** DECISIONS P67: answers → message for the AI → its answer from the clipboard → the review. */
+    private fun next() = compose.onNodeWithTag("helper-next").performScrollTo().performClick()
+
+    private fun tap(tag: String) = compose.onNodeWithTag(tag).performScrollTo().performClick()
+
+    /** DECISIONS P67, P70: answers → message for the AI → its answer from the clipboard → the review. */
     @Test
     fun planHelperFlow() {
         var reviewed = false
         compose.setContent { LiftLogTheme { PlanHelperScreen(vm, onReview = { reviewed = true }, onBack = {}) } }
         compose.onNodeWithTag("helper-change").assertDoesNotExist() // no plan to change yet
-        compose.onNodeWithTag("helper-design").performClick()
-        compose.onNodeWithTag("days-3").performScrollTo().performClick()
-        compose.onNodeWithTag("goal-muscle").performScrollTo().performClick()
-        compose.onNodeWithTag("helper-notes").performScrollTo().performTextReplacement("Bad lower back")
-        compose.onNodeWithTag("helper-next").performScrollTo().performClick()
+        tap("helper-design")
+        compose.onNodeWithText("Step 1 of 6").assertExists()
+        tap("goal-muscle")
+        tap("focus-chest")
+        next()
+        tap("day-1")
+        tap("day-3")
+        tap("day-5")
+        tap("minutes-60")
+        next()
+        next() // where: skipped
+        tap("pain-lower_back")
+        compose.onNodeWithTag("body-notes").performScrollTo().performTextReplacement("Disc problem in 2023")
+        next()
+        compose.onNodeWithTag("helper-notes").performScrollTo().performTextReplacement("Vegetarian")
+        next()
+        compose.onNodeWithText("Step 6 of 6").assertExists()
         compose.onNodeWithTag("helper-send").assertExists()
+        compose.onNodeWithText("•  Training days: Mon, Wed, Fri (3 days a week).").assertExists()
 
-        val prompt =
-            vm.helperPrompt(
-                PlanRequest(PlanRequest.Mode.DESIGN, daysPerWeek = 3, goal = PlanRequest.Goal.MUSCLE, notes = "Bad lower back"),
-            )
+        // The answers are kept for next time, and they shape the message.
+        val saved = vm.savedProfile()
+        assertEquals(
+            LifterProfile(
+                goal = LifterProfile.Goal.MUSCLE,
+                focus = setOf(LifterProfile.Focus.CHEST),
+                weekdays = setOf(1, 3, 5),
+                minutes = 60,
+                pain = setOf(LifterProfile.Pain.LOWER_BACK),
+                bodyNotes = "Disc problem in 2023",
+                notes = "Vegetarian",
+            ),
+            saved,
+        )
+        val prompt = vm.helperPrompt(PlanRequest(PlanRequest.Mode.DESIGN, saved))
         assertTrue(prompt.contains(ConversionPrompt.DESIGN_HEADING))
-        assertTrue(prompt.contains("- Days a week: 3"))
-        assertTrue(prompt.contains("- Notes from the lifter: Bad lower back"))
+        assertTrue(prompt.contains("- Pain or injury: lower back."))
+        assertTrue(prompt.contains("Lower back: avoid heavy loads on the spine"))
 
         // Nothing copied yet: says so, stays here.
         val clipboard = ApplicationProvider.getApplicationContext<Context>().getSystemService(ClipboardManager::class.java)
@@ -196,9 +229,44 @@ class PlanImportTest {
         assertFalse(reviewed)
         // The AI's answer copied: checked and off to the review.
         clipboard.setPrimaryClip(ClipData.newPlainText("", reply))
-        compose.onNodeWithTag("helper-paste").performScrollTo().performClick()
+        // (The "nothing copied" snackbar may cover the button: use its click action.)
+        compose.onNodeWithTag("helper-paste").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         assertTrue(reviewed)
         assertNotNull("problems: ${vm.problems}", vm.review)
+    }
+
+    /** Follow-up questions show only when they matter (DECISIONS P70), and saved answers come back. */
+    @Test
+    fun helperAsksOnlyWhatMatters() {
+        vm.saveProfile(LifterProfile(goal = LifterProfile.Goal.HEALTH))
+        compose.setContent { LiftLogTheme { PlanHelperScreen(vm, onReview = {}, onBack = {}) } }
+        tap("helper-design")
+        compose.onNodeWithTag("goal-health").assertIsSelected()
+        next()
+        next()
+        compose.onNodeWithTag("equipment-cable").assertDoesNotExist() // a big gym has everything
+        tap("place-small_gym")
+        compose.onNodeWithTag("equipment-cable").assertExists()
+        tap("place-home")
+        compose.onNodeWithTag("equipment-cable").assertDoesNotExist() // not at home
+        tap("equipment-dumbbells")
+        next()
+        compose.onNodeWithTag("body-notes").assertDoesNotExist()
+        tap("health-asthma")
+        compose.onNodeWithTag("body-notes").assertExists()
+        tap("experience-new")
+        next()
+        compose.onNodeWithTag("split-ppl").assertDoesNotExist() // beginners don't pick a split
+        compose.onNodeWithTag("helper-edit").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Back").performClick()
+        tap("experience-long")
+        next()
+        tap("split-ppl")
+        next()
+        compose.onNodeWithText("•  Wants: push, pull and legs days.").performScrollTo().assertExists()
+        tap("helper-edit")
+        compose.onNodeWithText("Step 1 of 6").assertExists()
+        assertEquals(setOf(LifterProfile.Equipment.DUMBBELLS), vm.savedProfile().equipment)
     }
 
     @Test

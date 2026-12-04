@@ -9,6 +9,9 @@ your information. Short version: **it stays on your phone.**
 - Your training plan, the sets you log (weights, reps, reps in reserve) and your training
   block dates.
 - Your timer settings (sound, vibration, ring in silent mode).
+- Your answers in "Make my plan with AI" (goal, training days, equipment, experience, age range,
+  any pain, injury or health condition you tick, and what you type), so you don't have to
+  answer again. They aren't in backups.
 
 All of it is stored only on your device, in the app's private storage.
 
@@ -24,8 +27,9 @@ Nothing, unless you decide so:
   If you move to a new phone with a cable or direct device-to-device transfer, Android may copy
   the app's data across. That copy goes phone to phone, not through us.
 - **Sending a message to an AI app.** "Make my plan with AI" builds a message for an AI app
-  such as ChatGPT or Gemini: your answers (days a week, time, goal, experience, and anything
-  you type, such as an injury) and your current plan. Restbell doesn't send it: when you tap
+  such as ChatGPT or Gemini: your answers (goal, days, time, equipment, experience, age range,
+  any pain, injury or health condition you tick, and anything you type) and your current plan.
+  The last screen shows what the AI will know about you before you send it. Restbell doesn't send it: when you tap
   "Send", Android's share menu opens and you pick the app; "Copy" puts it on your clipboard.
   "Ask the AI to fix it" and "Copy my plan" work the same way. Once you send or paste it, that
   AI service's own privacy policy applies. Text you share *to* Restbell stays on your phone.
