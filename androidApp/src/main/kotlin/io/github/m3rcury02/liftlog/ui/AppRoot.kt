@@ -105,6 +105,7 @@ object Screens {
 @Composable
 fun AppRoot(
     container: AppContainer,
+    startScreen: String = Screens.WORKOUT,
     onSetup: () -> Unit = {},
     sharedText: String? = null,
     onSharedTextUsed: () -> Unit = {},
@@ -112,7 +113,7 @@ fun AppRoot(
     val vm: WorkoutViewModel = viewModel(factory = WorkoutViewModel.factory(container))
     val planVm: PlanViewModel = viewModel(factory = PlanViewModel.factory(container))
     val editorVm: EditorViewModel = viewModel(factory = EditorViewModel.factory(container))
-    var screen by rememberSaveable { mutableStateOf(Screens.WORKOUT) }
+    var screen by rememberSaveable { mutableStateOf(startScreen) }
     val home = { screen = Screens.WORKOUT }
     // Text shared to Restbell from another app (an AI's answer): straight to the check (DECISIONS P67).
     LaunchedEffect(sharedText) {

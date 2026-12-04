@@ -398,3 +398,14 @@ as the way in.
 workout step by step, how getting a plan works, what to do if the timer doesn't ring (with
 "Show the setup steps again"), and every gym word from P65. Settings has a "Workout" group
 with the Track effort switch (P64).
+
+**P69. First-run setup, one step per screen** (replaces the single onboarding screen of
+SPEC 7.2 and P25). Welcome (what Restbell does in three lines, "No account, no internet, no
+ads"), then numbered steps: *Let Restbell ring* (notifications and Alarms & reminders, as
+before; "Skip for now" when either is off), *Keep the timer alive* (only on the phone makers
+P28 lists: their battery-saver steps and "Open battery settings"; it replaces the one-time
+battery dialog, which still shows for users who finished setup before this), and *Try it*: a
+real 10-second rest, so the user locks the phone and hears it ring before their first workout
+("It rang · Next" stops it; a running workout rest is never replaced). The last screen leads to
+"Make my plan" (the P67 helper) or "Later"; with a plan already, "Start training". Help → "Show
+the setup steps again" runs it again, and Back on its first screen closes it.

@@ -112,7 +112,7 @@ fun PlanEditorScreen(vm: EditorViewModel, onEditLift: (dayId: String, exerciseId
                                             overflow = TextOverflow.Ellipsis,
                                         )
                                         Muted(
-                                            "${l.sets} × ${l.repMin}–${l.repMax} · RIR\u00A0${l.rirRange.display} · ${l.restAfterSec}\u00A0s",
+                                            "${l.sets} × ${l.repMin}–${l.repMax} · ${l.rirRange.display}\u00A0spare · ${l.restAfterSec}\u00A0s",
                                         )
                                     }
                                     Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
@@ -192,7 +192,7 @@ private fun AddLiftDialog(vm: EditorViewModel, dayId: String, onDone: () -> Unit
                     Field("Reps from", lo, "add-lo", Modifier.weight(1f), number = true) { lo = it }
                     Field("Reps to", hi, "add-hi", Modifier.weight(1f), number = true) { hi = it }
                 }
-                Field("RIR target", rir, "add-rir") { rir = it }
+                Field("Reps spare (RIR)", rir, "add-rir") { rir = it }
                 Muted("It's added as its own block at the end of the day. Use Edit to pair it with another lift.")
                 vm.error?.let { Banner(it, Tone.WARN, icon = R.drawable.ms_warning) }
             }

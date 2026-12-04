@@ -25,12 +25,11 @@ the same debug key (`androidApp/debug.keystore`). **Don't uninstall** the debug 
 exported a backup first; uninstalling deletes its data.
 
 ## First launch
-The app asks for **notifications** and sends you to **Alarms & reminders**. Allow both, or the
-timer falls back to a less reliable mode (the screen says which mode it's in).
-
-On Xiaomi, Oppo, Vivo, Realme, OnePlus and some Samsung phones, also set battery use for
-Restbell debug to **Unrestricted** / **No restrictions** (Settings → Apps → Restbell debug →
-Battery). Otherwise swiping the app away may stop the timer.
+A short setup walks through it, one step per screen: allow **notifications** and **Alarms &
+reminders** (or the timer falls back to a less reliable mode), then, on Xiaomi, Oppo, Vivo,
+Realme, OnePlus and Samsung phones, set battery use for Restbell debug to **Unrestricted** /
+**No restrictions** (otherwise swiping the app away may stop the timer). Then a 10-second test
+ring: lock the phone and check it rings. Help → **Show the setup steps again** repeats it.
 
 ## Crash logs (only if something crashes)
 This needs a computer once:

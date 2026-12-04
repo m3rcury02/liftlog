@@ -96,3 +96,24 @@ Install over the old build (your data stays). Check in light **and** dark mode (
 - [ ] Turn on TalkBack for a minute: icon buttons say what they do (Plan, Settings, Back,
       "Raise by 2.5 kg", "Delete Thu 22 Oct", …).
 - [ ] Set the system font size to the largest: nothing is cut off or overlaps.
+
+## Easy for a first-time lifter (DECISIONS P64–P69)
+Best done with someone who has never seen the app, on their phone, without help from you.
+- [ ] Fresh install: the setup shows one step per screen. "Set it up", allow both permissions,
+      the battery step (Xiaomi, Samsung, Vivo, Oppo, Realme, OnePlus only), then "Start a
+      10-second test", lock the phone: it rings. "It rang · Next" stops the sound.
+- [ ] "Make my plan" → "Make me a plan" → tap a few answers → Next → "Send to ChatGPT or
+      Gemini": the share menu lists your AI apps; the message arrives ready to send.
+- [ ] In the AI app, copy its whole answer, come back, "Paste the AI's answer": the check opens
+      with the new plan. Also try sharing the answer to Restbell from the AI app's share menu.
+- [ ] Make the AI's answer wrong on purpose (delete a line): "Ask the AI to fix it" sends the
+      list of problems; the AI's next answer passes.
+- [ ] Leave Restbell for a few minutes in the AI app: when you come back, the helper still has
+      your answers.
+- [ ] Logging: the reps box is already filled with the target, so a set done as planned is one
+      tap on "Done". The − / + buttons change the reps. No "reps spare" box unless Track effort
+      is on in Settings (it stays on for you, since your history has it).
+- [ ] Every "?" opens a short explanation; Help lists all the gym words.
+- [ ] "Watch how to do it" opens YouTube on a search for that lift.
+- [ ] Help → "Show the setup steps again" works, and Back on its first screen returns to the app.
+- [ ] Largest system font size, 320 dp-wide phone if you have one: nothing cut off.

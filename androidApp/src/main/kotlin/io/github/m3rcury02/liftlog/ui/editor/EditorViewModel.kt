@@ -95,7 +95,7 @@ class EditorViewModel(private val c: AppContainer, private val now: () -> Long =
                 sets == null || sets !in 1..10 -> "Sets must be a whole number from 1 to 10."
                 rest == null || rest !in 10..900 -> "Rest timer must be between 10 and 900 seconds."
                 lo == null || hi == null || lo < 1 || hi > 100 || lo > hi -> "Enter a rep range like 8 to 12."
-                Rir.parse(rir) == null -> "RIR must be a number like 2, or a range like 1-2."
+                Rir.parse(rir) == null -> "Reps spare must be a number like 2, or a range like 1-2."
                 step == null || step < 0.25 || step > 50 -> "Weight jump must be between 0.25 and 50 kg."
                 bar == null || bar > 50 -> "Bar weight must be between 0 and 50 kg."
                 f.cue.trim().length > 80 -> "Keep the cue to 80 characters."
@@ -168,7 +168,7 @@ class EditorViewModel(private val c: AppContainer, private val now: () -> Long =
                 existingId == null && newName.isBlank() -> "Give the lift a name, or pick one you've done before."
                 s == null || s !in 1..10 -> "Sets must be a whole number from 1 to 10."
                 lo == null || hi == null || lo < 1 || hi > 100 || lo > hi -> "Enter a rep range like 8 to 12."
-                Rir.parse(q) == null -> "RIR must be a number like 2, or a range like 1-2."
+                Rir.parse(q) == null -> "Reps spare must be a number like 2, or a range like 1-2."
                 r == null || r !in 10..900 -> "Rest timer must be between 10 and 900 seconds."
                 existingId == null && (step == null || step < 0.25 || step > 50) -> "Weight jump must be between 0.25 and 50 kg."
                 else -> null

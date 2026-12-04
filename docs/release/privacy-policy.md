@@ -1,6 +1,6 @@
 # Restbell privacy policy
 
-*Effective 1 December 2026*
+*Effective 4 December 2026*
 
 Restbell is a gym logger and rest timer for Android. This policy explains what happens to
 your information. Short version: **it stays on your phone.**
@@ -23,8 +23,15 @@ Nothing, unless you decide so:
 - **No cloud backup by Android.** The app opts out of Android's automatic Google Drive backup.
   If you move to a new phone with a cable or direct device-to-device transfer, Android may copy
   the app's data across. That copy goes phone to phone, not through us.
-- **Copying a plan prompt.** "Copy conversion prompt" and "Export plan" put text on your
-  clipboard. If you paste it into an AI chat service, that service's own privacy policy applies.
+- **Sending a message to an AI app.** "Make my plan with AI" builds a message for an AI app
+  such as ChatGPT or Gemini: your answers (days a week, time, goal, experience, and anything
+  you type, such as an injury) and your current plan. Restbell doesn't send it: when you tap
+  "Send", Android's share menu opens and you pick the app; "Copy" puts it on your clipboard.
+  "Ask the AI to fix it" and "Copy my plan" work the same way. Once you send or paste it, that
+  AI service's own privacy policy applies. Text you share *to* Restbell stays on your phone.
+- **"Watch how to do it".** Tapping it opens YouTube (or your browser) with a search for that
+  exercise's name. Only the exercise name is in the search, and only when you tap. YouTube's
+  privacy policy applies to that search.
 
 ## Permissions
 - **Notifications**: to show the rest countdown and tell you when a rest ends.

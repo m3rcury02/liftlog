@@ -11,6 +11,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.room.Room
@@ -24,7 +25,9 @@ import io.github.m3rcury02.liftlog.ui.WorkoutViewModel
 import io.github.m3rcury02.liftlog.ui.editor.EditLiftScreen
 import io.github.m3rcury02.liftlog.ui.editor.EditorViewModel
 import io.github.m3rcury02.liftlog.ui.editor.PlanEditorScreen
+import io.github.m3rcury02.liftlog.ui.help.HelpScreen
 import io.github.m3rcury02.liftlog.ui.plan.ImportScreen
+import io.github.m3rcury02.liftlog.ui.plan.PlanHelperScreen
 import io.github.m3rcury02.liftlog.ui.plan.PlanScreen
 import io.github.m3rcury02.liftlog.ui.plan.PlanViewModel
 import io.github.m3rcury02.liftlog.ui.progress.ProgressScreen
@@ -190,5 +193,65 @@ class Screenshots {
     }
 
     @Test
-    fun onboarding() = shots("onboarding") { OnboardingScreen(container.permissions) {} }
+    @Config(qualifiers = "w320dp-h700dp-xxhdpi")
+    fun onboarding() = shots("setup-1-welcome-320") { OnboardingScreen(container.permissions, container.timer) {} }
+
+    private fun tap(tag: String, times: Int = 1) =
+        repeat(times) {
+            compose.onNodeWithTag(tag).performScrollTo().performClick()
+            settle(4)
+        }
+
+    @Test
+    fun setupRing() = shots("setup-2-ring", between = { tap("setup-next") }) { OnboardingScreen(container.permissions, container.timer) {} }
+
+    @Test
+    @Config(qualifiers = "w320dp-h700dp-xxhdpi")
+    fun setupBattery() =
+        shots("setup-3-battery-320", between = { tap("setup-next", 2) }) {
+            OnboardingScreen(container.permissions, container.timer, battery = true) {}
+        }
+
+    @Test
+    fun setupTest() =
+        shots("setup-4-test", between = {
+            tap("setup-next", 2)
+            tap("test-ring")
+        }) { OnboardingScreen(container.permissions, container.timer, battery = false) {} }
+
+    @Test
+    fun setupReady() =
+        shots("setup-5-ready", between = { tap("setup-next", 3) }) {
+            OnboardingScreen(container.permissions, container.timer, battery = false) {}
+        }
+
+    @Test
+    @Config(qualifiers = "w320dp-h700dp-xxhdpi")
+    fun helperChoose() {
+        val pvm = PlanViewModel(container)
+        shots("helper-1-choose-320") { PlanHelperScreen(pvm, onReview = {}, onBack = {}) }
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h700dp-xxhdpi")
+    fun helperQuestions() {
+        val pvm = PlanViewModel(container)
+        shots("helper-2-questions-320", between = {
+            tap("helper-design")
+            tap("days-3")
+        }) { PlanHelperScreen(pvm, onReview = {}, onBack = {}) }
+    }
+
+    @Test
+    fun helperSend() {
+        val pvm = PlanViewModel(container)
+        shots("helper-3-send", between = {
+            tap("helper-convert")
+            tap("helper-next")
+        }) { PlanHelperScreen(pvm, onReview = {}, onBack = {}) }
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h700dp-xxhdpi")
+    fun help() = shots("help-320") { HelpScreen(onSetup = {}, onPlan = {}, onBack = {}) }
 }

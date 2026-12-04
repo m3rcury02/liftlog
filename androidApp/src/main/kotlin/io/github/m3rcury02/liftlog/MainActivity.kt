@@ -8,10 +8,13 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.m3rcury02.liftlog.permissions.OemBatteryGuide
 import io.github.m3rcury02.liftlog.permissions.OnboardingScreen
 import io.github.m3rcury02.liftlog.ui.AppRoot
+import io.github.m3rcury02.liftlog.ui.Screens
 import io.github.m3rcury02.liftlog.ui.theme.LiftLogTheme
 
 class MainActivity : ComponentActivity() {
@@ -24,15 +27,27 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) takeSharedText(intent)
         setContent {
             LiftLogTheme {
-                var onboarded by remember { mutableStateOf(container.prefs.onboardingDone) }
+                var onboarded by rememberSaveable { mutableStateOf(container.prefs.onboardingDone) }
+                // Where the app opens after the setup: the plan helper when the user chose "Make my plan".
+                var start by rememberSaveable { mutableStateOf(Screens.WORKOUT) }
                 if (!onboarded) {
-                    OnboardingScreen(container.permissions) {
+                    val plan by container.plans.current.collectAsStateWithLifecycle(null)
+                    OnboardingScreen(
+                        container.permissions,
+                        timer = container.timer,
+                        hasPlan = plan != null,
+                        rerun = container.prefs.onboardingDone,
+                        battery = OemBatteryGuide.needsGuide,
+                        onBatteryShown = { container.prefs.batteryGuideShown = true },
+                    ) { makePlan ->
                         container.prefs.onboardingDone = true
+                        start = if (makePlan) Screens.HELPER else Screens.WORKOUT
                         onboarded = true
                     }
                 } else {
                     AppRoot(
                         container,
+                        startScreen = start,
                         onSetup = { onboarded = false },
                         sharedText = sharedText,
                         onSharedTextUsed = { sharedText = null },

@@ -96,8 +96,8 @@ fun EditLiftScreen(vm: EditorViewModel, dayId: String, exerciseId: String, onBac
                 Field("Reps from", f.repMin, "edit-repmin", Modifier.weight(1f), number = true) { vm.form = f.copy(repMin = it) }
                 Field("Reps to", f.repMax, "edit-repmax", Modifier.weight(1f), number = true) { vm.form = f.copy(repMax = it) }
             }
-            Field("RIR target", f.rir, "edit-rir") { vm.form = f.copy(rir = it) }
-            Muted("Sets are the full program; re-entry and deload weeks cut them for you.")
+            Field("Reps spare (RIR)", f.rir, "edit-rir") { vm.form = f.copy(rir = it) }
+            Muted("Sets for a normal week. Restbell does fewer in easy weeks and after a long break.")
         }
         TitledCard("Extras", icon = R.drawable.ms_bolt) {
             Choice("Warm-up", WARMUPS, f.warmup) { vm.form = f.copy(warmup = it) }

@@ -157,7 +157,7 @@ private fun EntryEditDialog(ex: ExerciseDef, e: SessionLog, today: LocalDate, on
                     Text("Set", Modifier.weight(0.6f), fontSize = 12.sp, color = c.muted)
                     Text("kg", Modifier.weight(1.4f), fontSize = 12.sp, color = c.muted)
                     Text("Reps", Modifier.weight(1f), fontSize = 12.sp, color = c.muted)
-                    Text("RIR", Modifier.weight(1f), fontSize = 12.sp, color = c.muted)
+                    Text("Spare", Modifier.weight(1f), fontSize = 12.sp, color = c.muted)
                 }
                 rows.forEachIndexed { i, (w, r, q) ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -199,7 +199,7 @@ private fun EntryEditDialog(ex: ExerciseDef, e: SessionLog, today: LocalDate, on
                             { v ->
                                 rows = rows.toMutableList().also { it[i] = it[i].copy(third = v.filter(Char::isDigit).take(1)) }
                             },
-                            "Set ${i + 1} reps in reserve",
+                            "Set ${i + 1} reps spare",
                             Modifier.weight(
                                 1f,
                             ),

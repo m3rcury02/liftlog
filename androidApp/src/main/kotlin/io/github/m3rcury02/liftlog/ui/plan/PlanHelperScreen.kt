@@ -259,10 +259,14 @@ private fun ChoiceCard(
         color = c.surface,
         modifier = Modifier.fillMaxWidth().heightIn(min = 88.dp).testTag(tag),
     ) {
-        Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            IconBadge(icon, tone = Tone.BRAND, size = 52.dp, iconSize = 26.dp)
+        Row(
+            Modifier.padding(start = 16.dp, top = 16.dp, bottom = 16.dp, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            IconBadge(icon, tone = Tone.BRAND, size = 44.dp, iconSize = 24.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, style = MaterialTheme.typography.titleLarge)
+                Text(title, style = MaterialTheme.typography.titleMedium)
                 Text(detail, style = MaterialTheme.typography.bodyMedium, color = c.muted)
             }
             Sym(R.drawable.ms_chevron_right, null, tint = c.muted)
