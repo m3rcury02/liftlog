@@ -442,3 +442,14 @@ weight (they matter for food, which the plan doesn't hold), current lifts or max
 can't say; the app's starting-weight hint and double progression find the weights in a week or
 two), diet. The real fit comes from the app over the weeks (progression, stuck lifts, easy
 weeks), not from more questions.
+
+### Added for public downloads (asked for by the owner, 2026-12-06)
+**P71. APKs on GitHub Releases.** Public downloads are the release build, never the debug one:
+the debug APK is "Restbell debug", is debuggable, carries the owner's plan and history
+(`examples/` as debug assets) and a debug menu that loads them, and is signed with the debug key
+committed to this public repo, so anyone could sign a fake update. The release APK is signed
+with a key made for GitHub downloads, kept by the owner, not in the repo (fingerprint and steps
+in `docs/release/github-releases.md`). Releases stay marked pre-release until they've run on a
+few phones. This session can't create releases or change repository settings, so the owner
+publishes them on GitHub; the APK, notes and checksum are prepared here.
+
