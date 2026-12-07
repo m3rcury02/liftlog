@@ -499,7 +499,9 @@ last exported backup (about two weeks at three a week), a finished day shows "Ba
 log" with "Back up now" (Android's file picker, as Settings → Export) and "Not now" (hidden for
 7 days). It shows only when the day's workout is done, never mid-workout. A successful export
 records its time; Settings shows "Last backup: …" or "No backup yet." under Export. Safety
-copies don't count: they're on the same phone.
+copies don't count: they're on the same phone. Restoring a backup onto a phone with no log of
+its own (a new or reset phone) counts as a backup made at the file's `exported_at`, since
+everything on the phone is in that file; onto a phone with its own log it changes nothing.
 
 **Kg only, for now.** The owner chose to keep kg only for the public release. Pounds (input,
 display, plate maths and `roundTo` steps in lb, with history stored in kg) is a possible later

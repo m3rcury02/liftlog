@@ -22,4 +22,12 @@ object BackupReminder {
 
     fun due(history: List<SessionLog>, lastBackup: LocalDate?, snoozedUntil: LocalDate?, today: LocalDate): Boolean =
         (snoozedUntil == null || today >= snoozedUntil) && workoutsSince(history, lastBackup) >= AFTER_WORKOUTS
+
+    /**
+     * The last backup after restoring a backup file (times in epoch ms). Onto a phone with no log
+     * of its own, everything on the phone is in that file, so the file's export time counts as a
+     * backup; otherwise the phone's own workouts aren't in it and nothing changes.
+     */
+    fun afterRestore(lastBackupMs: Long, phoneHadLog: Boolean, exportedAtMs: Long?): Long =
+        if (phoneHadLog || exportedAtMs == null) lastBackupMs else maxOf(lastBackupMs, exportedAtMs)
 }

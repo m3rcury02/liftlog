@@ -252,7 +252,9 @@ fun SettingsScreen(
             onImport = { b, m ->
                 preview = null
                 scope.launch {
+                    val phoneHadLog = container.log.historyNow().isNotEmpty()
                     container.backups.apply(b, m, System.currentTimeMillis())
+                    noteRestoredBackup(container, b, phoneHadLog)
                     say("Imported ${m.addEntries.size} entries (${m.setsToAdd} sets).")
                 }
             },

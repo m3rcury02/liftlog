@@ -44,4 +44,20 @@ class BackupReminderTest {
         assertFalse(BackupReminder.due(history(8), null, until, today))
         assertTrue(BackupReminder.due(history(8), null, until, until))
     }
+
+    @Test
+    fun restoringOntoAnEmptyPhoneCountsAsABackup() {
+        // A new phone: everything on it came from the file, so the file is its last backup.
+        assertEquals(5_000L, BackupReminder.afterRestore(lastBackupMs = 0, phoneHadLog = false, exportedAtMs = 5_000))
+        // Never moves the last backup back.
+        assertEquals(9_000L, BackupReminder.afterRestore(lastBackupMs = 9_000, phoneHadLog = false, exportedAtMs = 5_000))
+    }
+
+    @Test
+    fun restoringOntoAPhoneWithItsOwnLogChangesNothing() {
+        // The phone's own workouts aren't in that file.
+        assertEquals(0L, BackupReminder.afterRestore(lastBackupMs = 0, phoneHadLog = true, exportedAtMs = 5_000))
+        // A file without a date can't say what it holds.
+        assertEquals(0L, BackupReminder.afterRestore(lastBackupMs = 0, phoneHadLog = false, exportedAtMs = null))
+    }
 }

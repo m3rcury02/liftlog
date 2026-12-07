@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import io.github.m3rcury02.liftlog.AppContainer
 import io.github.m3rcury02.liftlog.R
+import io.github.m3rcury02.liftlog.backup.Backup
 import io.github.m3rcury02.liftlog.backup.BackupReminder
 import io.github.m3rcury02.liftlog.engine.Dates
 import io.github.m3rcury02.liftlog.engine.SessionLog
@@ -25,6 +26,7 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
 import java.time.Instant
+import java.time.OffsetDateTime
 import java.time.ZoneId
 
 /**
@@ -48,6 +50,15 @@ fun rememberBackupExport(container: AppContainer, onResult: (String) -> Unit): (
             }
         }
     return { launcher.launch("restbell-backup-${WorkoutViewModel.systemToday()}.json") }
+}
+
+/**
+ * After restoring [backup]: onto a phone that had no log of its own, the file now holds
+ * everything, so the reminder starts from the file's export time (DECISIONS P75).
+ */
+fun noteRestoredBackup(container: AppContainer, backup: Backup, phoneHadLog: Boolean) {
+    val exported = backup.exportedAt?.let { runCatching { OffsetDateTime.parse(it).toInstant().toEpochMilli() }.getOrNull() }
+    container.prefs.lastBackupAt = BackupReminder.afterRestore(container.prefs.lastBackupAt, phoneHadLog, exported)
 }
 
 /** The day of the last backup file, or null if there's never been one. */
