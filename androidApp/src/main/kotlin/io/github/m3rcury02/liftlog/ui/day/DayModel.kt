@@ -27,11 +27,25 @@ data class WorkoutData(
     val today: LocalDate,
     /** Every exercise ever seen, current and past. */
     val exercises: List<ExerciseEntity> = emptyList(),
+    /** Lifts skipped today, as "dayId|exerciseId" (DECISIONS P73). */
+    val skipped: Set<String> = emptySet(),
 ) {
+    /** The exercise ids skipped today on [dayId]. */
+    fun skippedOn(dayId: String): Set<String> = Skips.on(skipped, dayId)
+
     val program: Program? by lazy { plan?.let { Program(it.plan, settings) } }
 
     /** An exercise's definition: from the current plan, else from the exercise table (past lifts). */
     fun exerciseDef(id: String): ExerciseDef? = plan?.plan?.exercise(id) ?: exercises.firstOrNull { it.id == id }?.let { Mappers.def(it) }
+}
+
+/** Keys for lifts skipped today (DECISIONS P73): "dayId|exerciseId". */
+object Skips {
+    fun key(dayId: String, exerciseId: String) = "$dayId|$exerciseId"
+
+    /** Exercise ids never hold "|"; a day id might, so split at the last one. */
+    fun on(keys: Set<String>, dayId: String): Set<String> =
+        keys.filter { it.substringBeforeLast('|') == dayId }.map { it.substringAfterLast('|') }.toSet()
 }
 
 data class LiftModel(
@@ -42,6 +56,8 @@ data class LiftModel(
     val status: Status,
     /** Sessions logged for this exercise, ever. */
     val sessions: Int,
+    /** Skipped today (DECISIONS P73): finished with whatever was logged. */
+    val skipped: Boolean = false,
 ) {
     val id: String get() = eff.id
 
@@ -49,6 +65,9 @@ data class LiftModel(
     val logged: Int get() = suggestion.today?.sets?.size ?: 0
 
     val complete: Boolean get() = logged >= eff.sets
+
+    /** Nothing more to do today: every set logged, or skipped. */
+    val finished: Boolean get() = complete || skipped
 }
 
 data class BlockModel(val index: Int, val header: String, val block: PlanBlock, val lifts: List<LiftModel>)
@@ -78,6 +97,7 @@ data class DayModel(
             val day = program.plan.day(dayId) ?: return null
             val today = data.today
             val history = data.history
+            val skipped = data.skippedOn(dayId)
             val blocks =
                 day.blocks.mapIndexed { bi, b ->
                     BlockModel(
@@ -95,15 +115,13 @@ data class DayModel(
                                     s,
                                     stalled,
                                     Notes.status(eff, s, stalled),
-                                    history.count {
-                                        it.exerciseId ==
-                                            l.exercise
-                                    },
+                                    history.count { it.exerciseId == l.exercise },
+                                    skipped = l.exercise in skipped,
                                 )
                             },
                     )
                 }
-            val (done, total) = Order.setsDone(day, program, today, history)
+            val (done, total) = Order.setsDone(day, program, today, history, skipped)
             val phase = program.phaseAt(today)
             return DayModel(
                 day = day,
@@ -112,7 +130,7 @@ data class DayModel(
                 blocks = blocks,
                 setsDone = done,
                 setsTotal = total,
-                next = Order.nextStep(day, program, today, history),
+                next = Order.nextStep(day, program, today, history, skipped),
                 banner = Notes.phaseBanner(phase, program),
                 backwards = if (phase?.isDeload == true) emptyList() else Checks.regressedThisWeek(program, history, today),
             )

@@ -69,12 +69,14 @@ import kotlinx.coroutines.launch
 fun ImportScreen(vm: PlanViewModel, onDone: (String) -> Unit, onBack: () -> Unit) {
     val review = vm.review
     val snackbar = remember { SnackbarHostState() }
+    // A ready-made plan has no pasted answer to go back to: Back leaves for the list (DECISIONS P72).
+    val back = { if (review != null && vm.starter == null) vm.backToPaste() else onBack() }
     SubScreen(
         if (review == null) "Paste the AI’s answer" else "Check your new plan",
-        onBack = { if (review != null) vm.backToPaste() else onBack() },
+        onBack = back,
         snackbar,
     ) {
-        if (review == null) PasteStep(vm, snackbar) else ReviewStep(vm, review, onDone)
+        if (review == null) PasteStep(vm, snackbar) else ReviewStep(vm, review, onDone, back)
     }
 }
 
@@ -178,7 +180,7 @@ private fun PasteStep(vm: PlanViewModel, snackbar: SnackbarHostState) {
 }
 
 @Composable
-private fun ReviewStep(vm: PlanViewModel, r: Review, onDone: (String) -> Unit) {
+private fun ReviewStep(vm: PlanViewModel, r: Review, onDone: (String) -> Unit, onBack: () -> Unit) {
     val d = r.diff
     val c = Lift.colors
     LiftCard(shape = MaterialTheme.shapes.extraLarge) {
@@ -191,6 +193,8 @@ private fun ReviewStep(vm: PlanViewModel, r: Review, onDone: (String) -> Unit) {
                 Muted(if (r.current == null) "Your first plan" else "Replaces “${r.current.name}”. Your history stays.")
             }
         }
+        // The plan's own notes: which days to train, how to pick a starting weight.
+        r.plan.notes?.let { Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 16.dp)) { ExpandableText(it) } }
     }
     SummaryCard(r.summary)
 
@@ -241,7 +245,7 @@ private fun ReviewStep(vm: PlanViewModel, r: Review, onDone: (String) -> Unit) {
         enabled = !vm.busy,
     )
     Muted("Every set you logged stays, and your old plan is kept as an earlier version. A backup is saved first.")
-    OutlineButton("Back", { vm.backToPaste() }, Modifier.fillMaxWidth(), icon = R.drawable.ms_arrow_back)
+    OutlineButton("Back", onBack, Modifier.fillMaxWidth(), icon = R.drawable.ms_arrow_back)
 }
 
 @Composable

@@ -51,6 +51,7 @@ import io.github.m3rcury02.liftlog.ui.common.IconBadge
 import io.github.m3rcury02.liftlog.ui.common.LiftCard
 import io.github.m3rcury02.liftlog.ui.common.Muted
 import io.github.m3rcury02.liftlog.ui.common.SubScreen
+import io.github.m3rcury02.liftlog.ui.common.Support
 import io.github.m3rcury02.liftlog.ui.common.Sym
 import io.github.m3rcury02.liftlog.ui.common.Tag
 import io.github.m3rcury02.liftlog.ui.common.Tone
@@ -78,14 +79,11 @@ fun SettingsScreen(
         scope.launch { snackbar.showSnackbar(t) }
     }
 
-    val exportLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
-            uri ?: return@rememberLauncherForActivityResult
-            scope.launch {
-                runCatching { container.backups.writeTo(context.contentResolver, uri) }
-                    .onSuccess { say("Backup saved.") }
-                    .onFailure { say("Couldn’t save the backup: ${it.message}") }
-            }
+    var lastBackup by remember { mutableStateOf(lastBackupText(container, WorkoutViewModel.systemToday())) }
+    val export =
+        rememberBackupExport(container) {
+            lastBackup = lastBackupText(container, WorkoutViewModel.systemToday())
+            say(it)
         }
     val importLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
@@ -179,9 +177,9 @@ fun SettingsScreen(
                 2,
                 R.drawable.ms_file_upload,
                 "Export backup",
-                "Saves a file with your plan and every set you logged.",
+                "Saves a file with your plan and every set you logged. $lastBackup",
                 Modifier.testTag("export-backup"),
-            ) { exportLauncher.launch("restbell-backup-${WorkoutViewModel.systemToday()}.json") }
+            ) { export() }
             ActionItem(
                 1,
                 2,
@@ -192,9 +190,30 @@ fun SettingsScreen(
             ) { importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
         }
         Muted(
-            "Keep a backup somewhere safe, like Google Drive. Restbell also keeps its own copy before every import or plan change (the last 5).",
+            "Your log is only on this phone. Keep a backup somewhere else, like Google Drive: Restbell reminds you after a few " +
+                "workouts. It also keeps its own copy before every import or plan change (the last 5), but that copy is lost with the phone.",
             Modifier.padding(horizontal = 4.dp),
         )
+
+        GroupLabel("Updates and problems")
+        Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+            ActionItem(
+                0,
+                2,
+                R.drawable.ms_file_download,
+                "Check for updates",
+                "Opens the page with the newest Restbell. You’re on version ${BuildConfig.VERSION_NAME}.",
+                Modifier.testTag("check-updates"),
+            ) { Support.checkForUpdates(context)?.let(::say) }
+            ActionItem(
+                1,
+                2,
+                R.drawable.ms_open_in_new,
+                "Report a problem",
+                "Opens GitHub in your browser with your phone’s details filled in. You add what happened; nothing is sent until you submit it.",
+                Modifier.testTag("report-problem"),
+            ) { Support.report(context, container)?.let(::say) }
+        }
 
         GroupLabel("About")
         LiftCard {

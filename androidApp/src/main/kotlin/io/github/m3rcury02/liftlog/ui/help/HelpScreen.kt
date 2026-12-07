@@ -14,11 +14,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,6 +30,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import io.github.m3rcury02.liftlog.R
 import io.github.m3rcury02.liftlog.ui.common.Body
+import io.github.m3rcury02.liftlog.ui.common.OutlineButton
 import io.github.m3rcury02.liftlog.ui.common.SectionHeading
 import io.github.m3rcury02.liftlog.ui.common.SubScreen
 import io.github.m3rcury02.liftlog.ui.common.Sym
@@ -36,11 +39,14 @@ import io.github.m3rcury02.liftlog.ui.common.TitledCard
 import io.github.m3rcury02.liftlog.ui.common.TonalButton
 import io.github.m3rcury02.liftlog.ui.theme.BigNumber
 import io.github.m3rcury02.liftlog.ui.theme.Lift
+import kotlinx.coroutines.launch
 
 /** How to use Restbell, in plain words, and every gym word explained (DECISIONS P65). */
 @Composable
-fun HelpScreen(onSetup: () -> Unit, onPlan: () -> Unit, onBack: () -> Unit) {
-    SubScreen("Help", onBack) {
+fun HelpScreen(onSetup: () -> Unit, onPlan: () -> Unit, onBack: () -> Unit, onReport: (() -> String?)? = null) {
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    SubScreen("Help", onBack, snackbar) {
         TitledCard("A workout, step by step", icon = R.drawable.ms_fitness_center) {
             Steps(
                 "Open Restbell. Today’s workout is already chosen, and the yellow “Up next” button shows your first lift.",
@@ -54,7 +60,7 @@ fun HelpScreen(onSetup: () -> Unit, onPlan: () -> Unit, onBack: () -> Unit) {
             Body(
                 "Restbell runs a plan for you: which lifts, how many sets and reps, and how long to rest. " +
                     "An AI app like ChatGPT or Gemini writes the plan from your answers or from your trainer’s plan, " +
-                    "and Restbell checks it before using it.",
+                    "and Restbell checks it before using it. No AI app? Pick one of the ready-made plans.",
             )
             TonalButton("Make or change my plan", onPlan, Modifier.fillMaxWidth(), icon = R.drawable.ms_list_alt)
         }
@@ -72,6 +78,12 @@ fun HelpScreen(onSetup: () -> Unit, onPlan: () -> Unit, onBack: () -> Unit) {
                 Modifier.fillMaxWidth().testTag("setup-again"),
                 icon = R.drawable.ms_restart_alt,
             )
+            if (onReport != null) {
+                Body("Still late or silent? Tell the developer: your phone’s details are filled in for you.")
+                OutlineButton("Report a problem", {
+                    onReport()?.let { scope.launch { snackbar.showSnackbar(it) } }
+                }, Modifier.fillMaxWidth().testTag("help-report"), icon = R.drawable.ms_open_in_new)
+            }
         }
         SectionHeading("Gym words", supporting = "Tap a word to read what it means.")
         Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {

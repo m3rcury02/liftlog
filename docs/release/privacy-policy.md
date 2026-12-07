@@ -1,6 +1,6 @@
 # Restbell privacy policy
 
-*Effective 4 December 2026*
+*Effective 7 December 2026*
 
 Restbell is a gym logger and rest timer for Android. This policy explains what happens to
 your information. Short version: **it stays on your phone.**
@@ -36,6 +36,12 @@ Nothing, unless you decide so:
 - **"Watch how to do it".** Tapping it opens YouTube (or your browser) with a search for that
   exercise's name. Only the exercise name is in the search, and only when you tap. YouTube's
   privacy policy applies to that search.
+- **"Report a problem" and "Check for updates".** "Report a problem" opens a new GitHub issue
+  in your browser with your phone's maker, model and Android version, the Restbell version, and
+  the rest timer's permissions and settings filled in, so the timer can be fixed for your phone.
+  Nothing from your plan or log is included, and nothing is sent unless you submit the issue;
+  GitHub issues are public, and GitHub's privacy policy applies. "Check for updates" just opens
+  the page with the newest version (GitHub, or Google Play if you installed it from there).
 
 ## Permissions
 - **Notifications**: to show the rest countdown and tell you when a rest ends.

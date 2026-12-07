@@ -12,6 +12,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.m3rcury02.liftlog.AppContainer
 import io.github.m3rcury02.liftlog.data.LiftLogDatabase
 import io.github.m3rcury02.liftlog.permissions.OnboardingScreen
+import io.github.m3rcury02.liftlog.permissions.SetupNext
 import io.github.m3rcury02.liftlog.ui.theme.LiftLogTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -53,7 +54,7 @@ class SetupTest {
 
     @Test
     fun everyStepThenThePlanHelper() {
-        var done: Boolean? = null
+        var done: SetupNext? = null
         var batteryShown = false
         compose.setContent {
             LiftLogTheme {
@@ -91,13 +92,14 @@ class SetupTest {
         assertNull(container.timer.state.value)
 
         compose.onNodeWithText("Last step: your plan").assertExists()
+        compose.onNodeWithTag("setup-starters").assertExists() // no AI app? ready-made plans (DECISIONS P72)
         compose.onNodeWithTag("setup-plan").performScrollTo().performClick()
-        assertEquals(true, done)
+        assertEquals(SetupNext.HELPER, done)
     }
 
     @Test
     fun otherPhonesSkipTheBatteryStepAndARunningRestIsLeftAlone() {
-        var done: Boolean? = null
+        var done: SetupNext? = null
         container.timer.start(90, "Squat · set 2", null)
         val running = container.timer.state.value
         compose.setContent {
@@ -115,7 +117,8 @@ class SetupTest {
         assertEquals(running, container.timer.state.value)
         compose.onNodeWithText("You’re all set").assertExists()
         compose.onNodeWithTag("setup-plan").assertDoesNotExist()
+        compose.onNodeWithTag("setup-starters").assertDoesNotExist()
         compose.onNodeWithTag("setup-finish").performScrollTo().performClick()
-        assertEquals(false, done)
+        assertEquals(SetupNext.WORKOUT, done)
     }
 }

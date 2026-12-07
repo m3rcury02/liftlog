@@ -20,8 +20,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.m3rcury02.liftlog.AppContainer
 import io.github.m3rcury02.liftlog.data.LiftLogDatabase
 import io.github.m3rcury02.liftlog.permissions.OnboardingScreen
+import io.github.m3rcury02.liftlog.plan.PlanValidator
+import io.github.m3rcury02.liftlog.plan.StarterPlans
 import io.github.m3rcury02.liftlog.ui.WorkoutShell
 import io.github.m3rcury02.liftlog.ui.WorkoutViewModel
+import io.github.m3rcury02.liftlog.ui.day.DayModel
 import io.github.m3rcury02.liftlog.ui.editor.EditLiftScreen
 import io.github.m3rcury02.liftlog.ui.editor.EditorViewModel
 import io.github.m3rcury02.liftlog.ui.editor.PlanEditorScreen
@@ -30,6 +33,7 @@ import io.github.m3rcury02.liftlog.ui.plan.ImportScreen
 import io.github.m3rcury02.liftlog.ui.plan.PlanHelperScreen
 import io.github.m3rcury02.liftlog.ui.plan.PlanScreen
 import io.github.m3rcury02.liftlog.ui.plan.PlanViewModel
+import io.github.m3rcury02.liftlog.ui.plan.StarterPlansScreen
 import io.github.m3rcury02.liftlog.ui.progress.ProgressScreen
 import io.github.m3rcury02.liftlog.ui.settings.SettingsScreen
 import io.github.m3rcury02.liftlog.ui.theme.LiftLogTheme
@@ -301,4 +305,61 @@ class Screenshots {
     @Test
     @Config(qualifiers = "w320dp-h700dp-xxhdpi")
     fun help() = shots("help-320") { HelpScreen(onSetup = {}, onPlan = {}, onBack = {}) }
+
+    @Test
+    @Config(qualifiers = "w320dp-h700dp-xxhdpi")
+    fun starters320() = shots("starters-320") { StarterPlansScreen(hasPlan = true, onPick = {}, onBack = {}) }
+
+    @Test
+    @Config(qualifiers = "w320dp-h700dp-xxhdpi")
+    fun starterReview320() {
+        val pvm = PlanViewModel(container)
+        shots("starter-review-320", between = { pvm.startStarter(StarterPlans.fullBody3) }) { ImportScreen(pvm, onDone = {}, onBack = {}) }
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h700dp-xxhdpi")
+    fun setupReady320() =
+        shots("setup-5-ready-320", between = { tap("setup-next", 3) }) {
+            OnboardingScreen(container.permissions, container.timer, battery = false) {}
+        }
+
+    @Test
+    @Config(qualifiers = "w320dp-h700dp-xxhdpi")
+    fun skipped320() =
+        shots("skipped-320", between = {
+            vm.selectTab("A")
+            vm.openLift = "hack-squat"
+            settle()
+            DayModel.build(vm.data.value!!, "A")?.let { m -> vm.skipLift(m, m.lift("standing-calf-raise")!!) }
+            vm.openLift = "standing-calf-raise"
+            settle()
+            compose.onNodeWithTag("lift-standing-calf-raise").performScrollTo()
+        }) { Workout() }
+
+    @Test
+    @Config(qualifiers = "w320dp-h700dp-xxhdpi")
+    fun backupReminder320() {
+        // Today: the first lift done, everything else skipped, so the day is finished.
+        val today = LocalDate(2026, 11, 24)
+        runBlocking {
+            (0..2).forEach { container.log.saveSet("hack-squat", today, "A", it, 80.0, 10, null, 1_795_500_000_000 + it, null) }
+        }
+        val plan =
+            PlanValidator.validateJson(
+                File(System.getProperty("liftlog.repoRoot"), "examples/current-plan.liftplan.json").readText(),
+            ).plan!!
+        val lifts = plan.day("A")!!.lifts
+        container.prefs.setSkipped(today.toString(), lifts.map { "A|${it.exercise}" }.filter { it != "A|hack-squat" }.toSet())
+        vm = WorkoutViewModel(container, todayProvider = { today })
+        shots("backup-reminder-320", between = { vm.selectTab("A") }) { Workout() }
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h700dp-xxhdpi")
+    fun noPlan320() {
+        runBlocking { db.clearAllTables() }
+        val empty = WorkoutViewModel(container, todayProvider = { LocalDate(2026, 11, 24) })
+        shots("no-plan-320") { WorkoutShell(container, empty) {} }
+    }
 }

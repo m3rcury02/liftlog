@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.m3rcury02.liftlog.permissions.OemBatteryGuide
 import io.github.m3rcury02.liftlog.permissions.OnboardingScreen
+import io.github.m3rcury02.liftlog.permissions.SetupNext
 import io.github.m3rcury02.liftlog.ui.AppRoot
 import io.github.m3rcury02.liftlog.ui.Screens
 import io.github.m3rcury02.liftlog.ui.theme.LiftLogTheme
@@ -28,7 +29,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             LiftLogTheme {
                 var onboarded by rememberSaveable { mutableStateOf(container.prefs.onboardingDone) }
-                // Where the app opens after the setup: the plan helper when the user chose "Make my plan".
+                // Where the app opens after the setup: the plan helper or the ready-made plans when the user chose one.
                 var start by rememberSaveable { mutableStateOf(Screens.WORKOUT) }
                 if (!onboarded) {
                     val plan by container.plans.current.collectAsStateWithLifecycle(null)
@@ -39,9 +40,14 @@ class MainActivity : ComponentActivity() {
                         rerun = container.prefs.onboardingDone,
                         battery = OemBatteryGuide.needsGuide,
                         onBatteryShown = { container.prefs.batteryGuideShown = true },
-                    ) { makePlan ->
+                    ) { next ->
                         container.prefs.onboardingDone = true
-                        start = if (makePlan) Screens.HELPER else Screens.WORKOUT
+                        start =
+                            when (next) {
+                                SetupNext.HELPER -> Screens.HELPER
+                                SetupNext.STARTERS -> Screens.STARTERS
+                                SetupNext.WORKOUT -> Screens.WORKOUT
+                            }
                         onboarded = true
                     }
                 } else {

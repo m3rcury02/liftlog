@@ -60,6 +60,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 /** The steps of the first-run setup (DECISIONS P69). */
 enum class SetupStep { WELCOME, RING, BATTERY, TEST, READY }
 
+/** Where the app opens once the setup is done: the workout, the AI plan helper or the ready-made plans. */
+enum class SetupNext { WORKOUT, HELPER, STARTERS }
+
 /**
  * First launch (SPEC 7.2, DECISIONS P25, P69): one thing per screen. What Restbell does, the two
  * permissions the timer needs, the battery saver on phones known to stop it, a 10-second test
@@ -74,7 +77,7 @@ fun OnboardingScreen(
     rerun: Boolean = false,
     battery: Boolean = OemBatteryGuide.needsGuide,
     onBatteryShown: () -> Unit = {},
-    onDone: (makePlan: Boolean) -> Unit,
+    onDone: (next: SetupNext) -> Unit,
 ) {
     val steps = remember(battery) { SetupStep.entries.filter { battery || it != SetupStep.BATTERY } }
     var at by rememberSaveable { mutableIntStateOf(0) }
@@ -83,7 +86,7 @@ fun OnboardingScreen(
         if (step == SetupStep.BATTERY) onBatteryShown()
         at = (at + 1).coerceAtMost(steps.lastIndex)
     }
-    BackHandler(enabled = at > 0 || rerun) { if (at > 0) at-- else onDone(false) }
+    BackHandler(enabled = at > 0 || rerun) { if (at > 0) at-- else onDone(SetupNext.WORKOUT) }
     // Numbered steps are the ones between the welcome and the end.
     val numbered = steps.filter { it != SetupStep.WELCOME && it != SetupStep.READY }
     val number = numbered.indexOf(step)
@@ -307,14 +310,19 @@ private fun TestRing(timer: RestTimerController?, onNext: () -> Unit) {
 }
 
 @Composable
-private fun Ready(hasPlan: Boolean, onDone: (makePlan: Boolean) -> Unit) {
+private fun Ready(hasPlan: Boolean, onDone: (SetupNext) -> Unit) {
     if (hasPlan) {
         Hero(
             R.drawable.ms_check,
             "You’re all set",
             "Your plan is ready. Open today’s workout and tap the yellow “Up next” button to start.",
         )
-        BrandButton("Start training", { onDone(false) }, Modifier.fillMaxWidth().testTag("setup-finish"), icon = R.drawable.ms_check)
+        BrandButton(
+            "Start training",
+            { onDone(SetupNext.WORKOUT) },
+            Modifier.fillMaxWidth().testTag("setup-finish"),
+            icon = R.drawable.ms_check,
+        )
         return
     }
     Hero(
@@ -322,10 +330,18 @@ private fun Ready(hasPlan: Boolean, onDone: (makePlan: Boolean) -> Unit) {
         "Last step: your plan",
         "Restbell needs a training plan: which lifts on which days, with sets, reps and rest. " +
             "An AI app like ChatGPT or Gemini writes it for you from a few answers, or turns your trainer’s plan into one. " +
-            "Restbell checks it before using it.",
+            "No AI app? Pick a ready-made plan. Restbell checks every plan before using it.",
     )
-    BrandButton("Make my plan", { onDone(true) }, Modifier.fillMaxWidth().testTag("setup-plan"), icon = R.drawable.ms_auto_awesome)
-    OutlineButton("Later", { onDone(false) }, Modifier.fillMaxWidth().testTag("setup-finish"))
+    BrandButton("Make my plan", {
+        onDone(SetupNext.HELPER)
+    }, Modifier.fillMaxWidth().testTag("setup-plan"), icon = R.drawable.ms_auto_awesome)
+    TonalButton(
+        "Pick a ready-made plan",
+        { onDone(SetupNext.STARTERS) },
+        Modifier.fillMaxWidth().testTag("setup-starters"),
+        icon = R.drawable.ms_list_alt,
+    )
+    OutlineButton("Later", { onDone(SetupNext.WORKOUT) }, Modifier.fillMaxWidth().testTag("setup-finish"))
 }
 
 private const val TEST_SEC = 10

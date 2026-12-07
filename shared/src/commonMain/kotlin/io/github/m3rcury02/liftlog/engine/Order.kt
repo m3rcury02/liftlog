@@ -38,8 +38,15 @@ object Order {
      * Next set (`nextStep`): finish a block before starting the next. Within a block, the lift
      * with the fewest sets logged today goes next; on a tie it isn't the lift just done. So a
      * superset runs 2a, 2b, 2a, 2b… Returns null when every set of the day is logged.
+     * Lifts in [skipped] (skipped today, DECISIONS P73) count as finished with what was logged.
      */
-    fun nextStep(day: PlanDay, program: Program, today: LocalDate, history: List<SessionLog>): Step? {
+    fun nextStep(
+        day: PlanDay,
+        program: Program,
+        today: LocalDate,
+        history: List<SessionLog>,
+        skipped: Set<String> = emptySet(),
+    ): Step? {
         val todays = history.filter { it.date == today }
 
         fun logged(id: String) = todays.filter { it.exerciseId == id }.maxByOrNull { it.t }?.sets?.size ?: 0
@@ -48,7 +55,7 @@ object Order {
                 b.lifts.map { it to program.effective(it, day.id, today).sets }
             }
 
-        fun open(b: List<Pair<PlanLift, Int>>) = b.filter { (l, sets) -> logged(l.exercise) < sets }
+        fun open(b: List<Pair<PlanLift, Int>>) = b.filter { (l, sets) -> l.exercise !in skipped && logged(l.exercise) < sets }
 
         var recent: Pair<Int, SessionLog>? = null
         blocks.forEachIndexed { bi, b ->
@@ -75,15 +82,21 @@ object Order {
         return Step(id, program.plan.exercise(id)?.name ?: id, fewest)
     }
 
-    /** "N of M sets done today" for the day header. */
-    fun setsDone(day: PlanDay, program: Program, today: LocalDate, history: List<SessionLog>): Pair<Int, Int> {
+    /** "N of M sets done today" for the day header. A skipped lift counts only the sets it got. */
+    fun setsDone(
+        day: PlanDay,
+        program: Program,
+        today: LocalDate,
+        history: List<SessionLog>,
+        skipped: Set<String> = emptySet(),
+    ): Pair<Int, Int> {
         var done = 0
         var total = 0
         for (l in day.lifts) {
             val sets = program.effective(l, day.id, today).sets
             val n =
                 history.filter { it.date == today && it.exerciseId == l.exercise }.maxByOrNull { it.t }?.sets?.size ?: 0
-            total += sets
+            total += if (l.exercise in skipped) minOf(n, sets) else sets
             done += minOf(n, sets)
         }
         return done to total

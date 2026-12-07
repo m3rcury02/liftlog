@@ -326,6 +326,41 @@ class EngineTest {
         assertEquals("1a", Order.labelOf(day, Order.nextStep(day, program, today, sessions)!!.exerciseId))
     }
 
+    /** DECISIONS P73: a lift skipped today counts as finished with whatever was logged. */
+    @Test
+    fun aSkippedLiftIsPassedOverAndLeavesTheTotal() {
+        val day = real.day("B")!!
+        val program = Program(real, ProgramSettings())
+        val sessions = mutableListOf<SessionLog>()
+        // Block 1 is RDL alone: skip it and the day starts at block 2.
+        assertEquals("2a", Order.labelOf(day, Order.nextStep(day, program, today, sessions, setOf("rdl"))!!.exerciseId))
+        assertEquals(0 to 17, Order.setsDone(day, program, today, sessions, setOf("rdl"))) // 20 less RDL's 3
+
+        // A superset partner skipped after one set: the other lift carries on alone.
+        sessions.logSet("machine-chest-press", today, "B", 1)
+        sessions.logSet("lat-pulldown", today, "B", 2)
+        val skipped = setOf("rdl", "lat-pulldown")
+        val order = mutableListOf<String>()
+        var t = 3L
+        while (true) {
+            val step = Order.nextStep(day, program, today, sessions, skipped) ?: break
+            order += Order.labelOf(day, step.exerciseId)
+            sessions.logSet(step.exerciseId, today, "B", t++)
+        }
+        assertEquals(listOf("2a", "2a", "3a", "3b", "3c", "3a", "3b", "3c", "3a", "4a", "4b", "4a", "4b"), order)
+        // 20 sets, less RDL's 3 and the 2 lat pulldown sets not done.
+        assertEquals(15 to 15, Order.setsDone(day, program, today, sessions, skipped))
+    }
+
+    @Test
+    fun skippingEveryLiftEndsTheDay() {
+        val day = real.day("A")!!
+        val program = Program(real, ProgramSettings())
+        val all = day.lifts.map { it.exercise }.toSet()
+        assertNull(Order.nextStep(day, program, today, emptyList(), all))
+        assertEquals(0 to 0, Order.setsDone(day, program, today, emptyList(), all))
+    }
+
     @Test
     fun nextDay() {
         val days = real.days

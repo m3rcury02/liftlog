@@ -16,6 +16,7 @@ import io.github.m3rcury02.liftlog.engine.Step
 import io.github.m3rcury02.liftlog.plan.Load
 import io.github.m3rcury02.liftlog.ui.day.DayModel
 import io.github.m3rcury02.liftlog.ui.day.LiftModel
+import io.github.m3rcury02.liftlog.ui.day.Skips
 import io.github.m3rcury02.liftlog.ui.day.WorkoutData
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -59,15 +60,18 @@ class WorkoutViewModel(
     /** Sets saved but not yet back from the database, so the screen and the next tap see them at once. */
     private val pending = MutableStateFlow<List<SessionLog>>(emptyList())
 
+    /** Lifts skipped today, "dayId|exerciseId" (DECISIONS P73). Kept in prefs so they survive the process. */
+    private val skipped = MutableStateFlow(c.prefs.skipped(today.value.toString()))
+
     val data: StateFlow<WorkoutData?> =
         combine(
             combine(c.plans.current, c.plans.exercises) { plan, ex -> plan to ex },
             c.log.history,
             c.settings.settings,
-            today,
+            combine(today, skipped) { t, sk -> t to sk },
             pending,
-        ) { (plan, ex), history, settings, t, p ->
-            WorkoutData(plan, merge(history, p), settings, t, ex)
+        ) { (plan, ex), history, settings, (t, sk), p ->
+            WorkoutData(plan, merge(history, p), settings, t, ex, sk)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /** Selected tab: a day id, "all", or null for "the next day". */
@@ -88,6 +92,7 @@ class WorkoutViewModel(
             today.value = t
             drafts.clear()
             pending.value = emptyList()
+            skipped.value = c.prefs.skipped(t.toString())
         }
     }
 
@@ -210,6 +215,8 @@ class WorkoutViewModel(
             if (vals[kk] <= 0) return fail("Log set ${kk + 1} first.", FocusTarget(lift.id, kk))
         }
         errors.remove(k)
+        // Logging a set of a skipped lift means it's being done after all.
+        if (lift.skipped) setSkipped(dayId, lift.id, false)
         val t = now()
         val newSets = (logged..i).map { s -> LoggedSet(weight, vals[s], parseRir(d.rir.getOrElse(s) { "" })) }
 
@@ -228,7 +235,7 @@ class WorkoutViewModel(
             }
         }
 
-        val next = Order.nextStep(day.day, day.program, todayDate, after)
+        val next = Order.nextStep(day.day, day.program, todayDate, after, skippedOn(dayId))
         if (next == null) {
             c.timer.skip()
             openLift = null
@@ -241,6 +248,42 @@ class WorkoutViewModel(
     }
 
     fun upNextLabel(s: Step) = "${s.name} · set ${s.setIndex + 1}"
+
+    private fun skippedOn(dayId: String) = Skips.on(skipped.value, dayId)
+
+    private fun setSkipped(dayId: String, exerciseId: String, on: Boolean) {
+        val key = Skips.key(dayId, exerciseId)
+        val next = if (on) skipped.value + key else skipped.value - key
+        skipped.value = next
+        c.prefs.setSkipped(today.value.toString(), next)
+    }
+
+    /**
+     * "Skip it today" (DECISIONS P73): the machine is taken, it hurts, or time ran out. The lift
+     * counts as finished with whatever was logged, so Up next and the rest bar move on. Nothing
+     * is written to the history; progression next time looks at the last session as usual.
+     */
+    fun skipLift(day: DayModel, lift: LiftModel) {
+        val dayId = day.day.id
+        setSkipped(dayId, lift.id, true)
+        errors.remove(key(dayId, lift.id))
+        val next = Order.nextStep(day.day, day.program, today.value, data.value?.history.orEmpty(), skippedOn(dayId))
+        // A running rest pointed at this lift now points at what really comes next.
+        c.timer.state.value?.let { t -> if (t.dayId == null || t.dayId == dayId) c.timer.updateUpNext(next?.let(::upNextLabel)) }
+        if (next == null) {
+            openLift = null
+            focus = null
+            _messages.tryEmit("Skipped ${lift.eff.exercise.name}. Workout done.")
+        } else {
+            _messages.tryEmit("Skipped ${lift.eff.exercise.name} for today")
+            goTo(next)
+        }
+    }
+
+    /** "Do it after all": undo a skip. */
+    fun unskipLift(dayId: String, lift: LiftModel) {
+        setSkipped(dayId, lift.id, false)
+    }
 
     /**
      * Open the lift and put the cursor on its set. The logger sends it to the weight instead

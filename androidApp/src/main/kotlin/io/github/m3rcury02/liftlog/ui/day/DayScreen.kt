@@ -51,6 +51,7 @@ import io.github.m3rcury02.liftlog.ui.common.HelpButton
 import io.github.m3rcury02.liftlog.ui.common.LiftCard
 import io.github.m3rcury02.liftlog.ui.common.StatusLine
 import io.github.m3rcury02.liftlog.ui.common.Sym
+import io.github.m3rcury02.liftlog.ui.common.Tag
 import io.github.m3rcury02.liftlog.ui.common.Term
 import io.github.m3rcury02.liftlog.ui.common.Tone
 import io.github.m3rcury02.liftlog.ui.common.segmentShape
@@ -133,7 +134,7 @@ private fun BlockTitle(b: BlockModel, modifier: Modifier) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        val done = b.lifts.all { it.complete }
+        val done = b.lifts.all { it.finished }
         Box(
             Modifier
                 .size(32.dp)
@@ -317,7 +318,11 @@ private fun LiftRow(vm: WorkoutViewModel, l: LiftModel) {
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            StatusLine(l.status, Modifier.weight(1f))
+            if (l.skipped) {
+                Row(Modifier.weight(1f)) { Tag("Skipped today", Tone.NEUTRAL, icon = R.drawable.ms_skip_next) }
+            } else {
+                StatusLine(l.status, Modifier.weight(1f))
+            }
             Sym(if (open) R.drawable.ms_expand_less else R.drawable.ms_expand_more, null, tint = c.muted)
         }
     }

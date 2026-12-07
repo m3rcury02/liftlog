@@ -126,6 +126,75 @@ class LoggingFlowTest {
         compose.onNodeWithTag("sets-done").assertTextContains("6 of 22 sets done today", substring = true)
     }
 
+    /** DECISIONS P73: skip a lift today; Up next and the rest bar move on; Undo or logging a set brings it back. */
+    @Test
+    fun skippingALiftMovesOnAndUndoBringsItBack() {
+        show()
+        compose.onNodeWithTag("lift-hack-squat").performClick()
+        val counts = mutableMapOf<String, Int>()
+        logNextSet(counts) // 1a, cursor on 1b (calf raise)
+        assertEquals("standing-calf-raise", vm.openLift)
+        assertEquals("Standing calf raise · set 1", container.timer.state.value!!.upNext)
+
+        compose.onNodeWithTag("skip-standing-calf-raise").performScrollTo().performClick()
+        compose.waitForIdle()
+        // The superset carries on with the hack squat alone; the rest bar says so too.
+        assertEquals("hack-squat", vm.openLift)
+        assertEquals("Hack squat · set 2", container.timer.state.value!!.upNext)
+        compose.onNodeWithText("Skipped today").assertExists()
+        compose.onNodeWithTag("sets-done").assertTextContains("1 of 19 sets done today", substring = true)
+        assertEquals(setOf("A|standing-calf-raise"), container.prefs.skipped("2026-12-01"))
+        assertTrue(container.prefs.skipped("2026-12-02").isEmpty()) // gone the next day
+
+        // Undo from the skipped lift's banner.
+        compose.onNodeWithTag("lift-standing-calf-raise").performScrollTo().performClick()
+        compose.onNodeWithTag("unskip-standing-calf-raise").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Skipped today").assertDoesNotExist()
+        compose.onNodeWithTag("sets-done").assertTextContains("1 of 22 sets done today", substring = true)
+
+        // Skip again, then log a set of it anyway: that un-skips it.
+        compose.onNodeWithTag("skip-standing-calf-raise").performScrollTo().performClick()
+        compose.waitForIdle()
+        vm.openLift = "standing-calf-raise"
+        compose.waitForIdle()
+        logNextSet(counts)
+        assertTrue(container.prefs.skipped("2026-12-01").isEmpty())
+    }
+
+    /** DECISIONS P75: after 6 workouts without a backup, a finished day offers one; "Not now" waits a week. */
+    @Test
+    fun aFinishedDayRemindsToBackUp() {
+        val today = LocalDate(2026, 12, 1)
+        runBlocking {
+            (1..6).forEach { i ->
+                container.log.saveSet(
+                    "hack-squat",
+                    LocalDate.fromEpochDays(today.toEpochDays() - 2 * i),
+                    "A",
+                    0,
+                    50.0,
+                    10,
+                    null,
+                    i.toLong(),
+                    null,
+                )
+            }
+            (0..2).forEach { container.log.saveSet("hack-squat", today, "A", it, 50.0, 10, null, 100L + it, null) }
+        }
+        // Everything else on day A skipped, so the day is finished.
+        container.prefs.setSkipped("2026-12-01", plan.day("A")!!.lifts.map { "A|${it.exercise}" }.filter { it != "A|hack-squat" }.toSet())
+        vm = WorkoutViewModel(container, todayProvider = { today }, now = ::tick)
+        show()
+        waitFor { vm.data.value?.history?.size == 7 }
+        compose.onNodeWithTag("backup-reminder").assertExists()
+        compose.onNodeWithText("Your last 7 workouts are only on this phone", substring = true).assertExists()
+        compose.onNodeWithTag("backup-later").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("backup-reminder").assertDoesNotExist()
+        assertEquals("2026-12-08", container.prefs.backupReminderSnoozedUntil)
+    }
+
     @Test
     fun correctingASavedSetDoesNotRestartTheTimer() {
         show()

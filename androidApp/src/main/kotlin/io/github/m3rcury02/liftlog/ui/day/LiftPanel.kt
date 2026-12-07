@@ -20,6 +20,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -47,12 +48,15 @@ import io.github.m3rcury02.liftlog.engine.Notes
 import io.github.m3rcury02.liftlog.engine.Plates
 import io.github.m3rcury02.liftlog.engine.Weights
 import io.github.m3rcury02.liftlog.ui.WorkoutViewModel
+import io.github.m3rcury02.liftlog.ui.common.Banner
 import io.github.m3rcury02.liftlog.ui.common.HelpButton
 import io.github.m3rcury02.liftlog.ui.common.Links
 import io.github.m3rcury02.liftlog.ui.common.NumberBox
+import io.github.m3rcury02.liftlog.ui.common.OutlineButton
 import io.github.m3rcury02.liftlog.ui.common.Sym
 import io.github.m3rcury02.liftlog.ui.common.Term
 import io.github.m3rcury02.liftlog.ui.common.TonalButton
+import io.github.m3rcury02.liftlog.ui.common.Tone
 import io.github.m3rcury02.liftlog.ui.theme.BigNumber
 import io.github.m3rcury02.liftlog.ui.theme.DataFamily
 import io.github.m3rcury02.liftlog.ui.theme.Lift
@@ -94,6 +98,18 @@ fun LiftPanel(vm: WorkoutViewModel, day: DayModel, block: BlockModel, l: LiftMod
     }
 
     Column(Modifier.padding(start = 8.dp, end = 8.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        if (l.skipped) {
+            Banner(
+                "Skipped today: it won’t come up next. Log a set if you do it after all.",
+                Tone.NEUTRAL,
+                icon = R.drawable.ms_skip_next,
+                action = {
+                    TextButton(onClick = { vm.unskipLift(dayId, l) }, modifier = Modifier.heightIn(min = 48.dp).testTag("unskip-${l.id}")) {
+                        Text("Undo")
+                    }
+                },
+            )
+        }
         Surface(shape = RoundedCornerShape(20.dp), color = c.sunken) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 // Weight
@@ -228,6 +244,15 @@ fun LiftPanel(vm: WorkoutViewModel, day: DayModel, block: BlockModel, l: LiftMod
                 }
                 if (onEdit != null) TonalButton("Edit lift", onEdit, Modifier.weight(1f), icon = R.drawable.ms_edit)
             }
+        }
+        // Machine taken, it hurts, or out of time (DECISIONS P73). Undo is on the banner above.
+        if (!l.finished) {
+            OutlineButton(
+                "Skip it today",
+                { vm.skipLift(day, l) },
+                Modifier.fillMaxWidth().testTag("skip-${l.id}"),
+                icon = R.drawable.ms_skip_next,
+            )
         }
     }
 }

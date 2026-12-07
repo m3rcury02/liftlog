@@ -40,6 +40,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -67,7 +68,9 @@ import io.github.m3rcury02.liftlog.ui.all.AllLiftsScreen
 import io.github.m3rcury02.liftlog.ui.common.BrandButton
 import io.github.m3rcury02.liftlog.ui.common.ExpressiveShapes
 import io.github.m3rcury02.liftlog.ui.common.LiftCard
+import io.github.m3rcury02.liftlog.ui.common.Support
 import io.github.m3rcury02.liftlog.ui.common.Sym
+import io.github.m3rcury02.liftlog.ui.common.TonalButton
 import io.github.m3rcury02.liftlog.ui.day.DayModel
 import io.github.m3rcury02.liftlog.ui.day.DayScreen
 import io.github.m3rcury02.liftlog.ui.day.WorkoutData
@@ -79,9 +82,12 @@ import io.github.m3rcury02.liftlog.ui.plan.ImportScreen
 import io.github.m3rcury02.liftlog.ui.plan.PlanHelperScreen
 import io.github.m3rcury02.liftlog.ui.plan.PlanScreen
 import io.github.m3rcury02.liftlog.ui.plan.PlanViewModel
+import io.github.m3rcury02.liftlog.ui.plan.StarterPlansScreen
 import io.github.m3rcury02.liftlog.ui.progress.ProgressScreen
 import io.github.m3rcury02.liftlog.ui.rest.RestBar
+import io.github.m3rcury02.liftlog.ui.settings.BackupReminderCard
 import io.github.m3rcury02.liftlog.ui.settings.SettingsScreen
+import io.github.m3rcury02.liftlog.ui.settings.backupReminderDue
 import io.github.m3rcury02.liftlog.ui.theme.Lift
 
 /** Top-level screens. Plain state, no navigation library: the app has only a few. */
@@ -96,6 +102,7 @@ object Screens {
     const val EDIT_LIFT = "edit:"
     const val HELP = "help"
     const val HELPER = "helper"
+    const val STARTERS = "starters"
 
     fun editLift(dayId: String, exerciseId: String) = "$EDIT_LIFT$dayId:$exerciseId"
 
@@ -114,7 +121,14 @@ fun AppRoot(
     val planVm: PlanViewModel = viewModel(factory = PlanViewModel.factory(container))
     val editorVm: EditorViewModel = viewModel(factory = EditorViewModel.factory(container))
     var screen by rememberSaveable { mutableStateOf(startScreen) }
+    val context = LocalContext.current
     val home = { screen = Screens.WORKOUT }
+    // Where Back on the ready-made plans goes: My plan, or the workout when opened from there or the setup.
+    var startersBack by rememberSaveable { mutableStateOf(Screens.WORKOUT) }
+    val openStarters = { from: String ->
+        startersBack = from
+        screen = Screens.STARTERS
+    }
     // Text shared to Restbell from another app (an AI's answer): straight to the check (DECISIONS P67).
     LaunchedEffect(sharedText) {
         if (sharedText != null) {
@@ -135,6 +149,16 @@ fun AppRoot(
                 onEdit = { screen = Screens.EDITOR },
                 onBack = home,
                 onHelper = { screen = Screens.HELPER },
+                onStarters = { openStarters(Screens.PLAN) },
+            )
+        Screens.STARTERS ->
+            StarterPlansScreen(
+                hasPlan = planVm.current.collectAsStateWithLifecycle().value != null,
+                onPick = {
+                    planVm.startStarter(it)
+                    screen = Screens.IMPORT
+                },
+                onBack = { screen = startersBack },
             )
         Screens.HELPER -> PlanHelperScreen(planVm, onReview = { screen = Screens.IMPORT }, onBack = { screen = Screens.PLAN })
         Screens.EDITOR ->
@@ -153,7 +177,13 @@ fun AppRoot(
                 trackEffort = vm.trackEffort(),
                 onHelp = { screen = Screens.HELP },
             )
-        Screens.HELP -> HelpScreen(onSetup = onSetup, onPlan = { screen = Screens.PLAN }, onBack = home)
+        Screens.HELP ->
+            HelpScreen(
+                onSetup = onSetup,
+                onPlan = { screen = Screens.PLAN },
+                onBack = home,
+                onReport = { Support.report(context, container) },
+            )
         Screens.IMPORT ->
             ImportScreen(
                 planVm,
@@ -161,7 +191,7 @@ fun AppRoot(
                     vm.message(msg)
                     home()
                 },
-                onBack = { screen = Screens.PLAN },
+                onBack = { screen = if (planVm.starter != null) Screens.STARTERS else Screens.PLAN },
             )
         else ->
             if (screen.startsWith(Screens.PROGRESS)) {
@@ -170,7 +200,7 @@ fun AppRoot(
                 val (dayId, exId) = screen.removePrefix(Screens.EDIT_LIFT).split(':', limit = 2)
                 EditLiftScreen(editorVm, dayId, exId, onBack = home)
             } else {
-                WorkoutShell(container, vm, onNavigate = { screen = it })
+                WorkoutShell(container, vm, onNavigate = { if (it == Screens.STARTERS) openStarters(Screens.WORKOUT) else screen = it })
             }
     }
 }
@@ -185,6 +215,7 @@ fun WorkoutShell(container: AppContainer, vm: WorkoutViewModel, onNavigate: (Str
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshToday() }
 
     val debugMenu = DebugTools.menu(container, scope, vm::message) { onNavigate(Screens.TIMER_TEST) }
+    var backupHidden by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -233,10 +264,11 @@ fun WorkoutShell(container: AppContainer, vm: WorkoutViewModel, onNavigate: (Str
                     "Let’s get your plan",
                     "Restbell needs a workout plan: which lifts, how many sets and reps, and how long to rest. " +
                         "An AI app like ChatGPT or Gemini can make one for you in a few minutes, " +
-                        "or put your trainer’s plan into Restbell." +
+                        "or put your trainer’s plan into Restbell. No AI app? Pick a ready-made plan." +
                         if (DebugTools.ENABLED) " In this debug build you can also load the sample backup from the menu (⋮)." else "",
                     padding,
                     action = "Make my plan" to { onNavigate(Screens.HELPER) },
+                    secondary = "Pick a ready-made plan" to { onNavigate(Screens.STARTERS) },
                 )
             else -> {
                 val dayId = vm.currentDayId(d) ?: return@Scaffold
@@ -251,7 +283,15 @@ fun WorkoutShell(container: AppContainer, vm: WorkoutViewModel, onNavigate: (Str
                         vm,
                         model,
                         padding,
-                        header = { TimerReliabilityBanner(container.permissions) },
+                        header = {
+                            TimerReliabilityBanner(container.permissions)
+                            // A finished workout is the moment to offer a backup (DECISIONS P75).
+                            if (!backupHidden && model.next == null && model.setsDone > 0 &&
+                                backupReminderDue(container, d.history, d.today)
+                            ) {
+                                BackupReminderCard(container, d.history, d.today, onResult = vm::message, onHide = { backupHidden = true })
+                            }
+                        },
                         onProgress = { onNavigate(Screens.progress(it)) },
                         onEdit = { onNavigate(Screens.editLift(dayId, it)) },
                     )
@@ -434,7 +474,13 @@ private fun summary(d: WorkoutData) =
 
 /** An empty state: a shaped badge, a title, a line of help and maybe an action. */
 @Composable
-fun Notice(title: String, body: String, padding: PaddingValues, action: Pair<String, () -> Unit>? = null) {
+fun Notice(
+    title: String,
+    body: String,
+    padding: PaddingValues,
+    action: Pair<String, () -> Unit>? = null,
+    secondary: Pair<String, () -> Unit>? = null,
+) {
     val c = Lift.colors
     Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp)) {
         LiftCard(shape = MaterialTheme.shapes.extraLarge) {
@@ -451,6 +497,9 @@ fun Notice(title: String, body: String, padding: PaddingValues, action: Pair<Str
                         Modifier.fillMaxWidth().padding(top = 8.dp).testTag("notice-action"),
                         icon = R.drawable.ms_auto_awesome,
                     )
+                }
+                secondary?.let { (label, onClick) ->
+                    TonalButton(label, onClick, Modifier.fillMaxWidth().testTag("notice-secondary"), icon = R.drawable.ms_list_alt)
                 }
             }
         }

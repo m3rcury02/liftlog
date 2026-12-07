@@ -1,9 +1,10 @@
 # Restbell
 
 A gym logger and rest timer for Android. It tells you what to lift, how heavy and how many reps,
-and **rings when your rest is over, even with the phone locked or on silent**. An AI app
-(ChatGPT or Gemini) writes your plan from a few questions, or turns your trainer's plan into
-one; Restbell checks it and runs it, adding weight when you're ready.
+and **rings when your rest is over, even with the phone locked or on silent**. Start with one
+of four ready-made plans, or let an AI app (ChatGPT or Gemini) write one from a few questions or
+turn your trainer's plan into one; Restbell checks it and runs it, adding weight when you're
+ready. Weights are in kg.
 
 No account, no internet permission, no ads, no analytics: everything stays on your phone.
 

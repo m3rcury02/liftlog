@@ -3,6 +3,9 @@ package io.github.m3rcury02.liftlog.ui
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -22,9 +25,11 @@ import io.github.m3rcury02.liftlog.plan.ConversionPrompt
 import io.github.m3rcury02.liftlog.plan.LifterProfile
 import io.github.m3rcury02.liftlog.plan.PlanRequest
 import io.github.m3rcury02.liftlog.plan.PlanValidator
+import io.github.m3rcury02.liftlog.plan.StarterPlans
 import io.github.m3rcury02.liftlog.ui.plan.ImportScreen
 import io.github.m3rcury02.liftlog.ui.plan.PlanHelperScreen
 import io.github.m3rcury02.liftlog.ui.plan.PlanViewModel
+import io.github.m3rcury02.liftlog.ui.plan.StarterPlansScreen
 import io.github.m3rcury02.liftlog.ui.theme.LiftLogTheme
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -171,6 +176,53 @@ class PlanImportTest {
         compose.onNodeWithTag("accept-plan").performScrollTo().performClick()
         waitFor { done != null }
         assertEquals(1, runBlocking { db.plans().count() })
+    }
+
+    /** DECISIONS P72: a ready-made plan goes through the same review; Back returns to the list, Accept makes it current. */
+    @Test
+    fun starterPlanFlow() {
+        var done: String? = null
+        var leftReview = false
+        var picking by mutableStateOf(true)
+        compose.setContent {
+            LiftLogTheme {
+                if (picking) {
+                    StarterPlansScreen(hasPlan = false, onPick = {
+                        vm.startStarter(it)
+                        picking = false
+                    }, onBack = {})
+                } else {
+                    ImportScreen(vm, onDone = { done = it }, onBack = {
+                        leftReview = true
+                        picking = true
+                    })
+                }
+            }
+        }
+        compose.onNodeWithText("Full body, 3 days").assertExists()
+        compose.onNodeWithTag("starter-full-body-3").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(StarterPlans.fullBody3.plan, vm.review?.plan)
+        assertEquals("full-body-3", vm.starter)
+        compose.onNodeWithText("Your first plan").assertExists()
+        compose.onNodeWithText("Things to check").assertDoesNotExist()
+        compose.onNodeWithText("Notes from the AI").assertDoesNotExist()
+
+        // Back goes to the list, not to an empty paste box.
+        compose.onNodeWithText("Back").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertTrue(leftReview)
+        compose.onNodeWithTag("starter-upper-lower-4").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("accept-plan").performScrollTo().performClick()
+        waitFor { done != null }
+        waitFor { vm.current.value != null }
+        assertEquals(StarterPlans.upperLower4.plan, vm.current.value!!.plan)
+        assertNull(vm.starter)
+
+        // A later paste starts a normal import again.
+        vm.startImport(reply)
+        assertNull(vm.starter)
     }
 
     private fun next() = compose.onNodeWithTag("helper-next").performScrollTo().performClick()

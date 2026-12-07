@@ -392,7 +392,8 @@ nothing is fixed silently and nothing is imported. The helper asks the AI to wri
 and warnings in simple English; the review calls them "Notes from the AI" and "Things to
 check". "Copy the AI instructions", "Paste the AI's answer" and "Edit by hand" stay on My plan
 for users who know the old way. No plans are built in: the owner chose to keep the AI import
-as the way in.
+as the way in. *(Superseded by P72 for the public release: four ready-made plans are built in;
+the AI helper stays the first way in.)*
 
 **P68. Help and Settings.** A Help screen (the "?" in the top bar, and in Settings) has a
 workout step by step, how getting a plan works, what to do if the timer doesn't ring (with
@@ -453,3 +454,53 @@ in `docs/release/github-releases.md`). Releases stay marked pre-release until th
 few phones. This session can't create releases or change repository settings, so the owner
 publishes them on GitHub; the APK, notes and checksum are prepared here.
 
+### Added for the public release (asked for by the owner, 2026-12-07)
+The owner asked for the app to be as practical as possible for strangers, and chose: ready-made
+plans (reversing P67's "no plans built in") and kg only for now.
+
+**P72. Ready-made plans.** Not every lifter has an AI app, or wants to fill in a form before a
+first workout. Four plans are built in (`StarterPlans`, shared, fully tested): *Full body,
+3 days* (new or back after a break, gym), *Full body, 2 days* (busy weeks, gym), *Upper / lower,
+4 days* (6+ months of training, gym with barbells; a block schedule: 4 build weeks then an easy
+week, later 5 then 1) and *Home dumbbells, 3 days* (adjustable dumbbells at home). Each day is
+30–60 minutes by `PlanSummary.estimatedMinutes`; every lift has a form cue and every exercise
+1–3 swaps; the beginner plans leave 2–3 reps in reserve and use no techniques; the first lift
+of each day has a warm-up. They're reached from setup's last step ("Pick a ready-made plan"),
+the empty-day notice, and My plan. A pick is an ordinary import: the same check, summary, diff,
+notes and Accept, so history, the safety copy and P7 all still apply, and Back from its review
+returns to the list. The plans' exercise ids are shared between them (switching keeps the
+history of lifts in both) and are **permanent once released**: history belongs to the id. The
+upper / lower plan's notes say to set the start week in All lifts → Training cycle; P51's
+manual start date is unchanged. The AI helper stays the first button: a starter plan is a
+reasonable default, not one fitted to the lifter.
+
+**P73. "Skip it today".** A busy machine, a sore joint or no time shouldn't leave a lift as
+"up next" for the rest of the workout. An open lift has "Skip it today": Next passes it over,
+the day's total counts only the sets already done for it, and the row says "Skipped today".
+"Undo" (or logging a set) brings it back. Skips are kept on the phone for that date only (they
+survive Android closing the app and are gone the next day); nothing goes in the log or the
+history, so progression, stall and regression don't see them. Skipping every remaining lift
+finishes the day.
+
+**P74. "Report a problem" and "Check for updates".** A public app needs a way back to the
+developer, and the timer is the part that fails differently on each phone. Settings → "Updates
+and problems", and Help under "If the timer doesn't ring", open a new GitHub issue in the
+browser with three questions and the details a timer problem depends on: app version, Android
+version, phone maker and model, timer mode, Alarms & reminders, notifications, battery
+restriction, sound, ring in silent, vibration. No plan, lift, log or answer from P70 goes in
+it, and nothing is sent unless the user submits the issue. With no browser, the details are
+copied for pasting. "Check for updates" opens the Play listing when Play installed the app,
+else the GitHub releases page (P71). Restbell still has no INTERNET permission: the browser
+makes the request, only on a tap. The privacy policy and data-safety notes say so.
+
+**P75. A backup reminder.** The log lives only on the phone (P37), so a lost or reset phone
+loses everything unless a backup file exists elsewhere. After 6 days with sets logged since the
+last exported backup (about two weeks at three a week), a finished day shows "Back up your
+log" with "Back up now" (Android's file picker, as Settings → Export) and "Not now" (hidden for
+7 days). It shows only when the day's workout is done, never mid-workout. A successful export
+records its time; Settings shows "Last backup: …" or "No backup yet." under Export. Safety
+copies don't count: they're on the same phone.
+
+**Kg only, for now.** The owner chose to keep kg only for the public release. Pounds (input,
+display, plate maths and `roundTo` steps in lb, with history stored in kg) is a possible later
+milestone if non-kg lifters ask for it in reports (P74). The store listing and README say kg.

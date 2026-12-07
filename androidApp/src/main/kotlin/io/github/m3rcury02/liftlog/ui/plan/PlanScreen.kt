@@ -69,7 +69,14 @@ import java.time.ZoneId
 
 /** The Plan screen (SPEC 8 screen 6). */
 @Composable
-fun PlanScreen(vm: PlanViewModel, onImport: () -> Unit, onEdit: () -> Unit, onBack: () -> Unit, onHelper: () -> Unit = {}) {
+fun PlanScreen(
+    vm: PlanViewModel,
+    onImport: () -> Unit,
+    onEdit: () -> Unit,
+    onBack: () -> Unit,
+    onHelper: () -> Unit = {},
+    onStarters: () -> Unit = {},
+) {
     val current by vm.current.collectAsStateWithLifecycle()
     val versions by vm.versions.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -92,7 +99,8 @@ fun PlanScreen(vm: PlanViewModel, onImport: () -> Unit, onEdit: () -> Unit, onBa
                     Text("No plan yet", style = MaterialTheme.typography.headlineSmall)
                     Body(
                         "Your plan tells Restbell which lifts to do, how many sets and reps, and how long to rest. " +
-                            "An AI app like ChatGPT or Gemini can make one for you, or put your trainer’s plan into Restbell.",
+                            "An AI app like ChatGPT or Gemini can make one for you, or put your trainer’s plan into Restbell. " +
+                            "No AI app? Pick a ready-made plan.",
                     )
                 } else {
                     Text(p.name, style = MaterialTheme.typography.titleLarge)
@@ -111,6 +119,14 @@ fun PlanScreen(vm: PlanViewModel, onImport: () -> Unit, onEdit: () -> Unit, onBa
         )
         val actions =
             buildList<Triple<Int, Pair<String, String>, Pair<String?, () -> Unit>>> {
+                // A way in without an AI app (DECISIONS P72).
+                add(
+                    Triple(
+                        R.drawable.ms_list_alt,
+                        "Pick a ready-made plan" to "No AI app needed. Look at one before anything changes.",
+                        "starter-plans" to onStarters,
+                    ),
+                )
                 add(
                     Triple(
                         R.drawable.ms_content_paste,
@@ -196,7 +212,7 @@ private fun listColors() =
 
 /** Plan notes can run long: four lines, then "Show more". */
 @Composable
-private fun ExpandableText(text: String) {
+internal fun ExpandableText(text: String) {
     var expanded by remember { mutableStateOf(false) }
     var overflows by remember { mutableStateOf(false) }
     Column {

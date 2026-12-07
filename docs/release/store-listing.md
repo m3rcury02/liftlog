@@ -14,17 +14,17 @@ Restbell runs your training plan and tells you what to do next: which lift, what
 THE REST TIMER THAT ACTUALLY RINGS
 Log a set and the rest timer starts on its own. It rings and vibrates when the rest is over, with the screen off, the phone locked, on silent, or with the app swiped away. The countdown sits on your lock screen with −15 s, +15 s and Skip.
 
-YOUR PLAN, NOT OURS
-Bring any program: a coach's plan, a research write-up, your own notes. Restbell gives you a prompt to paste into Claude or ChatGPT together with your plan; paste the reply back and Restbell checks every field, shows a summary and what changes, then runs it. Supersets, tri-sets and circuits, rep ranges, reps in reserve, warm-ups, drop sets, myo-reps and partials, and block phases like re-entry, build and deload weeks.
+A PLAN IN A MINUTE
+Pick one of four ready-made plans: full body 3 days for beginners, full body 2 days for busy weeks, upper / lower 4 days, or dumbbells at home. Or have an AI app write one for you: answer a few taps about your week, your gym and your goals, and Restbell writes the message for ChatGPT, Claude or Gemini. It can also turn a coach's plan into one. Restbell checks every field of the reply, shows a summary and what changes, then runs it. Supersets, tri-sets and circuits, rep ranges, reps in reserve, warm-ups, drop sets, myo-reps and partials, and block phases like build and easy weeks.
 
 PROGRESSION BUILT IN
-Double progression for every lift: it suggests when to add weight, when to stay and add reps, and when a weight is too heavy. It spots stalled lifts and lifts that went backwards this week, and it skips deload weeks when deciding your next weights.
+Double progression for every lift: it suggests when to add weight, when to stay and add reps, and when a weight is too heavy. It spots stalled lifts and lifts that went backwards this week, and it skips deload weeks when deciding your next weights. Machine taken or short on time? Skip a lift for today and the next one comes up. Weights are in kilograms.
 
 SEE YOUR PROGRESS
 Weight and reps charts for every lift, sets per week against your plan, full history you can edit, and your past lifts kept with their history when your plan changes.
 
 PRIVATE BY DESIGN
-No account, no ads, no tracking, and no internet permission: your training data never leaves your phone unless you export a backup yourself.
+No account, no ads, no tracking, and no internet permission: your training data never leaves your phone unless you export a backup yourself. Restbell reminds you to save one now and then, so a lost phone doesn't take your log with it.
 ```
 
 **Category**: Health & Fitness. **Tags**: workout log, gym tracker, rest timer.

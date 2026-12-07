@@ -20,6 +20,7 @@ import io.github.m3rcury02.liftlog.plan.PlanRequest
 import io.github.m3rcury02.liftlog.plan.PlanSummary
 import io.github.m3rcury02.liftlog.plan.PlanValidator
 import io.github.m3rcury02.liftlog.plan.Problem
+import io.github.m3rcury02.liftlog.plan.StarterPlan
 import io.github.m3rcury02.liftlog.plan.UserEdits
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -91,12 +92,23 @@ class PlanViewModel(private val c: AppContainer, private val now: () -> Long = S
     var review by mutableStateOf<Review?>(null)
     var busy by mutableStateOf(false)
 
+    /** The ready-made plan under review, if that's where the review came from: Back returns to the list. */
+    var starter by mutableStateOf<String?>(null)
+        private set
+
     /** Start an import, optionally with text already in the box (an old version, a backup's plan). */
     fun startImport(text: String = "") {
+        starter = null
         pasted = text
         problems = emptyList()
         review = null
         if (text.isNotBlank()) check()
+    }
+
+    /** Review a ready-made plan (DECISIONS P72): the same check, summary, diff and Accept as any import. */
+    fun startStarter(s: StarterPlan) {
+        startImport(s.json)
+        starter = s.id
     }
 
     /** Extract, validate, then summary and diff (SPEC 3.1–3.3, 4). Nothing is saved here. */
@@ -149,6 +161,7 @@ class PlanViewModel(private val c: AppContainer, private val now: () -> Long = S
                 val n = versions.value.size + 1
                 review = null
                 pasted = ""
+                starter = null
                 onDone("Plan accepted: version $n. Your history is unchanged.")
             } finally {
                 busy = false
