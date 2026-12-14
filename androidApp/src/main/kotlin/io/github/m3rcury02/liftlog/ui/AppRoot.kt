@@ -162,6 +162,7 @@ fun AppRoot(
                     home()
                 },
                 onBack = { screen = Screens.PLAN },
+                onSettings = { screen = Screens.SETTINGS },
             )
         else ->
             if (screen.startsWith(Screens.PROGRESS)) {

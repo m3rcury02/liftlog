@@ -1,8 +1,14 @@
 package io.github.m3rcury02.liftlog.ui
 
+import android.app.Application
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -20,6 +26,7 @@ import io.github.m3rcury02.liftlog.AppContainer
 import io.github.m3rcury02.liftlog.data.LiftLogDatabase
 import io.github.m3rcury02.liftlog.plan.ConversionPrompt
 import io.github.m3rcury02.liftlog.plan.LifterProfile
+import io.github.m3rcury02.liftlog.plan.PastedAnswer
 import io.github.m3rcury02.liftlog.plan.PlanRequest
 import io.github.m3rcury02.liftlog.plan.PlanValidator
 import io.github.m3rcury02.liftlog.ui.plan.ImportScreen
@@ -37,6 +44,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
 import java.io.File
@@ -276,9 +284,143 @@ class PlanImportTest {
         compose.onNodeWithTag("check-plan").performScrollTo().performClick()
         compose.waitForIdle()
         assertNull(vm.review)
+        assertEquals(PastedAnswer.Kind.MISTAKES, vm.trouble)
         assertTrue(vm.problems.isNotEmpty())
+        compose.onNodeWithTag("trouble-mistakes").assertExists()
         compose.onNodeWithTag("send-fix").performScrollTo().assertExists()
         val m = vm.fixMessage()
         assertTrue(m, m.contains(".rir: ") && m.contains("ONE ```json code block"))
+        // It works in a new chat: the plan as the AI wrote it, and the format and rules.
+        assertTrue(m.contains("\"rir\": \"1–2\""))
+        assertTrue(m.contains("## FORMAT AND RULES"))
+    }
+
+    /** DECISIONS P72: Restbell's own message holds the current plan; pasted back, it must not be imported. */
+    @Test
+    fun restbellsOwnMessagePastedBackIsNotImported() {
+        loadHistory()
+        waitFor { vm.current.value != null }
+        val prompt = vm.helperPrompt(PlanRequest(PlanRequest.Mode.CHANGE, text = "Fewer days"))
+        compose.setContent { LiftLogTheme { ImportScreen(vm, onDone = {}, onBack = {}) } }
+        compose.onNodeWithTag("paste-box").performTextReplacement(prompt)
+        compose.onNodeWithTag("check-plan").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertNull(vm.review)
+        assertEquals(PastedAnswer.Kind.OWN_MESSAGE, vm.trouble)
+        assertTrue(vm.problems.isEmpty())
+        compose.onNodeWithText("This is Restbell’s message, not the AI’s answer").assertExists()
+        compose.onNodeWithTag("resend").performScrollTo().assertExists() // send it on, from here
+        assertEquals(1, runBlocking { db.plans().count() })
+    }
+
+    @Test
+    fun aCutOffAnswerOrALinkSaysWhatToDo() {
+        compose.setContent { LiftLogTheme { ImportScreen(vm, onDone = {}, onBack = {}) } }
+        compose.onNodeWithTag("paste-box").performTextReplacement(reply.substring(0, reply.indexOf("\"days\"") + 300))
+        compose.onNodeWithTag("check-plan").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(PastedAnswer.Kind.CUT_OFF, vm.trouble)
+        compose.onNodeWithText("The answer was cut off").assertExists()
+        compose.onNodeWithTag("cut-off").assertExists()
+        compose.onNodeWithTag("trouble-mistakes").assertDoesNotExist()
+
+        compose.onNodeWithTag("paste-box").performTextReplacement("https://chatgpt.com/share/6761a3b2-1f0c")
+        compose.onNodeWithTag("check-plan").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(PastedAnswer.Kind.LINK, vm.trouble)
+        compose.onNodeWithText("This is a link, not the answer").assertExists()
+        compose.onNodeWithTag("trouble-cut_off").assertDoesNotExist()
+    }
+
+    /** DECISIONS P72: an answer copied after Restbell asked is checked without a tap, once. */
+    @Test
+    fun theAnswerOnTheClipboardIsFoundOnReturn() {
+        var reads = 0
+        val read = {
+            reads++
+            reply
+        }
+        assertNull(vm.newAnswer(System.currentTimeMillis(), read)) // not waiting for an answer
+        vm.asked()
+        val asked = vm.askedAt!!
+        assertNull(vm.newAnswer(asked, read)) // copied before Restbell asked: Restbell's own message
+        assertEquals(0, reads) // and not even read
+        assertEquals(reply, vm.newAnswer(asked + 5_000, read))
+        assertNull(vm.newAnswer(asked + 5_000, read)) // the same clip again
+        assertNull(vm.newAnswer(asked + 9_000) { "Call me at 98765 43210" }) // ordinary copying is left alone
+        assertEquals(asked + 9_000, vm.askedAt)
+        // Kept across Restbell being closed while the AI app is open.
+        assertEquals(asked + 9_000, PlanViewModel(container).askedAt)
+        vm.startImport(reply)
+        accept()
+        assertNull(vm.askedAt) // accepted: no longer waiting
+        // Asked hours ago: a later copy is for something else.
+        var clock = 1_000_000L
+        val old = PlanViewModel(container, now = { clock })
+        old.asked()
+        clock += PlanViewModel.WAIT_MS + 1
+        assertNull(old.newAnswer(clock, read))
+        assertNull(old.askedAt)
+    }
+
+    /** The watcher itself: back in Restbell with the answer copied since asking, it's checked without a tap. */
+    @Test
+    fun theImportScreenChecksACopiedAnswerByItself() {
+        // Robolectric stamps a copy with its own clock, which starts near 0: ask "before" that.
+        val vm = PlanViewModel(container, now = { 1L })
+        vm.asked()
+        val cm = ApplicationProvider.getApplicationContext<Context>().getSystemService(ClipboardManager::class.java)
+        cm.setPrimaryClip(ClipData.newPlainText("", reply))
+        assertTrue(cm.primaryClipDescription!!.timestamp > 1L)
+        compose.setContent { LiftLogTheme { ImportScreen(vm, onDone = {}, onBack = {}) } }
+        compose.waitForIdle()
+        assertNotNull("trouble: ${vm.trouble}", vm.review)
+    }
+
+    /** DECISIONS P72: an AI app on the phone gets its own button, and the message arrives typed in. */
+    @Test
+    fun anInstalledAiAppGetsItsOwnButton() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val pkg = "com.openai.chatgpt"
+        val pm = shadowOf(app.packageManager)
+        pm.installPackage(
+            PackageInfo().apply {
+                packageName = pkg
+                applicationInfo = ApplicationInfo().apply { packageName = pkg }
+            },
+        )
+        val share = ComponentName(pkg, "$pkg.ShareActivity")
+        pm.addActivityIfNotPresent(share)
+        pm.addIntentFilterForActivity(
+            share,
+            IntentFilter(Intent.ACTION_SEND).apply {
+                addCategory(Intent.CATEGORY_DEFAULT)
+                addDataType("text/plain")
+            },
+        )
+        compose.setContent { LiftLogTheme { PlanHelperScreen(vm, onReview = {}, onBack = {}) } }
+        tap("helper-convert")
+        compose.onNodeWithTag("helper-text").performScrollTo().performTextReplacement("Day 1: Squat 3x8")
+        next()
+        compose.onNodeWithText("Send to ChatGPT").assertExists()
+        compose.onNodeWithText("Another app").performScrollTo().assertExists()
+        compose.onNodeWithTag("get-$pkg").assertDoesNotExist() // it's installed
+        tap("helper-send-$pkg")
+        val sent = shadowOf(app).nextStartedActivity
+        assertEquals(Intent.ACTION_SEND, sent.action)
+        assertEquals(pkg, sent.`package`)
+        assertTrue(sent.getStringExtra(Intent.EXTRA_TEXT)!!.contains("Day 1: Squat 3x8"))
+        assertEquals(pkg, vm.lastAiApp)
+        assertNotNull(vm.askedAt)
+    }
+
+    @Test
+    fun withNoAiAppTheShareSheetLeadsAndTwoAreOffered() {
+        compose.setContent { LiftLogTheme { PlanHelperScreen(vm, onReview = {}, onBack = {}) } }
+        tap("helper-convert")
+        next()
+        compose.onNodeWithText("Send to an AI app").performScrollTo().assertExists()
+        compose.onNodeWithTag("get-com.openai.chatgpt").performScrollTo().assertExists()
+        compose.onNodeWithTag("get-com.google.android.apps.bard").performScrollTo().assertExists()
     }
 }

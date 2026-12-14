@@ -65,17 +65,50 @@ object ConversionPrompt {
         return head + tail + "\n"
     }
 
+    const val FORMAT_HEADING = "## Format"
+
     /**
-     * What to send back to the AI when its reply didn't pass the checks: every problem, and
-     * a request for the whole plan again. At most [max] problems, then a count of the rest.
+     * What to send back to the AI when its reply didn't pass the checks (DECISIONS P72): every
+     * problem, the plan as the AI wrote it, and the format and rules it must follow. It stands
+     * on its own, because the share sheet opens a new chat in most AI apps, where the AI has
+     * never seen the first message. At most [max] problems, then a count of the rest.
      */
-    fun fixMessage(problems: List<Problem>, max: Int = 40): String =
+    fun fixMessage(problems: List<Problem>, template: String, answer: String, max: Int = 40): String =
         buildString {
-            append("Restbell couldn’t use your reply. Fix these problems and send the whole corrected plan again, ")
-            append("as ONE ```json code block in the liftplan/1 format, following the same rules:\n\n")
+            append(PastedAnswer.FIX_MARKER)
+            append(". Fix the problems listed under PROBLEMS and send the whole corrected plan again, ")
+            append("as ONE ```json code block in the liftplan/1 format described under FORMAT AND RULES. ")
+            append("Change only what the problems need: keep everything else, and every id, the same. ")
+            append("Write nothing after the code block.\n\n")
+            append("## PROBLEMS\n\n")
             problems.take(max).forEach { append("- $it\n") }
             if (problems.size > max) append("- …and ${problems.size - max} more like these.\n")
+            append("\n## THE PLAN WITH PROBLEMS\n\n```json\n${answer.trim()}\n```\n")
+            formatAndRules(template)?.let { append("\n## FORMAT AND RULES\n\n$it\n") }
         }
+
+    /**
+     * For an answer that stopped before the end (DECISIONS P72). It goes into the same chat,
+     * which already has the first message, so it can be short.
+     */
+    const val CUT_OFF_MESSAGE =
+        "Your answer was cut off before the end, so Restbell couldn’t read it. Send the whole plan again in one message, " +
+            "as ONE ```json code block, with every day and lift written out. To make it shorter, leave out optional keys " +
+            "at their default and don’t indent the JSON."
+
+    /** For an answer without a plan: the AI asked a question or wrote prose. Same chat. */
+    const val PLAN_NOW_MESSAGE =
+        "Please write the whole plan now, as ONE ```json code block in the liftplan/1 format from my first message, " +
+            "in the chat itself. Don’t ask me anything first: where something is missing, choose sensibly and say so in " +
+            "`warnings`."
+
+    /** The template's format and rules: from "## Format" to the first section the lifter fills in. */
+    fun formatAndRules(template: String): String? {
+        val start = template.indexOf(FORMAT_HEADING)
+        if (start < 0) return null
+        val end = listOf(CURRENT_HEADING, CONVERT_HEADING).map { template.indexOf(it, start) }.filter { it > 0 }.minOrNull()
+        return (if (end == null) template.substring(start) else template.substring(start, end)).trim()
+    }
 
     /** With no current plan, the CURRENT PLAN section is removed, as its own text says to. */
     fun fill(template: String, currentPlanJson: String?): String {

@@ -87,4 +87,18 @@ class TimerPrefs(context: Context) {
     var lifterProfile: String?
         get() = prefs.getString("lifter_profile", null)
         set(v) = prefs.edit { if (v == null) remove("lifter_profile") else putString("lifter_profile", v) }
+
+    /**
+     * When Restbell last sent a message to an AI app (ms, wall clock), while it waits for the
+     * answer to be copied; null when not waiting (DECISIONS P72). Kept here because Android may
+     * close Restbell while the AI app is open.
+     */
+    var aiAskedAt: Long?
+        get() = prefs.getLong("ai_asked_at", 0L).takeIf { it > 0L }
+        set(v) = prefs.edit { if (v == null) remove("ai_asked_at") else putLong("ai_asked_at", v) }
+
+    /** The AI app the lifter last sent a message to, so a follow-up goes to the same chat. */
+    var aiApp: String?
+        get() = prefs.getString("ai_app", null)
+        set(v) = prefs.edit { if (v == null) remove("ai_app") else putString("ai_app", v) }
 }

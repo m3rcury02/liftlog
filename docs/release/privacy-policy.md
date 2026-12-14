@@ -30,9 +30,18 @@ Nothing, unless you decide so:
   such as ChatGPT or Gemini: your answers (goal, days, time, equipment, experience, age range,
   any pain, injury or health condition you tick, and anything you type) and your current plan.
   The last screen shows what the AI will know about you before you send it. Restbell doesn't send it: when you tap
-  "Send", Android's share menu opens and you pick the app; "Copy" puts it on your clipboard.
-  "Ask the AI to fix it" and "Copy my plan" work the same way. Once you send or paste it, that
-  AI service's own privacy policy applies. Text you share *to* Restbell stays on your phone.
+  "Send to ChatGPT" (or another AI app on your phone), that app opens with the message typed in
+  and you press send there; "Another app" opens Android's share menu; "Copy" puts it on your
+  clipboard. "Ask the AI to fix it" and "Copy my plan" work the same way. Once you send or paste
+  it, that AI service's own privacy policy applies. Text you share *to* Restbell stays on your phone.
+- **Which AI apps you have.** To offer "Send to ChatGPT" and the like, Restbell checks whether a
+  few named AI apps (ChatGPT, Gemini, Claude, Meta AI, Perplexity, DeepSeek, Grok) are installed.
+  It can't see your other apps, and this never leaves your phone.
+- **Reading the AI's answer from your clipboard.** After you send a message to an AI app, and for
+  up to two hours, Restbell looks at your clipboard when you come back to it, so the answer you
+  copied is checked without another tap. It reads the text only if it was copied after you sent
+  the message, and uses it only if it looks like the AI's answer; Android shows a notice when it does.
+  Nothing from your clipboard leaves your phone.
 - **"Watch how to do it".** Tapping it opens YouTube (or your browser) with a search for that
   exercise's name. Only the exercise name is in the search, and only when you tap. YouTube's
   privacy policy applies to that search.

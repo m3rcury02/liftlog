@@ -125,12 +125,65 @@ class ConversionPromptTest {
     @Test
     fun fixMessageListsEveryProblem() {
         val problems = listOf(Problem("days[0].blocks[0].lifts[0].rir", "use a hyphen, not a dash"), Problem("", "format: missing"))
-        val m = ConversionPrompt.fixMessage(problems)
+        val m = ConversionPrompt.fixMessage(problems, template, "{ \"name\": \"Mine\" }")
         assertTrue(m.contains("- days[0].blocks[0].lifts[0].rir: use a hyphen, not a dash\n"))
         assertTrue(m.contains("- format: missing\n"))
         assertTrue(m.contains("ONE ```json code block"))
-        val many = ConversionPrompt.fixMessage(List(45) { Problem("p$it", "bad") })
+        val many = ConversionPrompt.fixMessage(List(45) { Problem("p$it", "bad") }, template, "{}")
         assertTrue(many.contains("…and 5 more"))
         assertFalse(many.contains("p44"))
+    }
+
+    /**
+     * DECISIONS P72: the share sheet opens a new chat, so the fix message carries the plan as
+     * the AI wrote it and the format and rules, but nothing the lifter fills in.
+     */
+    @Test
+    fun fixMessageWorksInANewChat() {
+        val m = ConversionPrompt.fixMessage(listOf(Problem("name", "is missing.")), template, "\n{ \"format\": \"liftplan/1\" }\n")
+        assertTrue(m.startsWith(PastedAnswer.FIX_MARKER))
+        assertTrue(m.contains("## THE PLAN WITH PROBLEMS\n\n```json\n{ \"format\": \"liftplan/1\" }\n```"))
+        assertTrue(m.contains("## FORMAT AND RULES\n\n## Format"))
+        assertTrue(m.contains("**Ids are permanent.**"))
+        assertTrue(m.contains("10. **Don't invent.**"))
+        assertFalse(m.contains(ConversionPrompt.CURRENT_HEADING))
+        assertFalse(m.contains(ConversionPrompt.CONVERT_HEADING))
+        assertFalse(m.contains(PastedAnswer.PROMPT_MARKER)) // the convert instruction would confuse a fix
+        assertEquals(null, ConversionPrompt.formatAndRules("no headings"))
+    }
+
+    /** Every limit the validator enforces is in the prompt, so the AI can keep to it (DECISIONS P72). */
+    @Test
+    fun thePromptStatesTheValidatorsLimits() {
+        listOf(
+            "≤ 80 chars",
+            "≤ 2000 chars",
+            "1–200",
+            "≤ 40, lowercase letters and digits joined by hyphens",
+            "≤ 60",
+            "more than 0, ≤ 50",
+            "optional, 0–50",
+            "≤ 4, each ≤ 40 chars",
+            "1–7 days",
+            "≤ 8",
+            "≤ 30",
+            "1–12 blocks",
+            "\"sets\": 1–10",
+            "(1–100, min ≤ max)",
+            "0–9, N ≤ M",
+            "10–900",
+            "≤ 24 chars",
+            "\"cue\": string (optional, ≤ 80)",
+            "0–8 phases",
+            "1–8 phases",
+            "≤ 50 items, each ≤ 500 chars",
+            "\"weeks\": 1–26",
+            "whole numbers",
+            "only once in a day",
+            "never \"1–2\" (en dash)",
+            "Don't ask questions first",
+            "not in a canvas",
+            "Never shorten it",
+        ).forEach { assertTrue(template.contains(it), it) }
     }
 }

@@ -14,6 +14,18 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- The AI apps the plan helper offers by name (AiApps.KNOWN, DECISIONS P72): only to see
+         whether they're installed and hand them the message when the user taps. -->
+    <queries>
+        <package android:name="com.openai.chatgpt" />
+        <package android:name="com.google.android.apps.bard" />
+        <package android:name="com.anthropic.claude" />
+        <package android:name="com.facebook.stella" />
+        <package android:name="ai.perplexity.app.android" />
+        <package android:name="com.deepseek.chat" />
+        <package android:name="ai.x.grok" />
+    </queries>
+
     <application
         android:name=".LiftLogApp"
         android:allowBackup="true"

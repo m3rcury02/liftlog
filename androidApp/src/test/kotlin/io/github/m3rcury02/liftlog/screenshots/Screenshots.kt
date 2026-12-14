@@ -298,6 +298,64 @@ class Screenshots {
             compose.onNodeWithTag("helper-edit").performScrollTo()
         }
 
+    /** ChatGPT on the phone, taking shared text (DECISIONS P72). */
+    private fun installChatGpt() {
+        val pkg = "com.openai.chatgpt"
+        val pm = org.robolectric.Shadows.shadowOf(ApplicationProvider.getApplicationContext<Context>().packageManager)
+        pm.installPackage(
+            android.content.pm.PackageInfo().apply {
+                packageName = pkg
+                applicationInfo = android.content.pm.ApplicationInfo().apply { packageName = pkg }
+            },
+        )
+        val share = android.content.ComponentName(pkg, "$pkg.ShareActivity")
+        pm.addActivityIfNotPresent(share)
+        pm.addIntentFilterForActivity(
+            share,
+            android.content.IntentFilter(android.content.Intent.ACTION_SEND).apply {
+                addCategory(android.content.Intent.CATEGORY_DEFAULT)
+                addDataType("text/plain")
+            },
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h700dp-xxhdpi")
+    fun helperSendApps() {
+        installChatGpt()
+        helper("helper-8-send-apps-320") {
+            tap("helper-next", 5)
+            compose.onNodeWithTag("helper-paste").performScrollTo()
+        }
+    }
+
+    private val reply by lazy {
+        "```json\n" + File(System.getProperty("liftlog.repoRoot"), "examples/current-plan.liftplan.json").readText() + "\n```"
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h700dp-xxhdpi")
+    fun importCutOff() {
+        installChatGpt()
+        container.prefs.aiApp = "com.openai.chatgpt"
+        val pvm = PlanViewModel(container)
+        shots("import-cut-off-320", between = {
+            pvm.pasted = reply.substring(0, reply.indexOf("\"days\"") + 300)
+            pvm.check()
+        }) { ImportScreen(pvm, onDone = {}, onBack = {}) }
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h700dp-xxhdpi")
+    fun importOwnMessage() {
+        installChatGpt()
+        val pvm = PlanViewModel(container)
+        shots("import-own-message-320", between = {
+            pvm.pasted = pvm.conversionPrompt()
+            pvm.check()
+        }) { ImportScreen(pvm, onDone = {}, onBack = {}) }
+    }
+
     @Test
     @Config(qualifiers = "w320dp-h700dp-xxhdpi")
     fun help() = shots("help-320") { HelpScreen(onSetup = {}, onPlan = {}, onBack = {}) }

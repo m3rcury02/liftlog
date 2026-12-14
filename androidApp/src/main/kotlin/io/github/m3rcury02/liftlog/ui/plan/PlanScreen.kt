@@ -139,6 +139,7 @@ fun PlanScreen(vm: PlanViewModel, onImport: () -> Unit, onEdit: () -> Unit, onBa
                             if (copyToClipboard(context, "Restbell conversion prompt", vm.conversionPrompt())) {
                                 say("Copied" + if (p != null) ", with your current plan in it." else ".")
                             }
+                            vm.asked() // the AI's answer is checked when it's copied (DECISIONS P72)
                         },
                     ),
                 )

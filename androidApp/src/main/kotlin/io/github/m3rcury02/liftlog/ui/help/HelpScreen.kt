@@ -56,6 +56,12 @@ fun HelpScreen(onSetup: () -> Unit, onPlan: () -> Unit, onBack: () -> Unit) {
                     "An AI app like ChatGPT or Gemini writes the plan from your answers or from your trainer’s plan, " +
                     "and Restbell checks it before using it.",
             )
+            Steps(
+                "Tap “Make or change my plan” and answer a few quick questions.",
+                "Tap “Send to ChatGPT” (or your AI app). Press send in the AI app and wait until the answer is finished.",
+                "Tap Copy under the answer (two small squares) and come back to Restbell. It finds the answer by itself.",
+                "Look over your plan and tap Accept. If something went wrong, Restbell says what to do next.",
+            )
             TonalButton("Make or change my plan", onPlan, Modifier.fillMaxWidth(), icon = R.drawable.ms_list_alt)
         }
         TitledCard("If the timer doesn’t ring", icon = R.drawable.ms_alarm, tone = io.github.m3rcury02.liftlog.ui.common.Tone.WARN) {

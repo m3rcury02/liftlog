@@ -124,3 +124,25 @@ Best done with someone who has never seen the app, on their phone, without help 
 - [ ] "Watch how to do it" opens YouTube on a search for that lift.
 - [ ] Help → "Show the setup steps again" works, and Back on its first screen returns to the app.
 - [ ] Largest system font size, 320 dp-wide phone if you have one: nothing cut off.
+
+## Seamless AI hand-off (DECISIONS P72)
+With ChatGPT or Gemini installed:
+- [ ] Make my plan with AI → last page: "Send to ChatGPT" (or Gemini) opens that app with the
+      message typed in. Press send, wait for the whole answer, tap Copy under it, press Back.
+      Restbell shows "Check your new plan" without you tapping Paste.
+- [ ] Same again, but come back before copying anything: nothing happens; copy the answer, come
+      back: it opens the check.
+- [ ] Copy the answer while the AI is still writing: "The answer was cut off". "Copy the message
+      and open ChatGPT" opens the same chat; paste, send, copy the new answer, come back.
+- [ ] In the AI app, use its Share button instead of Copy and share or copy the link: "This is a
+      link, not the answer".
+- [ ] Tap "Copy the message instead" on the last page, then go straight to My plan → "Paste the
+      AI's answer" → Paste: "This is Restbell's message, not the AI's answer" with send buttons.
+- [ ] A plan with a mistake (ask the AI to write "rir": "1–2"): "Send to ChatGPT" under "Ask the
+      AI to fix it" opens a new chat with the problems, the plan and the rules; the corrected
+      answer passes.
+- [ ] Which AI apps get a button, and whether Gemini opens with the text typed in or with
+      "Copy and open Gemini". Note your phone and Android version.
+- [ ] Android 12+: the "Restbell pasted from your clipboard" notice appears only when you come
+      back after copying the answer, not every time you open Restbell.
+

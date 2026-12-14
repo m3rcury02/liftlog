@@ -12,7 +12,9 @@ Play Console → Policy → App content → **Data safety**.
   Nor is sharing a message to an AI app through Android's share menu, or opening a YouTube
   search for an exercise name (DECISIONS P66, P67): the user starts each one, picks the app,
   and expects the data to go there, which Google's definition of "sharing" exempts. Restbell
-  itself transmits nothing.
+  itself transmits nothing. Checking whether a few named AI apps are installed (`<queries>`) and
+  reading the AI's answer from the clipboard (DECISIONS P72) happen on the phone only, so the
+  "Installed apps" and other data types aren't collected either.
 
 With "No", Play skips the per-data-type questions, encryption-in-transit and deletion-request
 questions, and the store listing shows **"No data collected"** and **"No data shared with third

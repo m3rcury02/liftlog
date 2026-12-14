@@ -453,3 +453,42 @@ in `docs/release/github-releases.md`). Releases stay marked pre-release until th
 few phones. This session can't create releases or change repository settings, so the owner
 publishes them on GitHub; the APK, notes and checksum are prepared here.
 
+
+### Added for a seamless AI hand-off (asked for by the owner, 2026-12-14)
+The owner asked for the step from the AI back to the app to be as seamless as possible, for
+someone who has never done it. The liftplan/1 format, the validator (strict, nothing fixed) and
+the review are unchanged.
+
+**P72. Fewer steps, and a plain answer to every way the hand-off goes wrong** (extends P67).
+- **The answer is found by itself.** After Restbell sends or copies a message for the AI, it
+  waits up to 2 hours for the answer. When Restbell gets the focus back (the plan helper's last
+  page, or the paste screen) and something was copied since it asked, it checks it without a tap,
+  if it may hold a plan (or is a chat link, to explain). It looks at the clip's copy time first
+  (`ClipDescription.getTimestamp`, no "pasted" notice) and reads the text only for a new clip,
+  once. The waiting time is kept in preferences, since Android may close Restbell while the AI
+  app is open. "Paste the AI's answer" stays for phones where this doesn't work.
+- **AI apps by name.** The helper shows "Send to ChatGPT" (and up to two more of ChatGPT,
+  Gemini, Claude, Meta AI, Perplexity, DeepSeek, Grok, the one used last first) for those
+  installed, opening the app with the message typed in. An app that doesn't take shared text gets
+  "Copy and open …". "Another app" opens the share sheet; Copy stays. With none installed, the
+  share sheet leads and "Get ChatGPT" / "Get Gemini" open the Play Store. The manifest's
+  `<queries>` names these packages, so nothing else on the phone is visible to Restbell.
+- **What was pasted, in plain words** (`PastedAnswer`, before the validator): Restbell's own
+  message ("send it to the AI first", with the send buttons), a chat link from an AI app's Share
+  button ("tap Copy, not Share"), a backup file ("restore it in Settings"), no plan at all (the
+  AI asked a question or wrote prose), an answer cut off (copied too early, or the AI stopped:
+  closed code block = finished; otherwise more than one brace still open = cut off), or a whole
+  plan with mistakes. Restbell's message holds the current plan, which is valid: before this it
+  would have been "imported" as an unchanged plan.
+- **The fix message stands on its own.** The share sheet opens a new chat in ChatGPT and
+  Gemini, where the AI has never seen the first message, so P67's "send it back to the same chat"
+  didn't hold. The fix message now carries the problems, the plan as the AI wrote it and the
+  prompt's format and rules. The short follow-ups for a cut-off answer or no plan need the earlier
+  messages, so they are copied and the AI app used last is opened where it was left.
+- **The prompt states every limit the validator enforces** (lengths of rest_text, swaps,
+  decisions and warnings, days 1–7, blocks 1–12, phases…), "rir" with a plain hyphen, and how to
+  answer: straight away without questions, in the chat (not a canvas or file), never shortened
+  with "...", optional keys at their default left out to keep it short. A test keeps the prompt in
+  step with the validator.
+Not done, on purpose: fixing an AI's mistakes in the app (P2, P3), even ones with one meaning
+such as an en dash; built-in plans (P67).
