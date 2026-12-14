@@ -492,3 +492,33 @@ the review are unchanged.
   step with the validator.
 Not done, on purpose: fixing an AI's mistakes in the app (P2, P3), even ones with one meaning
 such as an en dash; built-in plans (P67).
+
+### Restrictions lifted (decided by the owner, 2026-12-14)
+**P73. Offline is not Restbell's identity.** The owner lifted the limits that were set for the
+app. What Restbell is for is unchanged: the rest timer, and running a plan. These are **no longer
+rules**: no INTERNET permission and no network libraries (SPEC 1, SPEC 10); no server and no
+accounts; no LLM called from inside the app (SPEC 1); no cloud backup (P37); no built-in plans
+(P67); "keep the app small" (no analytics, ad or chart libraries); and the "not done, on purpose"
+list at the end of P72 (fixing an AI's mistakes inside the app). Each one comes back in only as
+a new decision that says what is added, who pays for it, and what leaves the phone.
+
+Kept, because they cost the lifter nothing and protect their data (the owner can still overrule
+any of them): never lose data, no destructive migrations, safety backups before risky
+operations, history belongs to the exercise id; the strict validator is the gate before any plan
+is saved, whoever wrote it, an AI in the app included (it may ask the AI to repair its answer,
+but the plan the lifter reviews is the one that passed, never a silently altered one); `shared`
+stays pure Kotlin and takes "today" as a parameter (it can then also run on a server); tests,
+320 dp, TalkBack and touch targets; the committed debug keystore; the release key never in the
+repo.
+
+Still binding, from outside: Google Play policy (exact alarms, foreground service types, the data
+safety form, which must name any data sent off the phone, such as answers sent to an AI
+provider, and in-app reporting of AI-generated content), privacy law for health and fitness
+data (consent before it leaves the phone), Android makers' battery limits, and an AI's cost,
+latency and mistakes.
+
+Nothing ships from this decision on its own: the manifest still removes INTERNET and the privacy
+policy still says nothing leaves the phone, so the store listing stays true, until a feature
+that needs the network is decided and built. The redesign of getting a plan (an AI called from
+the app) waits on the owner: who pays, which AI provider, and whether copy and paste stays as
+the free fallback.

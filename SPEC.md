@@ -24,7 +24,9 @@ away.
 ### Not in v1
 - iPhone (but keep the shared logic in a Kotlin Multiplatform module so it can come later)
 - Accounts, cloud sync, servers, ads, analytics. The app has **no INTERNET permission**.
+  *(No longer a rule: lifted by DECISIONS P73.)*
 - Calling an LLM from inside the app (the user copies a prompt out and pastes JSON back)
+  *(No longer a rule: lifted by DECISIONS P73.)*
 - Units other than kg
 - Social features
 
@@ -333,4 +335,5 @@ scrolling at 320 dp.
   risky operations.
 - Every milestone ends with: tests passing, a commit, and a short list of what to check on the
   phone.
-- Keep the app small: no network libraries, no analytics, no ad SDKs.
+- Keep the app small: no network libraries, no analytics, no ad SDKs. *(Lifted by DECISIONS
+  P73: allowed when a decision records them.)*

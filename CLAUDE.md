@@ -4,8 +4,9 @@ Store name **Restbell** (DECISIONS P59); the code, package and file formats keep
 "liftlog" names. A gym logger for one lifter. An LLM converts a training plan into strict `liftplan/1` JSON;
 the user pastes it in, and the app runs it: next lift, weight and reps, double progression,
 block phases, progress charts, and a rest timer that rings with the screen off, in silent
-mode, with the app swiped away. That timer is why the app exists. No accounts, no server, no
-INTERNET permission.
+mode, with the app swiped away. That timer is why the app exists. v1 shipped with no accounts,
+no server and no INTERNET permission; since DECISIONS P73 those are not rules any more, only how
+it shipped. Network, a server and an AI inside the app are allowed when a decision records them.
 
 ## Where things are decided
 - `SPEC.md`: source of truth for behaviour. Read the section for the task before coding.
@@ -46,7 +47,8 @@ APK; `docs/install.md` tells the owner how to put it on the phone.
   plan, day or position.
 - Room schema changes: bump the version, export the schema, write a migration **and** a
   migration test. `fallbackToDestructiveMigration` is banned.
-- Keep the app small: no network, analytics, ad or chart libraries. Charts are Compose Canvas.
+- Charts are Compose Canvas. Network, server and other libraries are allowed (P73): add one
+  only with a recorded decision, and keep the privacy policy and Play data safety form true.
 - Validation is strict: unknown keys are errors, every problem is reported with its field
   path, and nothing is "fixed" silently.
 - Dates: kotlinx-datetime, weeks start Monday, "today" is the device's local date.
