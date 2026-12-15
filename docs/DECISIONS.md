@@ -453,3 +453,21 @@ in `docs/release/github-releases.md`). Releases stay marked pre-release until th
 few phones. This session can't create releases or change repository settings, so the owner
 publishes them on GitHub; the APK, notes and checksum are prepared here.
 
+
+### Added for the Play release (asked for by the owner, 2026-12-15)
+**P74. Play upload key, API access and store graphics.** (P72 and P73 are taken on the unmerged
+branch `claude/serene-hopper-wx6puc`.) Restbell is on the owner's own Play developer account, the
+same one as Rupo. The first bundle (1.0.0, versionCode 1, built from `main`) went to internal
+testing by hand, as Play requires for a new app. Its upload key was made in a cloud session:
+alias `upload`, certificate SHA-256
+`A5:D6:56:38:25:16:54:AB:76:63:C0:14:B6:81:C5:0E:4E:DE:F7:06:A3:58:AA:F1:EB:48:38:CE:F5:86:B2:66`.
+The owner keeps the key and password, and adds them to the cloud environment as
+`RESTBELL_UPLOAD_KEYSTORE_B64` and `RESTBELL_UPLOAD_PASSWORD` for sessions that sign updates;
+never in the repo. Cloud
+sessions reach the Play Developer API with Rupo's service account (`rupo-publisher@…`, key in
+`PLAY_PUBLISHER_KEY_B64`). It needs app permissions on Restbell for the testing tracks and the
+store listing, and is not given production release rights. The store listing text is `docs/release/store-listing.md`; its phone
+screenshots come from `Screenshots.store*` (1080 × 1920, Play refuses a long side over twice the
+short one). R8's mapping file travels inside the bundle (`BUNDLE-METADATA`), so Play
+deobfuscates crashes without a separate upload; the API refuses one for a bundle already
+uploaded anyway.

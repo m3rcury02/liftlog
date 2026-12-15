@@ -1,5 +1,7 @@
 package io.github.m3rcury02.liftlog.screenshots
 
+import android.Manifest
+import android.app.Application
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
@@ -41,8 +43,10 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowAlarmManager
 import org.robolectric.shadows.ShadowLooper
 import java.io.File
 
@@ -301,4 +305,68 @@ class Screenshots {
     @Test
     @Config(qualifiers = "w320dp-h700dp-xxhdpi")
     fun help() = shots("help-320") { HelpScreen(onSetup = {}, onPlan = {}, onBack = {}) }
+
+    // Play store phone screenshots: 1080 × 1920 (9:16). Play refuses a long side more than twice
+    // the short one, which rules out the 393 × 852 dp default above. Each shows a set-up phone
+    // (both timer permissions allowed) in an ordinary week: week 8 of the sample plan, Full targets.
+
+    private fun storeSetUp() {
+        ShadowAlarmManager.setCanScheduleExactAlarms(true)
+        shadowOf(ApplicationProvider.getApplicationContext<Application>()).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        container.permissions.refresh()
+        vm = WorkoutViewModel(container, todayProvider = { LocalDate(2026, 11, 18) })
+    }
+
+    @Test
+    @Config(qualifiers = STORE)
+    fun store1Day() {
+        storeSetUp()
+        shots("store-1-day", between = { vm.selectTab("A") }) { Workout() }
+    }
+
+    @Test
+    @Config(qualifiers = STORE)
+    fun store2Logging() {
+        storeSetUp()
+        shots("store-2-logging", between = {
+            container.timer.start(90, "Incline DB press · set 1", "A")
+            vm.selectTab("A")
+            vm.openLift = "hack-squat"
+            settle()
+            compose.onNodeWithTag("lift-hack-squat").performScrollTo()
+        }) { Workout() }
+    }
+
+    @Test
+    @Config(qualifiers = STORE)
+    fun store3Progress() {
+        storeSetUp()
+        shots("store-3-progress") { ProgressScreen(vm, "hack-squat", onBack = {}) }
+    }
+
+    @Test
+    @Config(qualifiers = STORE)
+    fun store4AllLifts() {
+        storeSetUp()
+        shots("store-4-all-lifts", between = { vm.selectTab(WorkoutViewModel.ALL) }) { Workout() }
+    }
+
+    @Test
+    @Config(qualifiers = STORE)
+    fun store5Helper() {
+        storeSetUp()
+        helper("store-5-helper") {
+            tap("goal-muscle")
+            tap("focus-chest")
+        }
+    }
+
+    @Test
+    @Config(qualifiers = STORE)
+    fun store6Settings() {
+        storeSetUp()
+        shots("store-6-settings") { SettingsScreen(container, onReviewBackupPlan = {}, onBack = {}) }
+    }
 }
+
+private const val STORE = "w360dp-h640dp-xxhdpi"
