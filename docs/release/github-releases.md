@@ -37,3 +37,9 @@ The Play version is signed by Google (Play App Signing), so it is a different in
 GitHub APK with the same app id: Android refuses to update one with the other. Users move their
 log with Settings → Export backup / Import backup. (Play can instead be set up with this key as
 the app signing key, which would make them one app; decide before the first Play upload.)
+
+Android developer verification ties a package name to the signing keys registered for it. Play
+registers its own key for the Play app. If the GitHub APK is signed with a different key, add
+that key to the same package in Play Console (Android developer verification page) before
+publishing a GitHub release. Otherwise certified phones in regions where verification is enforced
+may refuse to install it.
