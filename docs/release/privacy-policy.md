@@ -55,4 +55,4 @@ uninstalling it. Backup files you exported are deleted wherever you saved them.
 If this policy changes, the new version will be posted at this address with a new date.
 
 ## Contact
-[your contact email]
+gunal.devs@gmail.com
