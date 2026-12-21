@@ -234,7 +234,9 @@ fun SettingsScreen(
                 preview = null
                 scope.launch {
                     container.backups.apply(b, m, System.currentTimeMillis())
-                    say("Imported ${m.addEntries.size} entries (${m.setsToAdd} sets).")
+                    val n = m.newPlans.count { !it.removed }
+                    val plans = if (n == 0) "" else " and $n ${if (n == 1) "plan" else "plans"}"
+                    say("Imported ${m.addEntries.size} entries (${m.setsToAdd} sets)$plans.")
                 }
             },
             onReviewPlan = { b ->
@@ -267,6 +269,10 @@ private fun ImportDialog(
                     b.exportedAt?.let { Muted("Exported $it") }
                     Body("Adds ${m.addEntries.size} entries (${m.setsToAdd} sets) and ${m.newExercises.size} exercises.")
                     if (m.adoptPlan) Body("Its plan becomes your plan (you have none yet).")
+                    val plans = m.newPlans.filterNot { it.removed }
+                    if (plans.isNotEmpty()) {
+                        Body("Adds to My plan: ${plans.joinToString(", ") { "“${it.plan.name}”" }}.")
+                    }
                     if (m.duplicates > 0) Muted("Skips ${m.duplicates} entries you already have.")
                     if (m.clashes.isNotEmpty()) {
                         Body("Keeps your version where both have the same lift on the same date:", weight = FontWeight.SemiBold)

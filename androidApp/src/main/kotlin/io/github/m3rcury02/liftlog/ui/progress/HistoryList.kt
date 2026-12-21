@@ -36,7 +36,6 @@ import io.github.m3rcury02.liftlog.engine.Format
 import io.github.m3rcury02.liftlog.engine.SessionLog
 import io.github.m3rcury02.liftlog.engine.Weights
 import io.github.m3rcury02.liftlog.plan.ExerciseDef
-import io.github.m3rcury02.liftlog.plan.LiftPlan
 import io.github.m3rcury02.liftlog.ui.common.Muted
 import io.github.m3rcury02.liftlog.ui.common.NumberBox
 import io.github.m3rcury02.liftlog.ui.common.OutlineButton
@@ -58,7 +57,7 @@ typealias EditedSets = List<Triple<Double, Int, Int?>>
 fun HistoryList(
     ex: ExerciseDef,
     sessions: List<SessionLog>,
-    plan: LiftPlan?,
+    placeOf: (SessionLog) -> String,
     today: LocalDate,
     onEdit: (SessionLog, EditedSets) -> Unit,
     onDelete: (SessionLog) -> Unit,
@@ -87,8 +86,7 @@ fun HistoryList(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        val day = plan?.day(e.dayId)?.name ?: "Day ${e.dayId}"
-                        Text("${Dates.day(e.date, today)} · $day", color = c.muted, style = MaterialTheme.typography.bodySmall)
+                        Text("${Dates.day(e.date, today)} · ${placeOf(e)}", color = c.muted, style = MaterialTheme.typography.bodySmall)
                         Text(Weights.sessionText(ex.load, e), fontFamily = DataFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                         Weights.rirText(e.rir).takeIf {
                             it.isNotEmpty()

@@ -1,5 +1,7 @@
 package io.github.m3rcury02.liftlog.ui.plan
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -41,13 +43,13 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.m3rcury02.liftlog.R
+import io.github.m3rcury02.liftlog.data.PlanFile
 import io.github.m3rcury02.liftlog.plan.PlanDiff
 import io.github.m3rcury02.liftlog.ui.common.Body
 import io.github.m3rcury02.liftlog.ui.common.BrandButton
 import io.github.m3rcury02.liftlog.ui.common.ExpressiveShapes
 import io.github.m3rcury02.liftlog.ui.common.IconBadge
 import io.github.m3rcury02.liftlog.ui.common.LiftCard
-import io.github.m3rcury02.liftlog.ui.common.Links
 import io.github.m3rcury02.liftlog.ui.common.Muted
 import io.github.m3rcury02.liftlog.ui.common.OutlineButton
 import io.github.m3rcury02.liftlog.ui.common.SubScreen
@@ -55,7 +57,6 @@ import io.github.m3rcury02.liftlog.ui.common.Sym
 import io.github.m3rcury02.liftlog.ui.common.TitledCard
 import io.github.m3rcury02.liftlog.ui.common.TonalButton
 import io.github.m3rcury02.liftlog.ui.common.Tone
-import io.github.m3rcury02.liftlog.ui.common.copyToClipboard
 import io.github.m3rcury02.liftlog.ui.common.readClipboard
 import io.github.m3rcury02.liftlog.ui.theme.DataFamily
 import io.github.m3rcury02.liftlog.ui.theme.Lift
@@ -87,6 +88,19 @@ private fun PasteStep(vm: PlanViewModel, snackbar: SnackbarHostState) {
     fun say(t: String) {
         scope.launch { snackbar.showSnackbar(t) }
     }
+    val openFile =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri == null) return@rememberLauncherForActivityResult
+            scope.launch {
+                when (val f = PlanFile.read(context.contentResolver, uri)) {
+                    is PlanFile.Failed -> say(f.message)
+                    is PlanFile.Text -> {
+                        vm.pasted = f.text
+                        vm.check()
+                    }
+                }
+            }
+        }
     Body(
         "Copy the AI’s whole answer and paste it here. Restbell finds the plan in it and checks every part " +
             "before anything changes.",
@@ -98,12 +112,19 @@ private fun PasteStep(vm: PlanViewModel, snackbar: SnackbarHostState) {
             if (text.isNullOrBlank()) {
                 say("Nothing copied yet. Copy the AI’s answer first.")
             } else {
+                vm.answerPasted()
                 vm.pasted = text
                 vm.check()
             }
         },
         Modifier.fillMaxWidth().testTag("paste-and-check"),
         icon = R.drawable.ms_content_paste,
+    )
+    OutlineButton(
+        "Open a plan file",
+        { openFile.launch(arrayOf("application/json", "text/*", "application/octet-stream")) },
+        Modifier.fillMaxWidth().testTag("open-plan-file"),
+        icon = R.drawable.ms_description,
     )
     OutlinedTextField(
         value = vm.pasted,
@@ -128,27 +149,19 @@ private fun PasteStep(vm: PlanViewModel, snackbar: SnackbarHostState) {
         icon = R.drawable.ms_checklist,
         enabled = vm.pasted.isNotBlank(),
     )
-    if (vm.problems.isNotEmpty()) {
+    if (vm.problems.isNotEmpty() && vm.notAnAnswer) {
+        TitledCard("That isn’t a plan · nothing was changed", icon = R.drawable.ms_warning, tone = Tone.WARN) {
+            Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) { vm.problems.forEach { Body(it.message) } }
+        }
+    } else if (vm.problems.isNotEmpty()) {
         val n = vm.problems.size
         TitledCard("Ask the AI to fix it", icon = R.drawable.ms_auto_awesome, tone = Tone.BRAND) {
             Body(
                 "The answer has $n ${if (n == 1) "mistake" else "mistakes"}, so nothing was changed. " +
-                    "This happens sometimes. Send the list back to the same AI chat, then copy its new answer and paste it here.",
+                    "This happens sometimes. Send it back with the list of mistakes, then copy the new answer and come back.",
             )
-            BrandButton(
-                "Send the mistakes to the AI",
-                {
-                    if (!Links.shareText(context, vm.fixMessage(), "Send to your AI app")) say("No app on this phone can take the message.")
-                },
-                Modifier.fillMaxWidth().testTag("send-fix"),
-                icon = R.drawable.ms_share,
-            )
-            TonalButton(
-                "Copy the message instead",
-                { if (copyToClipboard(context, "Restbell fix-up message", vm.fixMessage())) say("Copied. Paste it into the AI chat.") },
-                Modifier.fillMaxWidth().testTag("copy-fix"),
-                icon = R.drawable.ms_content_copy,
-            )
+            // Sending opens a new chat, so that message carries the plan; the copy is for the chat that wrote it.
+            SendToAi(vm, vm::fixRequest, null, ::say, copy = vm::fixMessage, copyLabel = "Copy for the same chat", tag = "fix")
         }
         TitledCard(
             "$n ${if (n == 1) "mistake" else "mistakes"} found · nothing was changed",
@@ -188,17 +201,36 @@ private fun ReviewStep(vm: PlanViewModel, r: Review, onDone: (String) -> Unit) {
             }
             Column(Modifier.weight(1f)) {
                 Text(r.plan.name, style = MaterialTheme.typography.titleLarge)
-                Muted(if (r.current == null) "Your first plan" else "Replaces “${r.current.name}”. Your history stays.")
+                Muted(
+                    when {
+                        r.inUse == null -> "Your first plan"
+                        r.target == Target.UPDATE -> "Replaces “${r.inUse.name}”. Your history stays."
+                        else -> "A plan of its own, next to “${r.inUse.name}”"
+                    },
+                )
             }
         }
     }
+    if (r.canAdd && r.inUse != null) TargetChoice(vm, r, r.inUse.name)
     SummaryCard(r.summary)
 
     TitledCard("Changes", icon = R.drawable.ms_merge) {
-        if (r.current == null) {
-            Body("This is your first plan: ${d.new.size} exercises.")
-            if (d.kept.any { it.returning }) {
-                Body("${d.kept.count { it.returning }} already have history from a backup; it stays with them.")
+        val old = r.current
+        if (old == null) {
+            val n = r.plan.exercises.size
+            Body(if (r.inUse == null) "This is your first plan: $n exercises." else "$n exercises. Your other plans don’t change.")
+            if (d.kept.isNotEmpty()) {
+                ChangeGroup(
+                    Tone.SECONDARY,
+                    R.drawable.ms_history,
+                    "Lifts Restbell already knows: ${d.kept.joinToString(", ") { it.newName }}",
+                ) {
+                    Muted("Their weights and history carry on.")
+                    d.kept.filter { it.changes.isNotEmpty() }.forEach { k -> Body("${k.newName}: ${k.changes.joinToString(", ")}") }
+                }
+            }
+            if (d.new.isNotEmpty() && r.inUse != null) {
+                ChangeGroup(Tone.GOOD, R.drawable.ms_add, "New: ${d.new.joinToString(", ") { it.name }}") {}
             }
         } else {
             val changed = d.kept.filter { it.renamed || it.moves.isNotEmpty() || it.changes.isNotEmpty() || it.returning }
@@ -221,7 +253,7 @@ private fun ReviewStep(vm: PlanViewModel, r: Review, onDone: (String) -> Unit) {
             }
             if (d.retired.isNotEmpty()) {
                 ChangeGroup(Tone.WARN, R.drawable.ms_history, "Retired: ${d.retired.joinToString(", ") { it.name }}") {
-                    Muted("They move to Past lifts. Their history stays.")
+                    Muted("They leave this plan. Their history stays.")
                 }
             }
             if (!d.hasChanges) Muted("Nothing changes: this is the same as your current plan.")
@@ -234,14 +266,54 @@ private fun ReviewStep(vm: PlanViewModel, r: Review, onDone: (String) -> Unit) {
     ConverterNotes(r.plan.decisions, r.plan.warnings + r.validatorWarnings.map { it.message })
 
     BrandButton(
-        "Accept plan",
+        when {
+            r.inUse == null || r.target == Target.UPDATE -> "Accept plan"
+            r.target == Target.ADD_AND_USE -> "Add it and use it now"
+            else -> "Save it for later"
+        },
         { vm.accept(onDone) },
         Modifier.fillMaxWidth().testTag("accept-plan"),
         icon = R.drawable.ms_check,
         enabled = !vm.busy,
     )
-    Muted("Every set you logged stays, and your old plan is kept as an earlier version. A backup is saved first.")
+    Muted(
+        if (r.inUse != null && r.target != Target.UPDATE) {
+            "Every set you logged stays, and so do your other plans. A backup is saved first."
+        } else {
+            "Every set you logged stays, and your old plan is kept as an earlier version. A backup is saved first."
+        },
+    )
     OutlineButton("Back", { vm.backToPaste() }, Modifier.fillMaxWidth(), icon = R.drawable.ms_arrow_back)
+}
+
+/** Another version of the plan in use, or a plan of its own (DECISIONS P72)? */
+@Composable
+private fun TargetChoice(vm: PlanViewModel, r: Review, inUse: String) {
+    TitledCard("What do you want to do with it?", icon = R.drawable.ms_call_split, tone = Tone.ACCENT) {
+        Column(Modifier.selectableGroup()) {
+            Option(
+                selected = r.target == Target.UPDATE,
+                enabled = true,
+                text = "Update “$inUse”",
+                detail = "It takes that plan’s place. You can go back to the old version.",
+                tag = "target-update",
+            ) { vm.setTarget(Target.UPDATE) }
+            Option(
+                selected = r.target == Target.ADD_AND_USE,
+                enabled = true,
+                text = "Add it as a new plan and use it now",
+                detail = "“$inUse” stays in My plan. Switch back whenever you like.",
+                tag = "target-use",
+            ) { vm.setTarget(Target.ADD_AND_USE) }
+            Option(
+                selected = r.target == Target.ADD,
+                enabled = true,
+                text = "Add it as a new plan for later",
+                detail = "You stay on “$inUse” for now.",
+                tag = "target-later",
+            ) { vm.setTarget(Target.ADD) }
+        }
+    }
 }
 
 @Composable

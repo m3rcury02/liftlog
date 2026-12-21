@@ -134,12 +134,15 @@ object Progression {
 
     /**
      * The session to progress from: the last one before today, skipping deload sessions
-     * (SPEC 6.2). Same-day first only when D2 applies; then any non-deload; then anything.
+     * (SPEC 6.2). Same-day first only when D2 applies; then any non-deload that asked for the
+     * same reps ([Program.comparable]); then any non-deload; then anything.
      */
     fun pickLast(earlier: List<SessionLog>, program: Program, exerciseId: String, dayId: String): SessionLog? {
         val full = earlier.filter { !program.isDeloadSession(it) }
-        if (program.prefersSameDay(exerciseId, dayId)) full.lastOrNull { it.dayId == dayId }?.let { return it }
-        return full.lastOrNull() ?: earlier.lastOrNull()
+        if (program.prefersSameDay(exerciseId, dayId)) {
+            full.lastOrNull { it.dayId == dayId && program.isMine(it) }?.let { return it }
+        }
+        return program.comparable(exerciseId, full).lastOrNull() ?: full.lastOrNull() ?: earlier.lastOrNull()
     }
 }
 

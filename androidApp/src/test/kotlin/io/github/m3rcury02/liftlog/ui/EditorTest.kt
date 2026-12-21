@@ -12,7 +12,6 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.m3rcury02.liftlog.AppContainer
 import io.github.m3rcury02.liftlog.data.LiftLogDatabase
-import io.github.m3rcury02.liftlog.data.Mappers
 import io.github.m3rcury02.liftlog.permissions.OemBatteryGuide
 import io.github.m3rcury02.liftlog.plan.Load
 import io.github.m3rcury02.liftlog.plan.PlanValidator
@@ -88,8 +87,7 @@ class EditorTest {
         val current = runBlocking { container.plans.currentPlan() }!!
         assertEquals("edit", current.source)
         assertEquals(4, current.plan.day("A")!!.lifts.first { it.exercise == "hack-squat" }.sets)
-        val flags = Mappers.decodeList(runBlocking { db.exercises().get("hack-squat") }!!.userEditedFields)
-        assertEquals(listOf("A.sets"), flags)
+        assertEquals(mapOf("hack-squat" to setOf("A.sets")), current.handEdits)
         assertEquals(142, runBlocking { db.log().setCount() })
     }
 
@@ -128,7 +126,7 @@ class EditorTest {
         planVm.accept { msg = it }
         waitFor { msg != null }
         assertEquals(3, runBlocking { container.plans.currentPlan() }!!.plan.day("A")!!.lifts.first { it.exercise == "hack-squat" }.sets)
-        assertTrue(Mappers.decodeList(runBlocking { db.exercises().get("hack-squat") }!!.userEditedFields).isEmpty())
+        assertTrue(runBlocking { container.plans.userEdited() }.isEmpty())
     }
 
     @Test

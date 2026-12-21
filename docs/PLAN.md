@@ -87,6 +87,11 @@ network, analytics or chart libraries. Dependency injection is a hand-written `A
   `progress/` (`LiftChart`, `WeeklySetsChart`, `HistoryList`). `all/` (`AllLiftsScreen`,
   `ProgramBlockCard`). `plan/` (`PlanScreen`, `ImportFlow`, `DiffView`, `VersionHistory`).
   `editor/` (`EditLiftScreen`, `PlanEditor`). `settings/` (`SettingsScreen`).
+- **Several plans** (DECISIONS P72–P76): `SavedPlan`, `PlanStore` and `SeveralPlans` (the
+  migration) in `data/`; `Program.comparable` and `CycleStart` in `shared`; `PlanSwitch` in
+  `ui/plan/`, the plan chip in `AppRoot`.
+- **AI hand-off** (P77, P78): `SendToAi`, `CopiedAnswer` in `ui/plan/`, `Links.aiApps`,
+  `PlanFile` in `data/`, `ConversionPrompt.fixRequest` and `isAnswer` in `shared`.
 - **`AppContainer`** (manual DI), **`MainActivity`**, and an `AppNav` graph.
 
 ## Milestones

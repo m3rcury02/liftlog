@@ -65,7 +65,7 @@ class DataTest {
             val current = plans.currentPlan()!!
             assertEquals("backup", current.source)
             assertEquals("3-day full body with antagonist supersets", current.plan.name)
-            assertEquals("2026-09-28", db.settings().get()!!.blockStart)
+            assertEquals(LocalDate(2026, 9, 28), current.settings.blockStart)
             assertEquals(53, log.history.first().size)
         }
 
@@ -147,10 +147,11 @@ class DataTest {
             s = log.historyNow().last { it.exerciseId == "hack-squat" }
             assertEquals(listOf(11, 9), s.reps)
             assertEquals(2000, s.t)
-            val session = db.log().session("2026-12-01", "A")
+            val planId = plans.currentPlan()!!.id
+            val session = db.log().session("2026-12-01", "A", planId)
             assertNotNull(session!!.planVersionId)
             log.deleteEntry("hack-squat", d, "A")
-            assertEquals(null, db.log().session("2026-12-01", "A"))
+            assertEquals(null, db.log().session("2026-12-01", "A", planId))
             assertEquals(142, db.log().setCount())
         }
 

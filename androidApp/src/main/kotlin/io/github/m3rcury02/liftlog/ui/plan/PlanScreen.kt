@@ -13,18 +13,26 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,14 +40,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.m3rcury02.liftlog.R
+import io.github.m3rcury02.liftlog.data.SavedPlan
 import io.github.m3rcury02.liftlog.engine.Dates
 import io.github.m3rcury02.liftlog.plan.LiftPlan
 import io.github.m3rcury02.liftlog.plan.Phase
@@ -52,6 +64,7 @@ import io.github.m3rcury02.liftlog.ui.common.ExpressiveShapes
 import io.github.m3rcury02.liftlog.ui.common.IconBadge
 import io.github.m3rcury02.liftlog.ui.common.LiftCard
 import io.github.m3rcury02.liftlog.ui.common.Muted
+import io.github.m3rcury02.liftlog.ui.common.OutlineButton
 import io.github.m3rcury02.liftlog.ui.common.SectionHeading
 import io.github.m3rcury02.liftlog.ui.common.SubScreen
 import io.github.m3rcury02.liftlog.ui.common.Sym
@@ -63,19 +76,52 @@ import io.github.m3rcury02.liftlog.ui.common.copyToClipboard
 import io.github.m3rcury02.liftlog.ui.theme.BigNumber
 import io.github.m3rcury02.liftlog.ui.theme.DataFamily
 import io.github.m3rcury02.liftlog.ui.theme.Lift
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
 
-/** The Plan screen (SPEC 8 screen 6). */
+/**
+ * The Plan screen (SPEC 8 screen 6): the plan in use, and the lifter's other plans (DECISIONS
+ * P72). [onUsed] gets a message once another plan is in use.
+ */
 @Composable
-fun PlanScreen(vm: PlanViewModel, onImport: () -> Unit, onEdit: () -> Unit, onBack: () -> Unit, onHelper: () -> Unit = {}) {
-    val current by vm.current.collectAsStateWithLifecycle()
+fun PlanScreen(
+    vm: PlanViewModel,
+    onImport: () -> Unit,
+    onEdit: () -> Unit,
+    onBack: () -> Unit,
+    onHelper: () -> Unit = {},
+    onUsed: (String) -> Unit = {},
+) {
+    val plans by vm.plans.collectAsStateWithLifecycle()
+    var openId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val other = plans.firstOrNull { it.id == openId && !it.active }
+    if (other != null) {
+        OtherPlanScreen(vm, other, onUsed, onBack = { openId = null })
+    } else {
+        CurrentPlanScreen(vm, plans, onImport, onEdit, onBack, onHelper, onOpen = { openId = it.id })
+    }
+}
+
+@Composable
+private fun CurrentPlanScreen(
+    vm: PlanViewModel,
+    plans: List<SavedPlan>,
+    onImport: () -> Unit,
+    onEdit: () -> Unit,
+    onBack: () -> Unit,
+    onHelper: () -> Unit,
+    onOpen: (SavedPlan) -> Unit,
+) {
+    val current = plans.firstOrNull { it.active }
     val versions by vm.versions.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val c = Lift.colors
+
+    var renaming by remember { mutableStateOf(false) }
 
     fun say(text: String) {
         scope.launch { snackbar.showSnackbar(text) }
@@ -95,20 +141,27 @@ fun PlanScreen(vm: PlanViewModel, onImport: () -> Unit, onEdit: () -> Unit, onBa
                             "An AI app like ChatGPT or Gemini can make one for you, or put your trainer’s plan into Restbell.",
                     )
                 } else {
-                    Text(p.name, style = MaterialTheme.typography.titleLarge)
-                    val cur = current
-                    if (cur != null) Muted("Version ${versions.size} · ${sourceText(cur.source)} ${dateText(cur.importedAt)}")
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(p.name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                        IconButton(
+                            onClick = { renaming = true },
+                            shapes = IconButtonDefaults.shapes(),
+                            modifier = Modifier.testTag("rename-plan"),
+                        ) { Sym(R.drawable.ms_edit, "Rename this plan", tint = c.muted, size = 22.dp) }
+                    }
+                    Muted("Version ${versions.size} · ${sourceText(current.source)} ${dateText(current.importedAt)}")
                     p.notes?.let { ExpandableText(it) }
                 }
             }
         }
 
         BrandButton(
-            if (p == null) "Make my plan with AI" else "Change my plan with AI",
+            if (p == null) "Make my plan with AI" else "Change it or add a plan with AI",
             onHelper,
             Modifier.fillMaxWidth().testTag("plan-helper"),
             icon = R.drawable.ms_auto_awesome,
         )
+        if (p != null) PlanList(vm, plans, onOpen)
         val actions =
             buildList<Triple<Int, Pair<String, String>, Pair<String?, () -> Unit>>> {
                 add(
@@ -172,6 +225,9 @@ fun PlanScreen(vm: PlanViewModel, onImport: () -> Unit, onEdit: () -> Unit, onBa
 
         if (p != null) PlanDetails(p)
 
+        val removed = plans.filter { it.removed }
+        if (removed.isNotEmpty()) RemovedPlans(removed, onRestore = { vm.setRemoved(it, false) })
+
         if (versions.isNotEmpty()) {
             SectionHeading(
                 "Earlier versions",
@@ -184,6 +240,152 @@ fun PlanScreen(vm: PlanViewModel, onImport: () -> Unit, onEdit: () -> Unit, onBa
             }
         }
     }
+    if (renaming && current != null) RenameDialog(vm, current) { renaming = false }
+}
+
+/** The plans on the list. With only one, a line that says there can be more. */
+@Composable
+private fun PlanList(vm: PlanViewModel, plans: List<SavedPlan>, onOpen: (SavedPlan) -> Unit) {
+    val lastUsed by vm.lastUsed.collectAsStateWithLifecycle()
+    val kept = plans.filterNot { it.removed }
+    if (kept.size < 2) {
+        Muted(
+            "You can keep more than one plan, for example for the gym, home and travel, and switch between them.",
+            Modifier.padding(horizontal = 4.dp),
+        )
+        return
+    }
+    SectionHeading("My plans", supporting = "One is in use at a time. Your lifts and their history are shared by all of them.")
+    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+        kept.forEachIndexed { i, p ->
+            val body: @Composable () -> Unit = { Text(p.plan.name, style = MaterialTheme.typography.titleMedium) }
+            val line: @Composable () -> Unit = { Text(PlanSwitch.line(p, lastUsed[p.id], vm.today())) }
+            if (p.active) {
+                SegmentedListItem(
+                    shapes = ListItemDefaults.segmentedShapes(i, kept.size),
+                    leadingContent = { IconBadge(R.drawable.ms_check, tone = Tone.BRAND) },
+                    trailingContent = { Tag("In use", Tone.BRAND) },
+                    supportingContent = line,
+                    colors = listColors(),
+                    content = body,
+                )
+            } else {
+                SegmentedListItem(
+                    onClick = { onOpen(p) },
+                    shapes = ListItemDefaults.segmentedShapes(i, kept.size),
+                    modifier = Modifier.testTag("plan-${p.id}"),
+                    leadingContent = { IconBadge(R.drawable.ms_list_alt) },
+                    trailingContent = { Sym(R.drawable.ms_chevron_right, null, tint = Lift.colors.muted) },
+                    supportingContent = line,
+                    colors = listColors(),
+                    content = body,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RemovedPlans(removed: List<SavedPlan>, onRestore: (SavedPlan) -> Unit) {
+    SectionHeading("Removed plans", supporting = "Not on your list, but nothing is lost.")
+    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+        removed.forEachIndexed { i, p ->
+            SegmentedListItem(
+                shapes = ListItemDefaults.segmentedShapes(i, removed.size),
+                leadingContent = { IconBadge(R.drawable.ms_history, tone = Tone.NEUTRAL) },
+                trailingContent = {
+                    TextButton(
+                        onClick = { onRestore(p) },
+                        modifier =
+                            Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("restore-plan-${p.id}")
+                                .semantics { contentDescription = "Put back ${p.plan.name}" },
+                    ) { Text("Put back") }
+                },
+                colors = listColors(),
+            ) { Text(p.plan.name, style = MaterialTheme.typography.titleMedium) }
+        }
+    }
+}
+
+/** A plan that isn't in use: what's in it, and what can be done with it. */
+@Composable
+private fun OtherPlanScreen(vm: PlanViewModel, p: SavedPlan, onUsed: (String) -> Unit, onBack: () -> Unit) {
+    val lastUsed by vm.lastUsed.collectAsStateWithLifecycle()
+    val today = vm.today()
+    var renaming by remember { mutableStateOf(false) }
+    var confirm by remember { mutableStateOf(false) }
+    LaunchedEffect(confirm) {
+        if (confirm) {
+            delay(4000)
+            confirm = false
+        }
+    }
+    val use = rememberPlanSwitcher(today, { lastUsed[it] }) { plan, start -> vm.usePlan(plan, start, onUsed) }
+    SubScreen(p.plan.name, onBack, subtitle = PlanSwitch.line(p, lastUsed[p.id], today)) {
+        BrandButton("Use this plan", { use(p) }, Modifier.fillMaxWidth().testTag("use-plan"), icon = R.drawable.ms_swap_horiz)
+        p.plan.notes?.let { notes -> LiftCard { Column(Modifier.padding(18.dp)) { ExpandableText(notes) } } }
+        PlanDetails(p.plan)
+        OutlineButton(
+            "Rename",
+            { renaming = true },
+            Modifier.fillMaxWidth().testTag("rename-plan"),
+            icon = R.drawable.ms_edit,
+        )
+        OutlineButton(
+            if (confirm) "Tap again to remove it" else "Remove from my plans",
+            {
+                if (confirm) {
+                    vm.setRemoved(p, true)
+                    onBack()
+                } else {
+                    confirm = true
+                }
+            },
+            Modifier.fillMaxWidth().testTag("remove-plan"),
+            icon = R.drawable.ms_delete,
+            contentColor = if (confirm) Lift.colors.warn else Lift.colors.ink,
+        )
+        Muted(
+            "Use the plan first to change its lifts. Removing it only takes it off the list: every set you logged stays, and you can put it back.",
+        )
+    }
+    if (renaming) RenameDialog(vm, p) { renaming = false }
+}
+
+@Composable
+private fun RenameDialog(vm: PlanViewModel, p: SavedPlan, onClose: () -> Unit) {
+    var name by rememberSaveable { mutableStateOf(p.plan.name) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val save = {
+        error = vm.rename(p, name)
+        if (error == null) onClose()
+    }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("Rename plan") },
+        text = {
+            OutlinedTextField(
+                value = name,
+                onValueChange = {
+                    name = it
+                    error = null
+                },
+                label = { Text("Name") },
+                singleLine = true,
+                isError = error != null,
+                supportingText = error?.let { { Text(it) } },
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { save() }),
+                modifier = Modifier.fillMaxWidth().testTag("plan-name"),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = save, modifier = Modifier.testTag("save-name")) { Text("Save", fontWeight = FontWeight.Bold) }
+        },
+        dismissButton = { TextButton(onClick = onClose) { Text("Cancel") } },
+    )
 }
 
 @Composable
@@ -255,7 +457,7 @@ private fun VersionItem(
                         onClick = {
                             scope.launch {
                                 vm.versionJson(id)?.let {
-                                    vm.startImport(it)
+                                    vm.startImport(it, Origin.OLD_VERSION)
                                     onImport()
                                 }
                             }
@@ -380,6 +582,7 @@ private fun sourceText(source: String) =
         "backup" -> "From a backup,"
         "edit" -> "Edited"
         "restore" -> "Restored"
+        "rename" -> "Renamed"
         else -> "Imported"
     }
 

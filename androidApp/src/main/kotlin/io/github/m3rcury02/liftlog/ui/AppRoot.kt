@@ -21,12 +21,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
@@ -76,9 +78,12 @@ import io.github.m3rcury02.liftlog.ui.editor.EditorViewModel
 import io.github.m3rcury02.liftlog.ui.editor.PlanEditorScreen
 import io.github.m3rcury02.liftlog.ui.help.HelpScreen
 import io.github.m3rcury02.liftlog.ui.plan.ImportScreen
+import io.github.m3rcury02.liftlog.ui.plan.Origin
 import io.github.m3rcury02.liftlog.ui.plan.PlanHelperScreen
 import io.github.m3rcury02.liftlog.ui.plan.PlanScreen
+import io.github.m3rcury02.liftlog.ui.plan.PlanSwitch
 import io.github.m3rcury02.liftlog.ui.plan.PlanViewModel
+import io.github.m3rcury02.liftlog.ui.plan.rememberPlanSwitcher
 import io.github.m3rcury02.liftlog.ui.progress.ProgressScreen
 import io.github.m3rcury02.liftlog.ui.rest.RestBar
 import io.github.m3rcury02.liftlog.ui.settings.SettingsScreen
@@ -135,6 +140,10 @@ fun AppRoot(
                 onEdit = { screen = Screens.EDITOR },
                 onBack = home,
                 onHelper = { screen = Screens.HELPER },
+                onUsed = { msg ->
+                    vm.message(msg)
+                    home()
+                },
             )
         Screens.HELPER -> PlanHelperScreen(planVm, onReview = { screen = Screens.IMPORT }, onBack = { screen = Screens.PLAN })
         Screens.EDITOR ->
@@ -146,7 +155,7 @@ fun AppRoot(
             SettingsScreen(
                 container,
                 onReviewBackupPlan = { json ->
-                    planVm.startImport(json)
+                    planVm.startImport(json, Origin.BACKUP)
                     screen = Screens.IMPORT
                 },
                 onBack = home,
@@ -328,6 +337,7 @@ private fun Header(
                 }
             }
         }
+        if (data != null && data.plans.size > 1) PlanChip(data, vm, onManage = onPlan)
         data?.let { summary(it) }?.let {
             Text(
                 it,
@@ -341,10 +351,78 @@ private fun Header(
         val plan = data?.plan?.plan
         if (data != null && plan != null) {
             val selected = vm.currentDayId(data)
-            val next = Order.nextDay(plan.days, data.history, data.today).id
+            val next = Order.nextDay(plan.days, data.planHistory, data.today).id
             val tabs = plan.days.map { it.id to it.name } + (WorkoutViewModel.ALL to "All lifts")
             // Up to 4 days fit side by side at 320 dp; more scroll sideways (DECISIONS P29).
             DayButtons(tabs, selected, next, scrollable = plan.days.size > 4, onSelect = vm::selectTab)
+        }
+    }
+}
+
+/** The plan in use, with the others one tap away (DECISIONS P72). Only shown when there are several. */
+@Composable
+private fun PlanChip(d: WorkoutData, vm: WorkoutViewModel, onManage: () -> Unit) {
+    val c = Lift.colors
+    var open by remember { mutableStateOf(false) }
+    val use = rememberPlanSwitcher(d.today, d::lastUsed, vm::usePlan)
+    Box(Modifier.padding(horizontal = 16.dp)) {
+        Surface(
+            onClick = { open = true },
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            modifier =
+                Modifier.semantics {
+                    contentDescription = "Plan in use: ${d.plan?.plan?.name}. Switch plan"
+                }.testTag("plan-switcher"),
+        ) {
+            Row(
+                Modifier.heightIn(min = 48.dp).padding(start = 14.dp, end = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Sym(R.drawable.ms_swap_horiz, null, tint = c.accentText, size = 20.dp)
+                Text(
+                    d.plan?.plan?.name.orEmpty(),
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                Sym(R.drawable.ms_expand_more, null, tint = c.muted, size = 20.dp)
+            }
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            d.plans.forEach { p ->
+                DropdownMenuItem(
+                    text = {
+                        Column(Modifier.padding(vertical = 6.dp)) {
+                            Text(p.plan.name, fontWeight = if (p.active) FontWeight.Bold else null)
+                            Text(
+                                PlanSwitch.line(p, d.lastUsed(p.id), d.today),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = c.muted,
+                            )
+                        }
+                    },
+                    leadingIcon = { if (p.active) Sym(R.drawable.ms_check, "In use") else Box(Modifier.size(24.dp)) },
+                    onClick = {
+                        open = false
+                        if (!p.active) use(p)
+                    },
+                    modifier = Modifier.testTag("use-plan-${p.id}"),
+                )
+            }
+            HorizontalDivider()
+            DropdownMenuItem(
+                text = { Text("Manage my plans") },
+                leadingIcon = { Sym(R.drawable.ms_list_alt, null) },
+                onClick = {
+                    open = false
+                    onManage()
+                },
+                modifier = Modifier.testTag("manage-plans"),
+            )
         }
     }
 }
@@ -416,7 +494,7 @@ private fun DayButtons(
 private fun summary(d: WorkoutData) =
     run {
         val plan = d.plan?.plan ?: return@run null
-        val last = Order.lastSession(d.history)
+        val last = Order.lastSession(d.planHistory)
         val dayName = { id: String -> plan.day(id)?.name ?: "Day $id" }
         if (last != null && last.date == d.today) {
             buildAnnotatedString {
@@ -426,8 +504,14 @@ private fun summary(d: WorkoutData) =
         } else {
             buildAnnotatedString {
                 append("Next up: ")
-                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(Order.nextDay(plan.days, d.history, d.today).name) }
-                append(if (last != null) " · last session ${Dates.day(last.date, d.today)}" else " · no sessions yet")
+                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(Order.nextDay(plan.days, d.planHistory, d.today).name) }
+                append(
+                    when {
+                        last != null -> " · last session ${Dates.day(last.date, d.today)}"
+                        d.history.isNotEmpty() -> " · no sessions on this plan yet"
+                        else -> " · no sessions yet"
+                    },
+                )
             }
         }
     }

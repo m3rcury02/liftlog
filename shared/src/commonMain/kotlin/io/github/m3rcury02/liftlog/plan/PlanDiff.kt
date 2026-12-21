@@ -28,8 +28,8 @@ data class PlanDiff(
 
     data class Retired(val id: String, val name: String)
 
-    /** Any exercise the app already has, current or past. */
-    data class Known(val id: String, val name: String, val archived: Boolean)
+    /** Any exercise the app already has. [archived]: a past lift, in none of the lifter's plans. */
+    data class Known(val id: String, val name: String, val archived: Boolean, val load: Load? = null)
 
     val hasChanges: Boolean get() =
         new.isNotEmpty() || retired.isNotEmpty() ||
@@ -66,7 +66,15 @@ data class PlanDiff(
                             )
                     k != null ->
                         kept +=
-                            Kept(e.id, k.name, e.name, returning = true, moves = emptyList(), changes = emptyList())
+                            Kept(
+                                e.id,
+                                k.name,
+                                e.name,
+                                returning = true,
+                                moves = emptyList(),
+                                // Its history is in the old unit: say so before it's mixed with the new one.
+                                changes = if (k.load != null && k.load != e.load) listOf(loadChange(k.load, e.load)) else emptyList(),
+                            )
                     else -> added += New(e.id, e.name, emptyList())
                 }
             }
@@ -78,7 +86,7 @@ data class PlanDiff(
                 buildList {
                     kept.forEach { add(Known(it.id, it.newName, archived = false)) }
                     retired.forEach { add(Known(it.id, it.name, archived = true)) }
-                    known.filter { it.id !in newIds && it.id !in oldIds }.forEach { add(it.copy(archived = true)) }
+                    known.filter { it.id !in newIds && it.id !in oldIds }.forEach { add(it) }
                 }.distinctBy { it.id }
             val withDupes =
                 added.map { n ->
@@ -141,10 +149,12 @@ data class PlanDiff(
 
         private fun exerciseChanges(a: ExerciseDef, b: ExerciseDef): List<String> =
             buildList {
-                if (a.load != b.load) add("weight means ${a.load.name.lowercase()} → ${b.load.name.lowercase()}")
+                if (a.load != b.load) add(loadChange(a.load, b.load))
                 if (a.incrementKg != b.incrementKg) add("increment ${a.incrementKg} → ${b.incrementKg} kg")
                 if (a.barKg != b.barKg) add("bar ${a.barKg ?: 0} → ${b.barKg ?: 0} kg")
             }
+
+        private fun loadChange(a: Load, b: Load) = "weight means ${a.name.lowercase()} → ${b.name.lowercase()}"
 
         /** SPEC 6.1: "1", "2a", "2b". */
         fun blockLabel(blockIndex: Int, liftIndex: Int, liftsInBlock: Int): String =

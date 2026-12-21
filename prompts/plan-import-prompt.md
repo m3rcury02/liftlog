@@ -43,8 +43,8 @@ Use only these keys. No comments in the output.
 ## Rules
 
 1. **Ids are permanent.** If a CURRENT PLAN is given below, reuse its exercise and day ids for
-   the same exercise, even if the name changes slightly. Make a new id only for an exercise that
-   is really new. If the same exercise appears on two days with different sets, reps or
+   the same exercise, even if the name changes slightly. If KNOWN LIFTS are given, reuse their
+   ids and `load` in the same way. Make a new id only for an exercise that is really new. If the same exercise appears on two days with different sets, reps or
    variations (for example standing calf raise 8–12 on one day and seated 10–15 on another),
    use two exercises with different ids.
 2. **Rest.** `rest_after_sec` is the timer after EVERY set of that lift. Use the upper end of

@@ -7,11 +7,13 @@ import io.github.m3rcury02.liftlog.plan.ExerciseDef
 import io.github.m3rcury02.liftlog.plan.Load
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 
 internal object Mappers {
     private val strings = ListSerializer(String.serializer())
+    private val edits = MapSerializer(String.serializer(), strings)
 
     fun loadName(l: Load): String =
         when (l) {
@@ -33,7 +35,14 @@ internal object Mappers {
 
     fun decodeList(s: String): List<String> = runCatching { Json.decodeFromString(strings, s) }.getOrDefault(emptyList())
 
-    fun entity(e: ExerciseDef, archived: Boolean, userEdited: String = "[]") =
+    /** Hand edits: exercise id → fields. */
+    fun encodeEdits(m: Map<String, Set<String>>): String =
+        Json.encodeToString(edits, m.filterValues { it.isNotEmpty() }.toSortedMap().mapValues { it.value.sorted() })
+
+    fun decodeEdits(s: String): Map<String, Set<String>> =
+        runCatching { Json.decodeFromString(edits, s) }.getOrDefault(emptyMap()).mapValues { it.value.toSet() }
+
+    fun entity(e: ExerciseDef, archived: Boolean) =
         ExerciseEntity(
             id = e.id,
             name = e.name,
@@ -43,7 +52,6 @@ internal object Mappers {
             unilateral = e.unilateral,
             swaps = encodeList(e.swaps),
             archived = archived,
-            userEditedFields = userEdited,
         )
 
     fun entity(e: BackupExercise, archived: Boolean) =
@@ -85,6 +93,7 @@ internal object Mappers {
                     dayId = f.dayId,
                     sets = sorted.map { LoggedSet(it.weightKg, it.reps, it.rir) },
                     t = sorted.maxOf { it.loggedAt },
+                    planId = f.planId,
                 )
             }
             .sortedWith(compareBy<SessionLog> { it.date }.thenBy { it.t })

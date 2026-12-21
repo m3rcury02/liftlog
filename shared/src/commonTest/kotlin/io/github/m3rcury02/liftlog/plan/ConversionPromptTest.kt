@@ -133,4 +133,46 @@ class ConversionPromptTest {
         assertTrue(many.contains("…and 5 more"))
         assertFalse(many.contains("p44"))
     }
+
+    @Test
+    fun liftsFromOtherPlansAreListedSoTheirIdsAreReused() {
+        val known = listOf(ExerciseDef("goblet-squat", "Goblet squat", Load.PER_DUMBBELL, 2.0))
+        val line = "- `goblet-squat`: Goblet squat (per_dumbbell)"
+        val json = PlanValidator.encode(plan)
+        val p = ConversionPrompt.build(template, json, PlanRequest(PlanRequest.Mode.DESIGN), known)
+        val at = listOf(ConversionPrompt.CURRENT_HEADING, ConversionPrompt.KNOWN_HEADING, line, ConversionPrompt.DESIGN_HEADING)
+        assertEquals(at.map { p.indexOf(it) }.sorted(), at.map { p.indexOf(it) })
+        assertTrue(at.all { it in p })
+        assertTrue(p.contains("```json\n$json\n```"))
+        // Also when there's no plan any more, only past lifts.
+        val none = ConversionPrompt.fill(template, null, known)
+        assertFalse(none.contains(ConversionPrompt.CURRENT_HEADING))
+        assertTrue(none.contains(line) && none.contains(ConversionPrompt.CONVERT_HEADING))
+        assertFalse(ConversionPrompt.fill(template, json).contains(ConversionPrompt.KNOWN_HEADING))
+    }
+
+    @Test
+    fun ourOwnMessageIsNotAnAnswer() {
+        val json = PlanValidator.encode(plan)
+        assertTrue(template.startsWith(ConversionPrompt.OPENING))
+        assertTrue(ConversionPrompt.isAnswer("Here you go:\n```json\n$json\n```"))
+        assertTrue(ConversionPrompt.isAnswer("""{"format":"liftplan/1"}"""))
+        assertFalse(ConversionPrompt.isAnswer(ConversionPrompt.build(template, json, PlanRequest(PlanRequest.Mode.CHANGE, text = "x"))))
+        assertFalse(ConversionPrompt.isAnswer("""{"format":"liftlog-backup/1"}"""))
+        assertFalse(ConversionPrompt.isAnswer("the liftplan/1 format"))
+    }
+
+    @Test
+    fun aFixRequestStandsOnItsOwn() {
+        val problems = listOf(Problem("days[0].name", "is missing."))
+        val r = ConversionPrompt.fixRequest(template, "Sure!\n```json\n{\"format\": \"liftplan/1\"}\n```", problems)
+        assertTrue(r.startsWith(ConversionPrompt.OPENING))
+        assertTrue(r.contains("## Rules"))
+        assertTrue(r.contains("```json\n{\"format\": \"liftplan/1\"}\n```"))
+        assertTrue(r.contains("- days[0].name: is missing.\n"))
+        assertFalse(r.contains(ConversionPrompt.CURRENT_HEADING) || r.contains(ConversionPrompt.CONVERT_HEADING))
+        assertFalse(ConversionPrompt.isAnswer(r))
+        // No plan in it at all: only the list of problems.
+        assertEquals(ConversionPrompt.fixMessage(problems), ConversionPrompt.fixRequest(template, "Hello", problems))
+    }
 }

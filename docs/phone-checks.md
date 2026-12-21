@@ -102,8 +102,8 @@ Best done with someone who has never seen the app, on their phone, without help 
 - [ ] Fresh install: the setup shows one step per screen. "Set it up", allow both permissions,
       the battery step (Xiaomi, Samsung, Vivo, Oppo, Realme, OnePlus only), then "Start a
       10-second test", lock the phone: it rings. "It rang · Next" stops the sound.
-- [ ] "Make my plan" → "Make me a plan" → tap a few answers → Next → "Send to ChatGPT or
-      Gemini": the share menu lists your AI apps; the message arrives ready to send.
+- [ ] "Make my plan" → "Make me a plan" → tap a few answers → Next: there's a button for each AI
+      app on your phone, and the message arrives ready to send.
 - [ ] In the AI app, copy its whole answer, come back, "Paste the AI's answer": the check opens
       with the new plan. Also try sharing the answer to Restbell from the AI app's share menu.
 - [ ] "Make me a plan": five short pages; every question can be skipped. Equipment only shows for
@@ -124,3 +124,22 @@ Best done with someone who has never seen the app, on their phone, without help 
 - [ ] "Watch how to do it" opens YouTube on a search for that lift.
 - [ ] Help → "Show the setup steps again" works, and Back on its first screen returns to the app.
 - [ ] Largest system font size, 320 dp-wide phone if you have one: nothing cut off.
+
+## Several plans, less copying (DECISIONS P72–P78)
+Export a backup first (Settings → Export backup), then install over the old build.
+- [ ] Your plan, next day, training week and history are exactly as before. No plan name at the top
+      yet: you have one plan.
+- [ ] My plan → "Change it or add a plan with AI" → "Make me a plan" → "Send to ChatGPT": ChatGPT
+      opens with the message in it. Does it go in a new chat? Do the same with Gemini: does it take
+      the message, or does the button say "Copy it and open Gemini"?
+- [ ] In the AI app tap Copy under the answer and go back to Restbell: the check opens by itself.
+      Android may say "Restbell pasted from ChatGPT".
+- [ ] Copy something else (a phone number) and come back to Restbell: nothing happens.
+- [ ] In the review, "Add it as a new plan and use it now" is chosen. Accept: the new plan's name is
+      at the top, and lifts you know start from your last weights.
+- [ ] Tap the name at the top, switch back: next day and training week are where you left them.
+- [ ] Do a set of a lift that's on both plans, switch, do the next set: it's one entry in History.
+- [ ] My plan: rename the other plan, remove it (two taps), put it back.
+- [ ] Export a backup with two plans; on the debug app or another phone, import it: both plans arrive.
+- [ ] Send a plan file (.json) to yourself in WhatsApp or Drive and tap it: Restbell is offered.
+- [ ] Share an answer from ChatGPT to Restbell: if a link arrives, Restbell explains to use Copy.

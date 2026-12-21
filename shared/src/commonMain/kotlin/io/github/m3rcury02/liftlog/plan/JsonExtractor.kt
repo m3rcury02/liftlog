@@ -11,7 +11,8 @@ object JsonExtractor {
 
     data class Found(val json: String, val source: Source) : Result
 
-    data class NotFound(val message: String) : Result
+    /** [isLink]: the text is only a web link (the AI app's Share button shares one), not an answer. */
+    data class NotFound(val message: String, val isLink: Boolean = false) : Result
 
     private val fence =
         Regex("""```[ \t]*json[ \t]*\r?\n(.*?)```""", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
@@ -21,6 +22,12 @@ object JsonExtractor {
         val text = pasted.trimStart(BOM)
         fence.find(text)?.let { return Found(it.groupValues[1].trimStart(BOM).trim(), Source.FENCED_BLOCK) }
         val start = text.indexOf('{')
+        if (start < 0 && isLink(text)) {
+            return NotFound(
+                "That’s a link to the chat, and Restbell can’t open links. In the AI app, tap Copy under the answer, then come back here.",
+                isLink = true,
+            )
+        }
         if (start < 0) {
             return NotFound(
                 "No JSON found. Paste the whole reply, including the ```json block, or just the { … } plan.",
@@ -30,6 +37,8 @@ object JsonExtractor {
         // Unclosed: hand everything from the brace to the parser, which reports where it breaks.
         return Found(if (end < 0) text.substring(start).trim() else text.substring(start, end + 1), Source.BRACES)
     }
+
+    private fun isLink(text: String) = Regex("""\s*(\S.{0,200}\s)?https?://\S+\s*""").matches(text)
 
     /** Index of the `}` closing the `{` at [start], skipping braces inside strings; -1 if none. */
     fun matchingBrace(text: String, start: Int): Int {

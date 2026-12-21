@@ -7,9 +7,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import io.github.m3rcury02.liftlog.AppContainer
-import io.github.m3rcury02.liftlog.data.CurrentPlan
 import io.github.m3rcury02.liftlog.data.ExerciseEntity
 import io.github.m3rcury02.liftlog.data.Mappers
+import io.github.m3rcury02.liftlog.data.SavedPlan
 import io.github.m3rcury02.liftlog.engine.Format
 import io.github.m3rcury02.liftlog.plan.ExerciseDef
 import io.github.m3rcury02.liftlog.plan.Load
@@ -61,7 +61,7 @@ data class LiftFormText(
 
 /** The plan editor (SPEC 8 screen 7). Every save is a new plan version, tagged "edit". */
 class EditorViewModel(private val c: AppContainer, private val now: () -> Long = System::currentTimeMillis) : ViewModel() {
-    val current: StateFlow<CurrentPlan?> = c.plans.current.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val current: StateFlow<SavedPlan?> = c.plans.current.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val exercises: StateFlow<List<ExerciseEntity>> = c.plans.exercises.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     var form by mutableStateOf<LiftFormText?>(null)

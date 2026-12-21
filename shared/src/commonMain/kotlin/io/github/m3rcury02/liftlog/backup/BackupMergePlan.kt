@@ -20,20 +20,24 @@ data class BackupMergePlan(
     val adoptSettings: Boolean,
     /** The backup has a plan the phone could import through the normal diff. */
     val offersPlan: Boolean,
+    /** Saved plans the phone doesn't have: added to its list, not put in use (DECISIONS P74). */
+    val newPlans: List<BackupPlan> = emptyList(),
 ) {
     data class Clash(val exerciseId: String, val exerciseName: String, val date: String)
 
     val setsToAdd: Int get() = addEntries.sumOf { it.sets.size }
 
-    val nothingToAdd: Boolean get() = newExercises.isEmpty() && addEntries.isEmpty() && !adoptPlan
+    val nothingToAdd: Boolean get() = newExercises.isEmpty() && addEntries.isEmpty() && !adoptPlan && newPlans.isEmpty()
 
     /** What the phone already has, as far as merging needs to know. */
     data class Existing(
         val exerciseIds: Set<String>,
         val hasPlan: Boolean,
         val hasAnyData: Boolean,
-        /** (exercise id, date) → that entry's sets on the phone. */
-        val entries: Map<Pair<String, String>, List<BackupSet>>,
+        /** (exercise id, date) → its entries on the phone. More than one: done in two workouts that day. */
+        val entries: Map<Pair<String, String>, List<List<BackupSet>>>,
+        /** The phone's saved plans, removed ones too ([BackupPlan.id]). */
+        val planIds: Set<Long> = emptySet(),
     )
 
     companion object {
@@ -42,19 +46,25 @@ data class BackupMergePlan(
             val add = mutableListOf<BackupLogEntry>()
             val clashes = mutableListOf<Clash>()
             var dupes = 0
-            val seen = existing.entries.toMutableMap()
+            // Within the file, the same lift can be there twice on one date: in two workouts.
+            val taken = mutableMapOf<List<Any?>, List<BackupSet>>()
             for (e in backup.log) {
-                val key = e.exercise to e.date
-                val mine = seen[key]
+                val workout = listOf(e.exercise, e.date, e.day, e.plan)
+                val mine = existing.entries[e.exercise to e.date] ?: listOfNotNull(taken[workout])
                 when {
-                    mine == null -> {
+                    mine.isEmpty() -> {
                         add += e
-                        seen[key] = e.sets
+                        taken[workout] = e.sets
                     }
-                    sameSets(mine, e.sets) -> dupes++
+                    mine.any { sameSets(it, e.sets) } -> dupes++
                     else -> clashes += Clash(e.exercise, names[e.exercise] ?: e.exercise, e.date)
                 }
             }
+            // A plan with an id is added as it is. One without (an older backup) could be a version of
+            // a plan already here, so it's offered for review instead.
+            val inUse =
+                backup.plan?.takeIf { existing.hasPlan }?.let { p -> backup.planId?.let { BackupPlan(it, backup.settings, plan = p) } }
+            val newPlans = (listOfNotNull(inUse) + backup.otherPlans).filter { it.id !in existing.planIds }
             return BackupMergePlan(
                 newExercises = backup.exercises.filter { it.id !in existing.exerciseIds },
                 addEntries = add,
@@ -62,7 +72,8 @@ data class BackupMergePlan(
                 clashes = clashes,
                 adoptPlan = !existing.hasPlan && backup.plan != null,
                 adoptSettings = !existing.hasAnyData,
-                offersPlan = existing.hasPlan && backup.plan != null,
+                offersPlan = existing.hasPlan && backup.plan != null && newPlans.none { it.id == backup.planId },
+                newPlans = newPlans,
             )
         }
 

@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import io.github.m3rcury02.liftlog.AppContainer
+import io.github.m3rcury02.liftlog.data.SavedPlan
 import io.github.m3rcury02.liftlog.engine.Format
 import io.github.m3rcury02.liftlog.engine.LoggedSet
 import io.github.m3rcury02.liftlog.engine.Order
@@ -17,12 +18,14 @@ import io.github.m3rcury02.liftlog.plan.Load
 import io.github.m3rcury02.liftlog.ui.day.DayModel
 import io.github.m3rcury02.liftlog.ui.day.LiftModel
 import io.github.m3rcury02.liftlog.ui.day.WorkoutData
-import kotlinx.coroutines.flow.MutableSharedFlow
+import io.github.m3rcury02.liftlog.ui.plan.PlanSwitch
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
@@ -38,6 +41,7 @@ data class Correction(
     val exerciseId: String,
     val name: String,
     val dayId: String,
+    val planId: Long?,
     val setIndex: Int,
     val load: Load,
     val weight: String,
@@ -60,14 +64,8 @@ class WorkoutViewModel(
     private val pending = MutableStateFlow<List<SessionLog>>(emptyList())
 
     val data: StateFlow<WorkoutData?> =
-        combine(
-            combine(c.plans.current, c.plans.exercises) { plan, ex -> plan to ex },
-            c.log.history,
-            c.settings.settings,
-            today,
-            pending,
-        ) { (plan, ex), history, settings, t, p ->
-            WorkoutData(plan, merge(history, p), settings, t, ex)
+        combine(c.plans.all, c.plans.exercises, c.log.history, today, pending) { plans, ex, history, t, p ->
+            WorkoutData(plans, merge(history, p), t, ex)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /** Selected tab: a day id, "all", or null for "the next day". */
@@ -78,8 +76,27 @@ class WorkoutViewModel(
     val drafts = mutableStateMapOf<String, Draft>()
     val errors = mutableStateMapOf<String, String>()
 
-    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
-    val messages: SharedFlow<String> = _messages
+    /** A channel, not a shared flow: a message sent from another screen waits for this one to show it. */
+    private val _messages = Channel<String>(Channel.BUFFERED)
+    val messages: Flow<String> = _messages.receiveAsFlow()
+
+    init {
+        // Another plan in use: what was open or typed belongs to the old one.
+        viewModelScope.launch {
+            var last: Long? = null
+            data.collect { d ->
+                val id = d?.plan?.id ?: return@collect
+                if (last != null && last != id) {
+                    selectedTab = null
+                    openLift = null
+                    focus = null
+                    correction = null
+                    errors.clear()
+                }
+                last = id
+            }
+        }
+    }
 
     /** Call when the app comes back to the front: the date may have changed. */
     fun refreshToday() {
@@ -95,7 +112,7 @@ class WorkoutViewModel(
         val plan = d.plan?.plan ?: return null
         val sel = selectedTab
         if (sel != null && (sel == ALL || plan.day(sel) != null)) return sel
-        return Order.nextDay(plan.days, d.history, d.today).id
+        return Order.nextDay(plan.days, d.planHistory, d.today).id
     }
 
     fun selectTab(id: String) {
@@ -108,7 +125,10 @@ class WorkoutViewModel(
         openLift = if (openLift == id) null else id
     }
 
-    private fun key(dayId: String, exerciseId: String) = "${today.value}|$dayId|$exerciseId"
+    private fun key(dayId: String, exerciseId: String) = "${today.value}|${data.value?.plan?.id}|$dayId|$exerciseId"
+
+    /** What's wrong with what was typed for a lift, if anything. */
+    fun error(dayId: String, exerciseId: String): String? = errors[key(dayId, exerciseId)]
 
     /** The draft for a lift, started from today's sets and the suggestion (prototype initDraft). */
     fun draft(dayId: String, lift: LiftModel): Draft {
@@ -216,15 +236,18 @@ class WorkoutViewModel(
         // What the history will be once saved, so the next step is right straight away.
         val todayDate = today.value
         val base = data.value?.history.orEmpty()
-        val existing = base.lastOrNull { it.exerciseId == lift.id && it.date == todayDate && it.dayId == dayId }
-        val updated = SessionLog(lift.id, todayDate, dayId, (existing?.sets.orEmpty().take(logged) + newSets), t)
+        val plan = data.value?.plan
+        // Today's sets of a lift stay together, also when it was started on another day or plan (P76).
+        val existing = lift.suggestion.today
+        val toDay = existing?.dayId ?: dayId
+        val toPlan = if (existing != null) existing.planId else plan?.id
+        val updated = SessionLog(lift.id, todayDate, toDay, existing?.sets.orEmpty().take(logged) + newSets, t, toPlan)
         pending.value = pending.value.filterNot { it.same(updated) } + updated
         val after = base.filterNot { it.same(updated) } + updated
 
         viewModelScope.launch {
-            val version = data.value?.plan?.versionId
             newSets.forEachIndexed { j, s ->
-                c.log.saveSet(lift.id, todayDate, dayId, logged + j, s.weightKg, s.reps, s.rir, t + j, version)
+                c.log.saveSet(lift.id, todayDate, toDay, logged + j, s.weightKg, s.reps, s.rir, t + j, plan?.versionId, toPlan)
             }
         }
 
@@ -233,7 +256,7 @@ class WorkoutViewModel(
             c.timer.skip()
             openLift = null
             focus = null
-            _messages.tryEmit("Last set logged. Workout done.")
+            _messages.trySend("Last set logged. Workout done.")
             return
         }
         c.timer.start(lift.eff.restSec, upNextLabel(next), dayId)
@@ -251,13 +274,15 @@ class WorkoutViewModel(
         focus = FocusTarget(step.exerciseId, step.setIndex)
     }
 
-    fun startCorrection(dayId: String, lift: LiftModel, i: Int) {
-        val s = lift.suggestion.today?.sets?.getOrNull(i) ?: return
+    fun startCorrection(lift: LiftModel, i: Int) {
+        val session = lift.suggestion.today ?: return
+        val s = session.sets.getOrNull(i) ?: return
         correction =
             Correction(
                 lift.id,
                 lift.eff.exercise.name,
-                dayId,
+                session.dayId,
+                session.planId,
                 i,
                 lift.eff.exercise.load,
                 Format.num(s.weightKg),
@@ -272,12 +297,14 @@ class WorkoutViewModel(
         val r = c0.reps.trim().toIntOrNull()?.takeIf { it > 0 } ?: return "Enter the reps."
         val todayDate = today.value
         viewModelScope.launch {
-            c.log.saveSet(c0.exerciseId, todayDate, c0.dayId, c0.setIndex, w, r, parseRir(c0.rir), now(), data.value?.plan?.versionId)
-            _messages.tryEmit("Updated set ${c0.setIndex + 1}")
+            val version = data.value?.plan?.versionId
+            c.log.saveSet(c0.exerciseId, todayDate, c0.dayId, c0.setIndex, w, r, parseRir(c0.rir), now(), version, c0.planId)
+            _messages.trySend("Updated set ${c0.setIndex + 1}")
         }
         pending.value =
             pending.value.map { p ->
-                if (p.exerciseId == c0.exerciseId && p.date == todayDate && p.dayId == c0.dayId && c0.setIndex < p.sets.size) {
+                val same = p.exerciseId == c0.exerciseId && p.date == todayDate && p.dayId == c0.dayId && p.planId == c0.planId
+                if (same && c0.setIndex < p.sets.size) {
                     p.copy(sets = p.sets.toMutableList().also { it[c0.setIndex] = LoggedSet(w, r, parseRir(c0.rir)) })
                 } else {
                     p
@@ -289,20 +316,20 @@ class WorkoutViewModel(
 
     /** History edit (SPEC 8.4): replace an entry's sets. */
     fun editEntry(e: SessionLog, sets: List<Triple<Double, Int, Int?>>) {
-        dropPending(e.exerciseId, e.date, e.dayId)
+        dropPending(e)
         viewModelScope.launch {
-            c.log.replaceEntry(e.exerciseId, e.date, e.dayId, sets, now())
-            _messages.tryEmit("Updated the entry from ${io.github.m3rcury02.liftlog.engine.Dates.day(e.date, today.value)}")
+            c.log.replaceEntry(e.exerciseId, e.date, e.dayId, sets, now(), e.planId)
+            _messages.trySend("Updated the entry from ${io.github.m3rcury02.liftlog.engine.Dates.day(e.date, today.value)}")
         }
     }
 
     /** History delete (SPEC 8.4, DECISIONS P43): a user action, after a second tap. */
     fun deleteEntry(e: SessionLog) {
-        dropPending(e.exerciseId, e.date, e.dayId)
-        if (e.date == today.value) drafts.remove(key(e.dayId, e.exerciseId))
+        dropPending(e)
+        if (e.date == today.value) drafts.keys.filter { it.endsWith("|${e.exerciseId}") }.forEach(drafts::remove)
         viewModelScope.launch {
-            c.log.deleteEntry(e.exerciseId, e.date, e.dayId)
-            _messages.tryEmit("Deleted the entry from ${io.github.m3rcury02.liftlog.engine.Dates.day(e.date, today.value)}")
+            c.log.deleteEntry(e.exerciseId, e.date, e.dayId, e.planId)
+            _messages.trySend("Deleted the entry from ${io.github.m3rcury02.liftlog.engine.Dates.day(e.date, today.value)}")
         }
     }
 
@@ -310,23 +337,32 @@ class WorkoutViewModel(
     fun saveProgramSettings(s: io.github.m3rcury02.liftlog.engine.ProgramSettings, message: String) {
         viewModelScope.launch {
             c.settings.save(s)
-            _messages.tryEmit(message)
+            _messages.trySend(message)
         }
     }
 
     /** Forget optimistic sets for an entry (after it's deleted from history). */
-    fun dropPending(exerciseId: String, date: LocalDate, dayId: String) {
-        pending.value = pending.value.filterNot { it.exerciseId == exerciseId && it.date == date && it.dayId == dayId }
+    private fun dropPending(e: SessionLog) {
+        pending.value = pending.value.filterNot { it.same(e) }
+    }
+
+    /** Put another plan in use (DECISIONS P75). [startCycle]: its training cycle starts that Monday. */
+    fun usePlan(p: SavedPlan, startCycle: LocalDate?) {
+        viewModelScope.launch {
+            c.plans.switchTo(p.id, startCycle)
+            message(PlanSwitch.message(p, startCycle))
+        }
     }
 
     fun message(text: String) {
-        _messages.tryEmit(text)
+        _messages.trySend(text)
     }
 
     companion object {
         const val ALL = "all"
 
-        private fun SessionLog.same(o: SessionLog) = exerciseId == o.exerciseId && date == o.date && dayId == o.dayId
+        private fun SessionLog.same(o: SessionLog) =
+            exerciseId == o.exerciseId && date == o.date && dayId == o.dayId && planId == o.planId
 
         /** The database's history, with optimistic entries where the database is still behind. */
         fun merge(db: List<SessionLog>, pending: List<SessionLog>): List<SessionLog> {

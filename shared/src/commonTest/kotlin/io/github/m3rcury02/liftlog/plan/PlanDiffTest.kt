@@ -232,4 +232,15 @@ class PlanDiffTest {
         assertEquals("2a", PlanDiff.blockLabel(1, 0, 2))
         assertEquals("3c", PlanDiff.blockLabel(2, 2, 3))
     }
+
+    @Test
+    fun aKnownLiftInANewPlanSaysWhenItsWeightMeansSomethingElse() {
+        // Adding a plan next to the others: nothing to compare with, but the history is there.
+        fun known(load: Load?) = PlanDiff.Known("hack-squat", "Hack squat", archived = false, load = load)
+        val same = PlanDiff.compare(null, old, listOf(known(Load.TOTAL))).kept.single()
+        assertTrue(same.returning)
+        assertTrue(same.changes.isEmpty())
+        val other = PlanDiff.compare(null, old, listOf(known(Load.PER_DUMBBELL))).kept.single()
+        assertEquals(listOf("weight means per_dumbbell → total"), other.changes)
+    }
 }

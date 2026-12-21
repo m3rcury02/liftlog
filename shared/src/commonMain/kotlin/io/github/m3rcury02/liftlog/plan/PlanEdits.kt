@@ -45,6 +45,16 @@ object PlanEdits {
         }
     }
 
+    /** Give the plan another name, to tell it from the lifter's other plans. */
+    fun rename(plan: LiftPlan, name: String): Result {
+        val n = name.trim()
+        return when {
+            n.isEmpty() -> Refused(listOf("Give the plan a name."))
+            n.length > 80 -> Refused(listOf("Keep the name to 80 characters."))
+            else -> Ok(plan.copy(name = n))
+        }
+    }
+
     /** Apply the form to [exerciseId] on [dayId]. Records which fields changed (DECISIONS P9). */
     fun editLift(plan: LiftPlan, dayId: String, exerciseId: String, f: LiftForm): Result {
         val ex = plan.exercise(exerciseId) ?: return Refused(listOf("That lift isn't in the plan."))

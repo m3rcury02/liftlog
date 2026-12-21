@@ -2,15 +2,17 @@ package io.github.m3rcury02.liftlog.screenshots
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
@@ -19,7 +21,9 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.m3rcury02.liftlog.AppContainer
 import io.github.m3rcury02.liftlog.data.LiftLogDatabase
+import io.github.m3rcury02.liftlog.data.TestPlans
 import io.github.m3rcury02.liftlog.permissions.OnboardingScreen
+import io.github.m3rcury02.liftlog.plan.PlanValidator
 import io.github.m3rcury02.liftlog.ui.WorkoutShell
 import io.github.m3rcury02.liftlog.ui.WorkoutViewModel
 import io.github.m3rcury02.liftlog.ui.editor.EditLiftScreen
@@ -95,8 +99,17 @@ class Screenshots {
         compose.waitForIdle()
     }
 
+    /** The whole screen, or the menu or dialog on top of it (captureToImage only sees the main window). */
     private fun capture(name: String) {
-        val bmp = compose.onRoot().captureToImage().asAndroidBitmap()
+        val roots = compose.onAllNodes(isRoot())
+        val top = roots.fetchSemanticsNodes().last()
+        val bmp =
+            if (roots.fetchSemanticsNodes().size == 1) {
+                roots[0].captureToImage().asAndroidBitmap()
+            } else {
+                val view = (top.root as ViewRootForTest).view.rootView
+                Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also { view.draw(Canvas(it)) }
+            }
         File(out, "$name-${if (dark) "dark" else "light"}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
@@ -301,4 +314,88 @@ class Screenshots {
     @Test
     @Config(qualifiers = "w320dp-h700dp-xxhdpi")
     fun help() = shots("help-320") { HelpScreen(onSetup = {}, onPlan = {}, onBack = {}) }
+
+    // ---------- Several plans (DECISIONS P72) ----------
+
+    private fun addTravel(): Long =
+        runBlocking {
+            container.plans.addPlan(TestPlans.travel, "import", now = 1_795_165_200_000, use = false)
+        }
+
+    @Test
+    @Config(qualifiers = "w320dp-h700dp-xxhdpi")
+    fun plansDay320() {
+        addTravel()
+        shots("plans-day-320", between = { vm.selectTab("B") }) { Workout() }
+    }
+
+    @Test
+    fun plansMenu() {
+        addTravel()
+        shots("plans-menu", between = { compose.onNodeWithTag("plan-switcher").performClick() }) { Workout() }
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h700dp-xxhdpi")
+    fun plansList320() {
+        val id = addTravel()
+        val pvm = PlanViewModel(container, today = { LocalDate(2026, 11, 24) })
+        shots("plans-list-320", between = { compose.onNodeWithTag("plan-$id").performScrollTo() }) {
+            PlanScreen(pvm, onImport = {}, onEdit = {}, onBack = {})
+        }
+    }
+
+    @Test
+    fun plansOther() {
+        val id = addTravel()
+        val pvm = PlanViewModel(container, today = { LocalDate(2026, 11, 24) })
+        shots("plans-other", between = {
+            tap("plan-$id")
+            tap("remove-plan")
+        }) { PlanScreen(pvm, onImport = {}, onEdit = {}, onBack = {}) }
+    }
+
+    @Test
+    fun plansCycleQuestion() {
+        val id = addTravel()
+        runBlocking { container.plans.switchTo(id) }
+        val gym = runBlocking { container.plans.allNow() }.first { it.id != id }.id
+        vm = WorkoutViewModel(container, todayProvider = { LocalDate(2027, 1, 6) })
+        shots("plans-cycle", between = {
+            compose.onNodeWithTag("plan-switcher").performClick()
+            settle(4)
+            compose.onNodeWithTag("use-plan-$gym").performClick()
+        }) { Workout() }
+    }
+
+    private fun review(name: String) {
+        val pvm = PlanViewModel(container, today = { LocalDate(2026, 11, 24) })
+        shots(name, between = { pvm.startImport(PlanValidator.encode(TestPlans.travel)) }) { ImportScreen(pvm, onDone = {}, onBack = {}) }
+    }
+
+    @Test
+    fun plansReview() = review("plans-review")
+
+    @Test
+    @Config(qualifiers = "w320dp-h700dp-xxhdpi")
+    fun plansReview320() = review("plans-review-320")
+
+    @Test
+    @Config(qualifiers = "w320dp-h700dp-xxhdpi")
+    fun helperSendApps320() {
+        TestPlans.install("com.openai.chatgpt", takesText = true)
+        TestPlans.install("com.google.android.apps.bard", takesText = false)
+        helper("helper-7-send-apps-320") {
+            tap("helper-next", 5)
+            compose.onNodeWithTag("helper-com.openai.chatgpt").performScrollTo()
+        }
+    }
+
+    @Test
+    fun importLink() {
+        val pvm = PlanViewModel(container)
+        shots("import-link", between = {
+            pvm.startImport("https://chatgpt.com/share/6741-abc")
+        }) { ImportScreen(pvm, onDone = {}, onBack = {}) }
+    }
 }

@@ -12,8 +12,15 @@ import androidx.room.migration.Migration
  * Never destructive (SPEC 10).
  */
 @Database(
-    entities = [ExerciseEntity::class, PlanVersionEntity::class, SessionEntity::class, SetEntryEntity::class, SettingsEntity::class],
-    version = 1,
+    entities = [
+        ExerciseEntity::class,
+        SavedPlanEntity::class,
+        PlanVersionEntity::class,
+        SessionEntity::class,
+        SetEntryEntity::class,
+        SettingsEntity::class,
+    ],
+    version = 2,
     exportSchema = true,
 )
 abstract class LiftLogDatabase : RoomDatabase() {
@@ -28,8 +35,8 @@ abstract class LiftLogDatabase : RoomDatabase() {
     companion object {
         const val NAME = "liftlog.db"
 
-        /** Every migration, oldest first. There are none yet: version 1 is the first schema. */
-        val MIGRATIONS: Array<Migration> = arrayOf()
+        /** Every migration, oldest first. */
+        val MIGRATIONS: Array<Migration> = arrayOf(SeveralPlans)
 
         fun build(context: Context): LiftLogDatabase =
             Room.databaseBuilder(context.applicationContext, LiftLogDatabase::class.java, NAME)

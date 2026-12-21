@@ -21,6 +21,8 @@ data class SessionLog(
     val sets: List<LoggedSet>,
     /** Epoch ms of the latest set logged (not changed by corrections). */
     val t: Long,
+    /** The saved plan it was done under, which says what [dayId] means. Null: before there was a plan. */
+    val planId: Long? = null,
 ) {
     /** Set 1's weight is the session's working weight (DECISIONS D1). */
     val workingWeight: Double get() = sets.firstOrNull()?.weightKg ?: 0.0
@@ -30,7 +32,7 @@ data class SessionLog(
     val rir: List<Int?> get() = sets.map { it.rir }
 }
 
-/** Program settings the engine needs (SPEC 5: settings). */
+/** One plan's training-cycle dates (SPEC 5: settings; one set per plan, DECISIONS P72). */
 data class ProgramSettings(
     /** Monday of block 1's first week. */
     val blockStart: LocalDate? = null,
@@ -52,6 +54,7 @@ object History {
                     LoggedSet(it.weightKg, it.reps, it.rir)
                 },
                 e.t,
+                e.plan ?: b.planId,
             )
         }.sortedWith(order)
 }

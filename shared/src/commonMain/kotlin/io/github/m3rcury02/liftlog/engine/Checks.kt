@@ -12,7 +12,7 @@ object Checks {
     fun stalled(lift: EffectiveLift, history: List<SessionLog>, program: Program): Boolean {
         val sets = lift.sets
         val full =
-            history.filter { it.exerciseId == lift.id }.sortedWith(History.order)
+            program.comparable(lift.id, history).sortedWith(History.order)
                 .filter { it.sets.size >= sets && !program.isDeloadSession(it) }
         if (full.size < 4) return false
 
@@ -39,7 +39,7 @@ object Checks {
         for (ex in program.programOrder()) {
             val (dayId, lift) = program.liftFor(ex.id, null) ?: continue
             val eff = program.effective(lift, dayId, today)
-            val es = history.filter { it.exerciseId == ex.id && !program.isDeloadSession(it) }.sortedWith(History.order)
+            val es = program.comparable(ex.id, history).filter { !program.isDeloadSession(it) }.sortedWith(History.order)
             for (i in es.size - 1 downTo 1) {
                 val cur = es[i]
                 if (cur.date < wk) break

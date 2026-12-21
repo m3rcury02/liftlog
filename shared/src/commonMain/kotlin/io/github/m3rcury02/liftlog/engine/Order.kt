@@ -25,7 +25,8 @@ object Order {
     /**
      * Next day (`nextDay`): if something was logged today, today's day. Otherwise the day after
      * the last logged one, wrapping around. With no logs, or a last day no longer in the plan,
-     * the first day (DECISIONS P22).
+     * the first day (DECISIONS P22). [history] is this plan's own: another plan's "A" is a
+     * different day (P72).
      */
     fun nextDay(days: List<PlanDay>, history: List<SessionLog>, today: LocalDate): PlanDay {
         val last = lastSession(history) ?: return days.first()
@@ -55,7 +56,7 @@ object Order {
             for ((l, _) in b) {
                 val e =
                     todays.filter {
-                        it.exerciseId == l.exercise && it.dayId == day.id && it.sets.isNotEmpty()
+                        it.exerciseId == l.exercise && it.dayId == day.id && program.isMine(it) && it.sets.isNotEmpty()
                     }.maxByOrNull { it.t }
                 if (e != null && (recent == null || e.t > recent!!.second.t)) recent = bi to e
             }

@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.m3rcury02.liftlog.R
+import io.github.m3rcury02.liftlog.data.ExerciseEntity
 import io.github.m3rcury02.liftlog.engine.Charts
 import io.github.m3rcury02.liftlog.engine.Dates
 import io.github.m3rcury02.liftlog.engine.History
@@ -121,7 +122,7 @@ fun AllLiftsScreen(vm: WorkoutViewModel, d: WorkoutData, padding: PaddingValues,
                 }) {
                     LiftProgress(vm, d, ex)
                     if (days.isNotEmpty()) {
-                        val next = Order.nextDay(program.plan.days, d.history, d.today)
+                        val next = Order.nextDay(program.plan.days, d.planHistory, d.today)
                         val day = if (days.any { it.id == next.id }) next else days.first()
                         TonalButton("Log it on ${day.name}", {
                             onLogIt(day.id, ex.id)
@@ -131,26 +132,49 @@ fun AllLiftsScreen(vm: WorkoutViewModel, d: WorkoutData, padding: PaddingValues,
             }
         }
 
-        // Lifts that left the program keep their history here.
+        // Lifts outside this plan keep their history here: first those of the lifter's other plans.
         val current = order.map { it.id }.toSet()
-        val past = d.exercises.filter { it.id !in current && d.history.any { s -> s.exerciseId == it.id } }.sortedBy { it.name }
-        if (past.isNotEmpty()) {
-            SectionHeading("Past lifts", supporting = "No longer in your program. Their history stays here.")
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                past.forEachIndexed { i, e ->
-                    val ex = d.exerciseDef(e.id) ?: return@forEachIndexed
-                    val last = d.history.filter { it.exerciseId == e.id }.maxWithOrNull(History.order)
-                    LiftRecord(
-                        ex,
-                        "Last logged ${last?.let { Dates.short(it.date, d.today) }.orEmpty()}",
-                        d,
-                        open == e.id,
-                        segmentShape(i, past.size),
-                        past = true,
-                        onToggle = { open = if (open == e.id) null else e.id },
-                    ) { LiftProgress(vm, d, ex) }
-                }
-            }
+        val others = d.plans.filterNot { it.active }
+        val (elsewhere, past) =
+            d.exercises
+                .filter { it.id !in current && d.history.any { s -> s.exerciseId == it.id } }
+                .sortedBy { it.name }
+                .partition { e -> others.any { it.plan.exercise(e.id) != null } }
+        val toggle = { id: String -> open = if (open == id) null else id }
+        OtherLifts(vm, d, "On your other plans", "Not in the plan you’re using now.", elsewhere, open, toggle) { id ->
+            others.filter { it.plan.exercise(id) != null }.joinToString(", ") { it.plan.name }
+        }
+        OtherLifts(vm, d, "Past lifts", "No longer in your program. Their history stays here.", past, open, toggle)
+    }
+}
+
+@Composable
+private fun OtherLifts(
+    vm: WorkoutViewModel,
+    d: WorkoutData,
+    title: String,
+    supporting: String,
+    lifts: List<ExerciseEntity>,
+    open: String?,
+    onToggle: (String) -> Unit,
+    plansOf: (String) -> String? = { null },
+) {
+    if (lifts.isEmpty()) return
+    SectionHeading(title, supporting = supporting)
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        lifts.forEachIndexed { i, e ->
+            val ex = d.exerciseDef(e.id) ?: return@forEachIndexed
+            val last = d.history.filter { it.exerciseId == e.id }.maxWithOrNull(History.order)
+            val logged = "Last logged ${last?.let { Dates.short(it.date, d.today) }.orEmpty()}"
+            LiftRecord(
+                ex,
+                listOfNotNull(plansOf(e.id), logged).joinToString(" · "),
+                d,
+                open == e.id,
+                segmentShape(i, lifts.size),
+                past = true,
+                onToggle = { onToggle(e.id) },
+            ) { LiftProgress(vm, d, ex) }
         }
     }
 }

@@ -277,7 +277,7 @@ class PlanImportTest {
         compose.waitForIdle()
         assertNull(vm.review)
         assertTrue(vm.problems.isNotEmpty())
-        compose.onNodeWithTag("send-fix").performScrollTo().assertExists()
+        compose.onNodeWithTag("fix-send").performScrollTo().assertExists()
         val m = vm.fixMessage()
         assertTrue(m, m.contains(".rir: ") && m.contains("ONE ```json code block"))
     }

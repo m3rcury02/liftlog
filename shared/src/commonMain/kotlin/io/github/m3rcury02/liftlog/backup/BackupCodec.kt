@@ -16,7 +16,7 @@ data class BackupCheck(val backup: Backup?, val errors: List<Problem>) {
     val ok: Boolean get() = backup != null && errors.isEmpty()
 }
 
-/** Reads and writes `liftlog-backup/1` strictly (DECISIONS P11): unknown keys are errors. */
+/** Reads and writes backups strictly (DECISIONS P11): unknown keys are errors. */
 object BackupCodec {
     private val json =
         Json {
@@ -28,6 +28,8 @@ object BackupCodec {
         }
 
     private val ROOT_KEYS = setOf("format", "exported_at", "settings", "exercises", "plan", "log")
+    private val ROOT_KEYS_PLANS = ROOT_KEYS + setOf("plan_id", "other_plans")
+    private val PLAN_KEYS = setOf("id", "settings", "removed", "plan")
     private val SETTINGS_KEYS = setOf("block_start", "early_deload_week")
     private val EXERCISE_KEYS = setOf("id", "name", "load", "increment_kg", "bar_kg", "unilateral", "swaps", "archived")
     private val ENTRY_KEYS = setOf("exercise", "date", "day", "sets", "t")
@@ -51,25 +53,39 @@ object BackupCodec {
         val w = PlanValidator.Walker("")
         val o = root as? JsonObject ?: return BackupCheck(null, listOf(Problem("", "This isn't a Restbell backup.")))
         val format = (o["format"] as? JsonPrimitive)?.content
-        if (format != Backup.FORMAT) {
+        val manyPlans = format == Backup.FORMAT_PLANS
+        if (format != Backup.FORMAT && !manyPlans) {
             return BackupCheck(
                 null,
                 listOf(
                     Problem(
                         "format",
-                        "must be \"${Backup.FORMAT}\" (got ${o["format"]}). This isn't a Restbell backup.",
+                        "must be \"${Backup.FORMAT}\" or \"${Backup.FORMAT_PLANS}\" (got ${o["format"]}). " +
+                            "This isn't a Restbell backup, or it's from a newer Restbell.",
                     ),
                 ),
             )
         }
-        w.keys(o, "", ROOT_KEYS)
+        w.keys(o, "", if (manyPlans) ROOT_KEYS_PLANS else ROOT_KEYS)
         w.str(o, "exported_at", "exported_at", required = false, max = 40)
 
-        (o["settings"])?.let { s ->
-            w.obj(s, "settings")?.let { so ->
-                w.keys(so, "settings", SETTINGS_KEYS)
-                date(w, so["block_start"], "settings.block_start", nullable = true)
-                date(w, so["early_deload_week"], "settings.early_deload_week", nullable = true)
+        settings(w, o["settings"], "settings")
+
+        val plan = o["plan"]?.takeIf { it !is JsonNull }
+        val planErrors = plan?.let { PlanValidator.validateElement(it, "plan").errors }.orEmpty().toMutableList()
+        val planIds = mutableSetOf<Long>()
+        if (manyPlans) {
+            planId(w, o["plan_id"], "plan_id", planIds)
+            if (plan == null) w.err("plan", "is missing.")
+            w.arr(o, "other_plans", "other_plans", required = true, sizes = 0..1000)?.forEachIndexed { i, e ->
+                val p = "other_plans[$i]"
+                val po = w.obj(e, p) ?: return@forEachIndexed
+                w.keys(po, p, PLAN_KEYS)
+                planId(w, po["id"], "$p.id", planIds)
+                settings(w, po["settings"], "$p.settings")
+                w.bool(po, "removed", "$p.removed", required = false)
+                val pp = po["plan"]
+                if (pp == null) w.err("$p.plan", "is missing.") else planErrors += PlanValidator.validateElement(pp, "$p.plan").errors
             }
         }
 
@@ -98,15 +114,15 @@ object BackupCodec {
         w.arr(o, "log", "log", required = true, sizes = 0..1_000_000)?.forEachIndexed { i, e ->
             val p = "log[$i]"
             val eo = w.obj(e, p) ?: return@forEachIndexed
-            w.keys(eo, p, ENTRY_KEYS)
+            w.keys(eo, p, if (manyPlans) ENTRY_KEYS + "plan" else ENTRY_KEYS)
+            val plan = eo["plan"].takeIf { manyPlans }
+            if (plan != null && epochMs(plan) !in planIds) w.err("$p.plan", "$plan isn't the id of a plan in this file.")
             val ex = w.str(eo, "exercise", "$p.exercise", required = true, max = 40)
             if (ex != null && ex !in ids) w.err("$p.exercise", "\"$ex\" isn't in \"exercises\".")
             date(w, eo["date"], "$p.date", nullable = false)
             w.str(eo, "day", "$p.day", required = true, max = 8)
             val t = eo["t"]
-            if (t == null || (t as? JsonPrimitive)?.takeIf { !it.isString }?.longOrNull?.takeIf { it >= 0 } == null) {
-                w.err("$p.t", "must be a time in epoch milliseconds (got ${t ?: "nothing"}).")
-            }
+            if (epochMs(t) == null) w.err("$p.t", "must be a time in epoch milliseconds (got ${t ?: "nothing"}).")
             w.arr(eo, "sets", "$p.sets", required = true, sizes = 1..30)?.forEachIndexed { si, s ->
                 val sp = "$p.sets[$si]"
                 val so = w.obj(s, sp) ?: return@forEachIndexed
@@ -118,9 +134,7 @@ object BackupCodec {
             }
         }
 
-        val plan = o["plan"]?.takeIf { it !is JsonNull }
-        val planCheck = plan?.let { PlanValidator.validateElement(it, "plan") }
-        val errors = w.errors + planCheck?.errors.orEmpty()
+        val errors = w.errors + planErrors
         if (errors.isNotEmpty()) return BackupCheck(null, errors)
 
         return try {
@@ -130,6 +144,24 @@ object BackupCodec {
         } catch (e: IllegalArgumentException) {
             BackupCheck(null, listOf(Problem("", "Couldn't read the backup: ${e.message}")))
         }
+    }
+
+    private fun epochMs(e: JsonElement?): Long? = (e as? JsonPrimitive)?.takeIf { !it.isString }?.longOrNull?.takeIf { it >= 0 }
+
+    /** A plan's id, collected into [seen]: each one only once. */
+    private fun planId(w: PlanValidator.Walker, e: JsonElement?, path: String, seen: MutableSet<Long>) {
+        val id = epochMs(e)
+        when {
+            id == null -> w.err(path, "must be a time in epoch milliseconds (got ${e ?: "nothing"}).")
+            !seen.add(id) -> w.err(path, "$id is used by two plans.")
+        }
+    }
+
+    private fun settings(w: PlanValidator.Walker, e: JsonElement?, path: String) {
+        val so = e?.let { w.obj(it, path) } ?: return
+        w.keys(so, path, SETTINGS_KEYS)
+        date(w, so["block_start"], "$path.block_start", nullable = true)
+        date(w, so["early_deload_week"], "$path.early_deload_week", nullable = true)
     }
 
     private fun date(w: PlanValidator.Walker, e: JsonElement?, path: String, nullable: Boolean) {

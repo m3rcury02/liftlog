@@ -59,14 +59,12 @@ import io.github.m3rcury02.liftlog.plan.PlanRequest.Mode
 import io.github.m3rcury02.liftlog.ui.common.Body
 import io.github.m3rcury02.liftlog.ui.common.BrandButton
 import io.github.m3rcury02.liftlog.ui.common.IconBadge
-import io.github.m3rcury02.liftlog.ui.common.Links
 import io.github.m3rcury02.liftlog.ui.common.Muted
 import io.github.m3rcury02.liftlog.ui.common.SubScreen
 import io.github.m3rcury02.liftlog.ui.common.Sym
 import io.github.m3rcury02.liftlog.ui.common.TitledCard
 import io.github.m3rcury02.liftlog.ui.common.TonalButton
 import io.github.m3rcury02.liftlog.ui.common.Tone
-import io.github.m3rcury02.liftlog.ui.common.copyToClipboard
 import io.github.m3rcury02.liftlog.ui.common.readClipboard
 import io.github.m3rcury02.liftlog.ui.theme.Lift
 import kotlinx.coroutines.launch
@@ -141,7 +139,8 @@ fun PlanHelperScreen(vm: PlanViewModel, onReview: () -> Unit, onBack: () -> Unit
                 ChoiceCard(
                     R.drawable.ms_auto_awesome,
                     "Make me a plan",
-                    "Answer a few quick questions. The AI designs a plan made for you.",
+                    "Answer a few quick questions. The AI designs a plan made for you." +
+                        if (hasPlan) " It’s added next to the plan you have." else "",
                     "helper-design",
                 ) { start(Mode.DESIGN) }
                 ChoiceCard(
@@ -344,36 +343,25 @@ fun PlanHelperScreen(vm: PlanViewModel, onReview: () -> Unit, onBack: () -> Unit
                 }
                 TitledCard("1. Send the message to an AI app", icon = R.drawable.ms_share) {
                     Body(
-                        "Tap Send and choose ChatGPT or Gemini. The message is ready: just press send in the AI app" +
+                        "The message is ready: just press send in the AI app" +
                             (if (mode == Mode.CONVERT && text.isBlank()) ", with your plan’s photo attached" else "") +
                             ", and wait until the answer is complete.",
                     )
-                    BrandButton(
-                        "Send to ChatGPT or Gemini",
-                        { if (!Links.shareText(context, prompt, "Send to an AI app")) say("No app on this phone can take the message.") },
-                        Modifier.fillMaxWidth().testTag("helper-send"),
-                        icon = R.drawable.ms_share,
-                    )
-                    TonalButton(
-                        "Copy the message instead",
-                        { if (copyToClipboard(context, "Restbell message for the AI", prompt)) say("Copied. Paste it into your AI app.") },
-                        Modifier.fillMaxWidth().testTag("helper-copy"),
-                        icon = R.drawable.ms_content_copy,
-                    )
-                    Muted("No AI app? Install ChatGPT or Gemini from the Play Store. Both have a free version.")
+                    SendToAi(vm, { prompt }, mode, ::say, tag = "helper")
                 }
                 TitledCard("2. Copy the AI’s answer and come back", icon = R.drawable.ms_content_paste) {
                     Body(
-                        "Under the AI’s answer, tap the Copy button (two small squares). Copy the whole answer, " +
-                            "then come back to Restbell and tap below.",
+                        "Under the AI’s answer, tap the Copy button (two small squares), then come back to Restbell. " +
+                            "It finds the plan in what you copied and opens it for you to check.",
                     )
-                    BrandButton(
-                        "Paste the AI’s answer",
+                    TonalButton(
+                        "Didn’t open? Paste the answer",
                         {
                             val answer = readClipboard(context)
                             if (answer.isNullOrBlank()) {
                                 say("Nothing copied yet. Copy the AI’s answer first.")
                             } else {
+                                vm.answerPasted()
                                 vm.startImport(answer)
                                 onReview()
                             }
@@ -381,7 +369,10 @@ fun PlanHelperScreen(vm: PlanViewModel, onReview: () -> Unit, onBack: () -> Unit
                         Modifier.fillMaxWidth().testTag("helper-paste"),
                         icon = R.drawable.ms_content_paste,
                     )
-                    Muted("Restbell checks the answer first. Nothing changes until you tap Accept.")
+                    Muted(
+                        "Nothing changes until you accept the plan. For a day after you send the message, Restbell looks at " +
+                            "text you copied when you come back to it, and uses it only if it’s a plan.",
+                    )
                 }
             }
         }

@@ -69,7 +69,7 @@ fun LiftProgress(vm: WorkoutViewModel, d: WorkoutData, ex: ExerciseDef, cards: B
             HistoryList(
                 ex = ex,
                 sessions = sessions,
-                plan = d.plan?.plan,
+                placeOf = d::placeOf,
                 today = d.today,
                 onEdit = { e, sets -> vm.editEntry(e, sets) },
                 onDelete = { vm.deleteEntry(it) },

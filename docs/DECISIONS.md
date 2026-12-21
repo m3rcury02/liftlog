@@ -453,3 +453,83 @@ in `docs/release/github-releases.md`). Releases stay marked pre-release until th
 few phones. This session can't create releases or change repository settings, so the owner
 publishes them on GitHub; the APK, notes and checksum are prepared here.
 
+### Added: several plans, less copying (asked for by the owner, 2026-12-21)
+**P72. Several plans, one in use** (the owner chose "one active, quick switch"). The phone keeps a
+list of plans (gym, home, travel). One is in use and the workout screen runs it. Each plan has its
+own next day, training-cycle dates, hand edits (P9, P55) and versions. Lifts and their history
+are shared by all plans.
+- With two or more plans, a chip with the plan's name sits at the top of the workout screen: tap
+  it to switch, or to "Manage my plans". With one plan nothing is added to the screen.
+- My plan lists the plans. The one in use is changed there; another one can be used, renamed or
+  removed. Removing (a second tap) only takes it off the list: its versions and sessions stay and
+  "Put back" undoes it. The plan in use can't be removed.
+- When a checked plan is reviewed, the lifter picks what to do with it: **update** the plan in use
+  (a new version, as before), **add it and use it now**, or **add it for later**. The choice starts
+  on what was asked for in the plan helper ("Change my plan": update, "Make me a plan": add and
+  use). Otherwise it's an update if at least half of the current plan's lifts are still in it. An
+  earlier version can only replace the plan it belongs to. A new plan whose name is taken gets
+  "(2)": two plans with one name can't be told apart.
+- "Past lifts" are lifts on none of the plans. All lifts shows "On your other plans" apart.
+- Database version 2: a `saved_plan` table, and `plan_id` on `plan_version` and `session`. The
+  migration only adds; what was on the phone becomes the first plan. `settings` is only used
+  before there is a plan.
+- A plain switch writes no safety copy (P13): it changes nothing that can be lost.
+- Found on the way: "Plan accepted…" was sometimes never shown, because it was sent before the
+  workout screen was there to show it. Messages now wait for it.
+
+**P73. How a plan reads the shared history.** The last weight carries over between plans: 80 kg
+on the gym plan is the starting point on the travel plan. Three things are read per plan:
+- Next day and "next set" use only the plan's own sessions: another plan's "Day A" is another day.
+- A session counts as an easy week by the cycle of the plan it was done under.
+- Progress, stalled and "went backwards" skip sessions done under another plan that asks for
+  different reps, as D2 does between days: 60 kg × 15 says little about 6–8 reps. If there is
+  nothing else to go by, the latest session is used after all.
+
+**P74. Backups carry every plan.** With one plan the file is the same `liftlog-backup/1` as
+before, so older versions of the app still open it. With more it's `liftlog-backup/2`: `plan` is
+the one in use, `plan_id` its id, `other_plans` the rest (id, dates, removed or not, plan), and a
+log entry's `plan` says which plan it was done under when that isn't the one in use. An id is the
+time the plan was added, so importing twice adds a plan once. Imported plans go on the list and
+never change which plan is in use. A `/1` backup doesn't name its plan: its history goes to the
+plan with the same name, else to the one in use. An older app refuses a `/2` file with an error
+instead of losing part of it. A lift done in two workouts on one date is now kept twice.
+
+**P75. The training cycle when switching.** A plan used for the first time starts at week 1 that
+week. One used in the last 2 weeks keeps its dates. After a longer break the app asks: start at
+week 1, or carry on. It doesn't guess, because the weeks away may or may not have been training.
+
+**P76. Today's sets of a lift stay in one session.** Start a lift on one day or plan, switch, and
+the next set goes into the session it was started in. Otherwise the second session would begin at
+set 2 and count as a workout of its own.
+
+**P77. Getting to the AI and back with one copy instead of two copies and a paste.** The owner's
+limit: users don't always have an API key, so nothing may need one; permissions are fine.
+- *Out*: one button per AI app on the phone (ChatGPT, Gemini, Claude, Perplexity, DeepSeek, Grok),
+  the last used on top. It opens that app with the message in it. An app that doesn't take text
+  is opened with the message copied. "Another app" is the share sheet. The manifest names those
+  six apps in `<queries>`; it doesn't ask to see all apps.
+- *Back*: after a message was sent, Restbell looks at the clipboard when it comes back to the
+  front. If the text was copied after the message was sent, within 24 hours, and has a plan in
+  it, the check opens by itself. Each copied text is read once, anything else is dropped, and
+  without a sent message the clipboard isn't touched. Android 12+ shows its own "pasted from"
+  notice. "Paste the AI's answer" stays as the way in when this doesn't work.
+- "Ask the AI to fix it" uses the same buttons. The message now holds the instructions, the
+  answer and its problems, because the AI app may open a new chat; "copy" still gives the
+  short one for the same chat.
+- The message lists the ids of lifts outside the plan (past lifts, other plans), so the AI reuses
+  them and their history carries on. A plan that changes what a known lift's weight means (per
+  hand or total) gets a warning in the review.
+- A link to a chat gets an explanation, as Restbell can't open it. ChatGPT's Share is said to send a
+  link and not the text (from guides, not checked on a phone), so the copy is the main way back.
+- *Looked at and not done.* Calling an AI from inside the app: with the owner's own key it could
+  be taken out of a public APK; through Firebase AI Logic it works without user keys, but needs the
+  INTERNET permission, a Google project the owner runs and answers for, and sends the lifter's
+  health answers through it. On-device Gemini Nano takes about 4,000 tokens, too few for the
+  instructions and a plan, and only on some phones. Android AppFunctions (Gemini handing the plan
+  straight to Restbell, no internet permission) fits best, but is a developer preview on Android 16+.
+
+**P78. Plan files.** The check also takes a file: "Open a plan file", a `.json` file shared to
+Restbell, or one tapped in a chat or file manager. Only `content://` addresses are read, up to
+2 MB, and the text goes through the same checks as a pasted answer. Restbell offers itself for
+`application/json` only, not for every text file. A backup opened this way is recognised and
+points to Settings → Import backup.

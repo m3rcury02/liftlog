@@ -15,7 +15,7 @@ class BackupMergeTest {
             exerciseIds = b.exercises.map { it.id }.toSet(),
             hasPlan = b.plan != null,
             hasAnyData = true,
-            entries = b.log.associate { (it.exercise to it.date) to it.sets },
+            entries = b.log.groupBy({ it.exercise to it.date }, { it.sets }),
         )
 
     @Test
@@ -44,7 +44,7 @@ class BackupMergeTest {
         val phone =
             existingFrom(backup).let { e ->
                 val k = "hack-squat" to "2026-10-13"
-                e.copy(entries = e.entries + (k to listOf(BackupSet(50.0, 11, null))))
+                e.copy(entries = e.entries + (k to listOf(listOf(BackupSet(50.0, 11, null)))))
             }
         val m = BackupMergePlan.of(backup, phone)
         assertEquals(listOf(BackupMergePlan.Clash("hack-squat", "Hack squat", "2026-10-13")), m.clashes)
@@ -62,5 +62,36 @@ class BackupMergeTest {
     fun aBackupDuplicatingItselfAddsOnce() {
         val doubled = backup.copy(log = backup.log + backup.log.first())
         assertEquals(53, BackupMergePlan.of(doubled, empty).addEntries.size)
+    }
+
+    @Test
+    fun theSameLiftInTwoWorkoutsOnOneDateIsKeptTwice() {
+        val e = backup.log.first()
+        val twice = backup.copy(log = listOf(e, e.copy(day = "Z", sets = listOf(BackupSet(20.0, 12)))))
+        val m = BackupMergePlan.of(twice, empty)
+        assertEquals(2, m.addEntries.size)
+        assertTrue(m.clashes.isEmpty())
+        assertTrue(BackupMergePlan.of(twice, existingFrom(twice)).run { nothingToAdd && clashes.isEmpty() && duplicates == 2 })
+    }
+
+    @Test
+    fun plansThePhoneDoesntHaveAreAdded() {
+        val travel = BackupPlan(2000, plan = backup.plan!!.copy(name = "Travel"))
+        val two = backup.copy(format = Backup.FORMAT_PLANS, planId = 1000, otherPlans = listOf(travel))
+
+        // An empty phone: the plan in use becomes the first, and the other is saved next to it.
+        val fresh = BackupMergePlan.of(two, empty)
+        assertTrue(fresh.adoptPlan)
+        assertEquals(listOf(travel), fresh.newPlans)
+
+        // A phone with other plans gets both, and there's nothing left to offer for review.
+        val phone = existingFrom(backup).copy(planIds = setOf(1))
+        val m = BackupMergePlan.of(two, phone)
+        assertEquals(listOf(1000L, 2000L), m.newPlans.map { it.id })
+        assertFalse(m.adoptPlan || m.offersPlan || m.nothingToAdd)
+
+        // Importing twice adds nothing; the plan in use can still be reviewed against the backup's.
+        val again = BackupMergePlan.of(two, phone.copy(planIds = setOf(1, 1000, 2000)))
+        assertTrue(again.nothingToAdd && again.offersPlan)
     }
 }

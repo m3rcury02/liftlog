@@ -39,9 +39,15 @@ data class EffectiveLift(
 /**
  * The plan plus the block settings: answers "what does this week look like" (SPEC 6.4).
  * The prototype hard-coded a 9-week cycle; here the phases come from `block_schedule`
- * (DECISIONS P15–P17).
+ * (DECISIONS P15–P17). [others] are the lifter's other saved plans by id: history is shared
+ * between plans, so a session is read by the plan it was done under (DECISIONS P73).
  */
-class Program(val plan: LiftPlan, val settings: ProgramSettings) {
+class Program(
+    val plan: LiftPlan,
+    val settings: ProgramSettings,
+    val planId: Long? = null,
+    private val others: Map<Long, Program> = emptyMap(),
+) {
     private val schedule = plan.blockSchedule
     private val firstWeeks = schedule?.firstBlock?.sumOf { it.weeks } ?: 0
     private val laterWeeks = schedule?.laterBlocks?.sumOf { it.weeks } ?: 0
@@ -151,13 +157,36 @@ class Program(val plan: LiftPlan, val settings: ProgramSettings) {
 
     /**
      * A deload session (SPEC 6.4): in a deload week, with no more sets than the deload gives the
-     * lift. A full session logged in a deload week still counts for progression.
+     * lift. A full session logged in a deload week still counts for progression. The cycle that
+     * counts is the one of the plan the session was done under.
      */
     fun isDeloadSession(s: SessionLog): Boolean {
+        val under = programOf(s)
+        if (under !== this) return under.isDeloadSession(s)
         val info = phaseAt(s.date) ?: return false
         if (!info.isDeload) return false
         val base = liftFor(s.exerciseId, s.dayId)?.second?.sets ?: return true
         return s.sets.size <= info.phase.sets.apply(base)
+    }
+
+    private fun programOf(s: SessionLog): Program = if (isMine(s)) this else others[s.planId] ?: this
+
+    /** Done under this plan (or before plans were told apart). */
+    fun isMine(s: SessionLog): Boolean = s.planId == null || s.planId == planId
+
+    /**
+     * The sessions of [exerciseId] that progress on this plan can be judged by: all of them,
+     * except those done under another plan that asks for a different rep range. 60 kg × 15 on a
+     * travel plan says little about 6–8 reps here. This is D2's rule, between plans (P73).
+     */
+    fun comparable(exerciseId: String, history: List<SessionLog>): List<SessionLog> {
+        val mine = history.filter { it.exerciseId == exerciseId }
+        if (others.isEmpty()) return mine
+        val ranges = plan.days.flatMap { d -> d.lifts.filter { it.exercise == exerciseId }.map { it.reps } }.toSet()
+        return mine.filter { s ->
+            val under = programOf(s)
+            under === this || under.liftFor(exerciseId, s.dayId)?.second?.let { it.reps in ranges } ?: true
+        }
     }
 
     /** The first week after this one whose phase matches, within the next 60 weeks. */

@@ -13,6 +13,10 @@ object ConversionPrompt {
     const val CHANGE_HEADING = "## WHAT TO CHANGE"
     const val ABOUT_HEADING = "## ABOUT THE LIFTER"
     const val RULES_HEADING = "## HOW TO DESIGN IT"
+    const val KNOWN_HEADING = "## KNOWN LIFTS"
+
+    /** The bundled prompt's first words: how a copy of our own message is told from an answer. */
+    const val OPENING = "You convert a training plan into JSON for the Restbell app."
 
     /** Asked of every reply the helper builds, so what the app shows from it is easy to read. */
     private const val PLAIN =
@@ -22,10 +26,11 @@ object ConversionPrompt {
      * The plan helper's prompt (DECISIONS P67, P70): the template with the current plan filled in,
      * and its last section replaced by what [r] asks for: a plan designed from the lifter's
      * answers, with rules made from them ([PlanDesign]), a plan to convert, or a change to the
-     * current plan. The lifter's answers go in ABOUT THE LIFTER in every mode.
+     * current plan. The lifter's answers go in ABOUT THE LIFTER in every mode. For [known], see
+     * [fill].
      */
-    fun build(template: String, currentPlanJson: String?, r: PlanRequest): String {
-        val filled = fill(template, currentPlanJson)
+    fun build(template: String, currentPlanJson: String?, r: PlanRequest, known: List<ExerciseDef> = emptyList()): String {
+        val filled = fill(template, currentPlanJson, known)
         val at = filled.indexOf(CONVERT_HEADING)
         if (at < 0) return filled
         val head = filled.substring(0, at)
@@ -77,11 +82,46 @@ object ConversionPrompt {
             if (problems.size > max) append("- …and ${problems.size - max} more like these.\n")
         }
 
-    /** With no current plan, the CURRENT PLAN section is removed, as its own text says to. */
-    fun fill(template: String, currentPlanJson: String?): String {
+    /**
+     * The same, for a new chat that hasn't seen the instructions or the plan: an AI app opened with
+     * a message starts one. [answer] is the text that failed the checks.
+     */
+    fun fixRequest(template: String, answer: String, problems: List<Problem>): String {
+        val rules = template.substringBefore(CURRENT_HEADING).trimEnd()
+        val json = (JsonExtractor.extract(answer) as? JsonExtractor.Found)?.json ?: return fixMessage(problems)
+        return "$rules\n\n## THE PLAN TO FIX\n\nAn earlier answer, which Restbell couldn’t use:\n\n```json\n$json\n```\n\n" +
+            "## WHAT TO DO\n\nKeep the plan as it is, ids too, except for the parts below.\n\n${fixMessage(problems)}"
+    }
+
+    /**
+     * Whether [text] has a plan in it, so a copied answer can be picked up by itself. Our own
+     * message, copied, isn't an answer even though it can carry the current plan.
+     */
+    fun isAnswer(text: String): Boolean = OPENING !in text && PLAN_FORMAT.containsMatchIn(text)
+
+    private val PLAN_FORMAT = Regex(""""format"\s*:\s*"liftplan/1"""")
+
+    /**
+     * With no current plan, the CURRENT PLAN section is removed, as its own text says to. [known]
+     * are the lifts outside the current plan (past ones, and those of the lifter's other plans):
+     * listed so the AI reuses their ids, because history belongs to the id.
+     */
+    fun fill(template: String, currentPlanJson: String?, known: List<ExerciseDef> = emptyList()): String {
         val start = template.indexOf(CURRENT_HEADING)
-        val end = template.indexOf(CONVERT_HEADING)
-        if (start < 0 || end < 0 || end < start) return template
+        val convert = template.indexOf(CONVERT_HEADING)
+        if (start < 0 || convert < 0 || convert < start) return template
+        if (known.isNotEmpty()) {
+            val list = known.joinToString("\n") { "- `${it.id}`: ${it.name} (${it.load.name.lowercase()})" }
+            val section = "$KNOWN_HEADING\n\nNot in the current plan, but the app has history for them.\n\n$list\n\n"
+            return fill(template.substring(0, convert) + section + template.substring(convert), currentPlanJson, KNOWN_HEADING)
+        }
+        return fill(template, currentPlanJson, CONVERT_HEADING)
+    }
+
+    /** Fill in or remove the CURRENT PLAN section, which ends at the heading [until]. */
+    private fun fill(template: String, currentPlanJson: String?, until: String): String {
+        val start = template.indexOf(CURRENT_HEADING)
+        val end = template.indexOf(until, start)
         if (currentPlanJson == null) return template.substring(0, start) + template.substring(end)
         val section = template.substring(start, end)
         val filled =

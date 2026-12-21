@@ -54,7 +54,13 @@ fun HelpScreen(onSetup: () -> Unit, onPlan: () -> Unit, onBack: () -> Unit) {
             Body(
                 "Restbell runs a plan for you: which lifts, how many sets and reps, and how long to rest. " +
                     "An AI app like ChatGPT or Gemini writes the plan from your answers or from your trainer’s plan, " +
-                    "and Restbell checks it before using it.",
+                    "and Restbell checks it before using it. When the AI has answered, tap Copy under its answer and come back: " +
+                    "Restbell opens the plan for you.",
+            )
+            Body(
+                "You can keep more than one plan, for example for the gym, home and travel. With two or more, the plan’s name is at " +
+                    "the top of the workout screen: tap it to switch. Each plan remembers where you were, and your lifts keep one " +
+                    "history across all of them.",
             )
             TonalButton("Make or change my plan", onPlan, Modifier.fillMaxWidth(), icon = R.drawable.ms_list_alt)
         }

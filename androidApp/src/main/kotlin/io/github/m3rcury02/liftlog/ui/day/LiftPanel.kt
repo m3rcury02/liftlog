@@ -164,7 +164,7 @@ fun LiftPanel(vm: WorkoutViewModel, day: DayModel, block: BlockModel, l: LiftMod
                             else -> LaterSetRow(i, d.reps[i])
                         }
                     }
-                    vm.errors["${day.today}|$dayId|${l.id}"]?.let {
+                    vm.error(dayId, l.id)?.let {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Sym(R.drawable.ms_warning, null, tint = c.warn, size = 20.dp)
                             Text(
@@ -280,7 +280,7 @@ private fun SavedSetRow(vm: WorkoutViewModel, dayId: String, l: LiftModel, i: In
             if (effort && s.rir != null) append(" · ${s.rir} spare")
         }
     Surface(
-        onClick = { vm.startCorrection(dayId, l, i) },
+        onClick = { vm.startCorrection(l, i) },
         shape = MaterialTheme.shapes.medium,
         color = c.goodBg,
         contentColor = c.onGoodBg,

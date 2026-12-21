@@ -87,4 +87,24 @@ class TimerPrefs(context: Context) {
     var lifterProfile: String?
         get() = prefs.getString("lifter_profile", null)
         set(v) = prefs.edit { if (v == null) remove("lifter_profile") else putString("lifter_profile", v) }
+
+    /** When a message for the AI was last sent or copied, epoch ms; 0 when no answer is expected (DECISIONS P77). */
+    var aiSentAt: Long
+        get() = prefs.getLong("ai_sent_at", 0L)
+        set(v) = prefs.edit { putLong("ai_sent_at", v) }
+
+    /** The time stamp of the last copied text that was looked at, so each is read once. */
+    var aiClipSeen: Long
+        get() = prefs.getLong("ai_clip_seen", 0L)
+        set(v) = prefs.edit { putLong("ai_clip_seen", v) }
+
+    /** What the message asked for (`PlanRequest.Mode`), until its plan is accepted. */
+    var aiMode: String?
+        get() = prefs.getString("ai_mode", null)
+        set(v) = prefs.edit { if (v == null) remove("ai_mode") else putString("ai_mode", v) }
+
+    /** The AI app used last, by package name. */
+    var aiApp: String?
+        get() = prefs.getString("ai_app", null)
+        set(v) = prefs.edit { if (v == null) remove("ai_app") else putString("ai_app", v) }
 }

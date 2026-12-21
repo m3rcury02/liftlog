@@ -100,4 +100,53 @@ class BackupCodecTest {
         assertTrue(r.ok, r.errors.toString())
         assertNull(r.backup!!.log[0].sets[0].rir)
     }
+
+    /** The real backup with a second plan, and the first log entry done on it. */
+    private fun twoPlans(): Backup {
+        val b = BackupCodec.parse(real).backup!!
+        return b.copy(
+            format = Backup.FORMAT_PLANS,
+            planId = 1000,
+            otherPlans =
+                listOf(
+                    BackupPlan(2000, BackupSettings(blockStart = "2026-10-05"), plan = b.plan!!.copy(name = "Travel")),
+                    BackupPlan(3000, removed = true, plan = b.plan!!.copy(name = "Old")),
+                ),
+            log = b.log.mapIndexed { i, e -> if (i == 0) e.copy(plan = 2000) else e },
+        )
+    }
+
+    @Test
+    fun severalPlansRoundTrip() {
+        val b = twoPlans()
+        val again = BackupCodec.parse(BackupCodec.encode(b))
+        assertTrue(again.ok, again.errors.toString())
+        assertEquals(b, again.backup)
+    }
+
+    @Test
+    fun onePlanBackupStaysInTheFirstFormat() {
+        val text = BackupCodec.encode(BackupCodec.parse(real).backup!!)
+        assertTrue("liftlog-backup/1" in text)
+        assertTrue("plan_id" !in text && "other_plans" !in text)
+        // The new keys belong to the new format only.
+        val e = errors { it["other_plans"] = mutableListOf<Any?>() }
+        assertEquals("other_plans", e.single().path)
+    }
+
+    @Test
+    fun planIdsAreChecked() {
+        val two = BackupCodec.encode(twoPlans())
+
+        fun paths(edit: (MutableMap<String, Any?>) -> Unit) = BackupCodec.parse(JsonEdit.edit(two, edit)).errors.map { it.path }
+        assertEquals(listOf("log[0].plan"), paths { it.list("log")[0].o()["plan"] = 4000 })
+        assertEquals(listOf("other_plans[1].id"), paths { it.list("other_plans")[1].o()["id"] = 1000 })
+        assertEquals(listOf("other_plans[0].notes"), paths { it.list("other_plans")[0].o()["notes"] = "x" })
+        assertEquals(listOf("plan_id"), paths { it.remove("plan_id") })
+        assertEquals(listOf("other_plans[0].plan.days"), paths { it.list("other_plans")[0].o()["plan"].o().remove("days") })
+        assertEquals(
+            listOf("other_plans[0].settings.block_start"),
+            paths { it.list("other_plans")[0].o()["settings"].o()["block_start"] = "soon" },
+        )
+    }
 }

@@ -96,4 +96,14 @@ class PlanEditsTest {
         val mine = ok(PlanEdits.editLift(plan, "A", "hack-squat", PlanEdits.LiftForm.of(squat, squatA).copy(sets = 4)))
         assertTrue(UserEdits.conflicts(mine.plan, mine.plan, mine.editedFields).isEmpty())
     }
+
+    @Test
+    fun renamingKeepsEverythingElse() {
+        val r = ok(PlanEdits.rename(plan, "  Gym plan "))
+        assertEquals(plan.copy(name = "Gym plan"), r.plan)
+        assertTrue(r.editedFields.isEmpty())
+        assertIs<PlanEdits.Refused>(PlanEdits.rename(plan, "  "))
+        assertIs<PlanEdits.Refused>(PlanEdits.rename(plan, "x".repeat(81)))
+        assertTrue(PlanValidator.validateJson(PlanValidator.encode(ok(PlanEdits.rename(plan, "x".repeat(80))).plan)).ok)
+    }
 }

@@ -4,7 +4,8 @@ Store name **Restbell** (DECISIONS P59); the code, package and file formats keep
 "liftlog" names. A gym logger for one lifter. An LLM converts a training plan into strict `liftplan/1` JSON;
 the user pastes it in, and the app runs it: next lift, weight and reps, double progression,
 block phases, progress charts, and a rest timer that rings with the screen off, in silent
-mode, with the app swiped away. That timer is why the app exists. No accounts, no server, no
+mode, with the app swiped away. That timer is why the app exists. Several plans can be saved and
+one is in use (DECISIONS P72); lift history is shared by all of them. No accounts, no server, no
 INTERNET permission.
 
 ## Where things are decided

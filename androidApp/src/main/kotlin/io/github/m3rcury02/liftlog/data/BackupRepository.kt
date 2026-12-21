@@ -8,9 +8,10 @@ import io.github.m3rcury02.liftlog.backup.BackupCheck
 import io.github.m3rcury02.liftlog.backup.BackupCodec
 import io.github.m3rcury02.liftlog.backup.BackupLogEntry
 import io.github.m3rcury02.liftlog.backup.BackupMergePlan
+import io.github.m3rcury02.liftlog.backup.BackupPlan
 import io.github.m3rcury02.liftlog.backup.BackupSet
 import io.github.m3rcury02.liftlog.backup.BackupSettings
-import io.github.m3rcury02.liftlog.plan.PlanValidator
+import io.github.m3rcury02.liftlog.engine.ProgramSettings
 import java.io.File
 import java.time.OffsetDateTime
 import java.time.temporal.ChronoUnit
@@ -23,10 +24,15 @@ data class ImportPreview(val check: BackupCheck, val merge: BackupMergePlan?)
  * deleted (DECISIONS D4, P12), and a safety copy is written first (P13).
  */
 class BackupRepository(private val db: LiftLogDatabase, private val safety: SafetyCopies) {
+    private val store = PlanStore(db)
+
     suspend fun export(now: OffsetDateTime = OffsetDateTime.now()): Backup {
         val exercises = db.exercises().all().sortedBy { it.id }.map(Mappers::backup)
-        val plan = db.plans().current()?.json?.let { PlanValidator.validateJson(it).plan }
-        val settings = db.settings().get()
+        val plans = store.all()
+        val active = plans.firstOrNull { it.active }
+        val others = plans.filter { it != active }
+        // Only a backup with several plans needs to say which plan is which.
+        val ids = if (others.isEmpty()) emptyMap() else plans.associate { it.id to it.createdAt }
         val log =
             db.log().rows()
                 .groupBy { it.sessionId to it.exerciseId }
@@ -38,17 +44,25 @@ class BackupRepository(private val db: LiftLogDatabase, private val safety: Safe
                         day = sorted[0].dayId,
                         sets = sorted.map { BackupSet(it.weightKg, it.reps, it.rir) },
                         t = sorted.maxOf { it.loggedAt },
+                        plan = ids[sorted[0].planId]?.takeIf { it != active?.createdAt },
                     )
                 }
                 .sortedWith(compareBy<BackupLogEntry> { it.date }.thenBy { it.t })
         return Backup(
+            format = if (others.isEmpty()) Backup.FORMAT else Backup.FORMAT_PLANS,
             exportedAt = now.truncatedTo(ChronoUnit.SECONDS).toString(),
-            settings = BackupSettings(settings?.blockStart, settings?.earlyDeloadWeek),
+            settings = dates(active?.settings ?: PlanStore.toProgram(db.settings().get())),
             exercises = exercises,
-            plan = plan,
+            plan = active?.plan,
+            planId = ids[active?.id],
+            otherPlans = others.map { BackupPlan(it.createdAt, dates(it.settings), it.removed, it.plan) },
             log = log,
         )
     }
+
+    private fun dates(s: ProgramSettings) = BackupSettings(s.blockStart?.toString(), s.earlyDeloadWeek?.toString())
+
+    private fun program(s: BackupSettings) = PlanStore.settings(s.blockStart, s.earlyDeloadWeek)
 
     suspend fun exportJson(): String = BackupCodec.encode(export())
 
@@ -70,16 +84,18 @@ class BackupRepository(private val db: LiftLogDatabase, private val safety: Safe
     private suspend fun existing(): BackupMergePlan.Existing {
         val rows = db.log().rows()
         val entries =
-            rows.groupBy { it.sessionId to it.exerciseId }.values.associate { sets ->
-                val s = sets.sortedBy { it.setIndex }
-                (s[0].exerciseId to s[0].date) to s.map { BackupSet(it.weightKg, it.reps, it.rir) }
-            }
-        val hasPlan = db.plans().current() != null
+            rows.groupBy { it.sessionId to it.exerciseId }.values.groupBy(
+                { it[0].exerciseId to it[0].date },
+                { sets -> sets.sortedBy { it.setIndex }.map { BackupSet(it.weightKg, it.reps, it.rir) } },
+            )
+        val plans = store.all()
+        val hasPlan = plans.isNotEmpty()
         return BackupMergePlan.Existing(
             exerciseIds = db.exercises().all().map { it.id }.toSet(),
             hasPlan = hasPlan,
             hasAnyData = hasPlan || rows.isNotEmpty() || db.settings().get() != null,
             entries = entries,
+            planIds = plans.map { it.createdAt }.toSet(),
         )
     }
 
@@ -87,37 +103,38 @@ class BackupRepository(private val db: LiftLogDatabase, private val safety: Safe
     suspend fun apply(backup: Backup, merge: BackupMergePlan, now: Long) {
         safety.write("before-import")
         db.withTransaction {
-            if (merge.adoptPlan && backup.plan != null) {
-                val plan = backup.plan!!
-                db.exercises().upsert(plan.exercises.map { Mappers.entity(it, archived = false) })
-                val id =
-                    db.plans().insert(
-                        PlanVersionEntity(
-                            importedAt = now,
-                            name = plan.name,
-                            json = PlanValidator.encode(plan),
-                            isCurrent = false,
-                            source = "backup",
-                        ),
-                    )
-                db.plans().makeCurrent(id)
-            }
-            val inPlan =
-                db.plans().current()?.json?.let {
-                    PlanValidator.validateJson(it).plan
-                }?.exercises?.map { it.id }?.toSet().orEmpty()
-            db.exercises().insertIfNew(merge.newExercises.map { Mappers.entity(it, archived = it.id !in inPlan) })
-            if (merge.adoptPlan) db.exercises().archiveAllExcept(inPlan.toList())
-
-            if (merge.adoptSettings) {
+            if (merge.adoptSettings && backup.plan == null) {
                 db.settings().upsert(
                     SettingsEntity(blockStart = backup.settings.blockStart, earlyDeloadWeek = backup.settings.earlyDeloadWeek),
                 )
             }
+            // Before the plans, so a lift is described as it was there; the plan in use then has the last word.
+            db.exercises().insertIfNew(merge.newExercises.map { Mappers.entity(it, archived = true) })
+            backup.plan?.takeIf { merge.adoptPlan }?.let {
+                val dates = if (merge.adoptSettings) program(backup.settings) else null
+                store.add(it, "backup", now, use = true, createdAt = backup.planId ?: now, settings = dates)
+            }
+            for (p in merge.newPlans) {
+                store.add(p.plan, "backup", now, use = false, createdAt = p.id, settings = program(p.settings), removed = p.removed)
+            }
+            store.syncExercises()
+
+            val plans = store.all()
+            val active = plans.firstOrNull { it.active }
+            val byStamp = plans.associate { it.createdAt to it.id }
+            // A one-plan backup doesn't say which plan here it belongs to: go by the name, else the plan in use.
+            val unnamed =
+                (
+                    plans.filter { it.plan.name == backup.plan?.name }.let { l -> l.firstOrNull { it.active } ?: l.lastOrNull() }
+                        ?: active
+                )?.id
             for (e in merge.addEntries) {
+                val planId = (e.plan ?: backup.planId)?.let { byStamp[it] } ?: unnamed
                 val sessionId =
-                    db.log().session(e.date, e.day)?.id
-                        ?: db.log().insertSession(SessionEntity(date = e.date, dayId = e.day, planVersionId = null, startedAt = e.t))
+                    db.log().session(e.date, e.day, planId)?.id
+                        ?: db.log().insertSession(
+                            SessionEntity(date = e.date, dayId = e.day, planVersionId = null, startedAt = e.t, planId = planId),
+                        )
                 db.log().insertSets(
                     e.sets.mapIndexed { i, s -> SetEntryEntity(0, sessionId, e.exercise, i, s.weightKg, s.reps, s.rir, e.t) },
                 )
