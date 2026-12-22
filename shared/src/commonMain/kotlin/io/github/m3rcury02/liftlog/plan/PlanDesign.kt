@@ -300,8 +300,6 @@ object PlanDesign {
             append("start light in week 1), and 2–4 short tips for their goal")
             if (p.goal == Goal.FIT) append(" (fat loss comes mostly from eating a little less, protein at each meal, and walking more)")
             append(". In `decisions`: your main choices and why, one short sentence each. ")
-            append("If an answer is missing, choose what suits most people like them and say so in `decisions`. ")
-            append("In `warnings`: where their answers and these rules couldn't all be met (too little time for the sets, say), ")
-            append("and what you'd ask a trainer to look at in person.")
+            append("If an answer is missing, choose what suits most people like them and say so in `decisions`.")
         }
 }

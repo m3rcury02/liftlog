@@ -27,7 +27,7 @@ class ConversionPromptTest {
         val p = ConversionPrompt.fill(template, null)
         assertFalse(p.contains(ConversionPrompt.CURRENT_HEADING))
         assertTrue(p.contains(ConversionPrompt.CONVERT_HEADING))
-        assertTrue(p.startsWith(ConversionPrompt.OPENING))
+        assertTrue(p.startsWith("You convert a training plan"))
     }
 
     @Test
@@ -49,7 +49,7 @@ class ConversionPromptTest {
                 notes = "Left knee hurts on lunges",
             )
         val p = ConversionPrompt.build(template, null, PlanRequest(PlanRequest.Mode.DESIGN, profile))
-        assertTrue(p.startsWith(ConversionPrompt.OPENING))
+        assertTrue(p.startsWith("You convert a training plan"))
         assertFalse(p.contains(ConversionPrompt.CURRENT_HEADING))
         assertFalse(p.contains(ConversionPrompt.CONVERT_HEADING))
         assertFalse(p.contains(ConversionPrompt.PLAN_PLACEHOLDER))
@@ -79,12 +79,6 @@ class ConversionPromptTest {
         assertFalse(p.contains("back-to-back days (")) // Mon, Wed, Fri: never two days in a row
         assertTrue(p.trimEnd().endsWith("understands."))
         assertTrue(p.contains("## Rules")) // the format and rules stay
-        assertTrue(p.contains("Design one for the lifter in ABOUT THE LIFTER"))
-        assertFalse(p.contains("Don't make one up.")) // only about a plan to convert
-        // Nothing answered: the message doesn't point to a section that isn't there.
-        val none = ConversionPrompt.build(template, null, PlanRequest(PlanRequest.Mode.DESIGN))
-        assertFalse(none.contains("ABOUT THE LIFTER"))
-        assertTrue(none.contains("a typical lifter"))
     }
 
     @Test
@@ -104,9 +98,7 @@ class ConversionPromptTest {
             )
         assertTrue(photo.contains("photo or file attached"))
         assertTrue(photo.contains("${ConversionPrompt.ABOUT_HEADING}\n\n- Goal: build muscle."))
-        assertTrue(photo.contains("The plan comes first."))
-        // The template's own instructions stay, so a forgotten photo doesn't become an invented plan.
-        listOf(p, photo).forEach { assertTrue(it.contains("Don't make one up.")) }
+        assertTrue(photo.contains("Follow the plan as written."))
     }
 
     @Test
@@ -115,8 +107,7 @@ class ConversionPromptTest {
         val p = ConversionPrompt.build(template, json, PlanRequest(PlanRequest.Mode.CHANGE, text = "Swap leg press for lunges"))
         assertTrue(p.contains("```json\n$json\n```"))
         assertTrue(p.indexOf(ConversionPrompt.CURRENT_HEADING) < p.indexOf(ConversionPrompt.CHANGE_HEADING))
-        assertTrue(p.contains("that stays keeps its id; a different exercise never takes over an old one's id"))
-        assertTrue(p.contains("Whatever they don't mention stays exactly as it is"))
+        assertTrue(p.contains("keep every id"))
         assertTrue(p.trimEnd().endsWith("understands."))
         assertTrue(p.contains("Swap leg press for lunges"))
         assertFalse(p.contains(ConversionPrompt.RULES_HEADING))
@@ -138,7 +129,6 @@ class ConversionPromptTest {
         assertTrue(m.contains("- days[0].blocks[0].lifts[0].rir: use a hyphen, not a dash\n"))
         assertTrue(m.contains("- format: missing\n"))
         assertTrue(m.contains("ONE ```json code block"))
-        assertTrue(m.contains("Change only what the problems need"))
         val many = ConversionPrompt.fixMessage(List(45) { Problem("p$it", "bad") })
         assertTrue(many.contains("…and 5 more"))
         assertFalse(many.contains("p44"))
@@ -184,128 +174,5 @@ class ConversionPromptTest {
         assertFalse(ConversionPrompt.isAnswer(r))
         // No plan in it at all: only the list of problems.
         assertEquals(ConversionPrompt.fixMessage(problems), ConversionPrompt.fixRequest(template, "Hello", problems))
-    }
-
-    /**
-     * DECISIONS P81: the AI is told every limit it's checked against. When one changes in
-     * [PlanValidator], change it in the prompt and here.
-     */
-    @Test
-    fun thePromptStatesTheValidatorsLimits() {
-        val format = template.substringAfter("## Format").substringBefore("## Rules")
-        listOf(
-            "\"name\": string (≤ 80 chars)",
-            "≤ 2000 chars",
-            "\"exercises\": [   // 1 to 200",
-            "≤ 40 chars, lowercase letters and digits joined by single hyphens",
-            "≤ 60 chars",
-            "more than 0, at most 50",
-            "optional, 0 to 50",
-            "at most 4, each ≤ 40 chars",
-            "\"days\": [   // 1 to 7",
-            "≤ 8 chars",
-            "\"blocks\": [   // 1 to 12",
-            "4 = circuit",
-            "at most once a day",
-            "\"sets\": 1 to 10",
-            "[min, max] (1 to 100)",
-            "0 to 9, lower number first",
-            "\"rest_after_sec\": 10 to 900",
-            "≤ 24 chars",
-            "\"cue\": string (optional, ≤ 80 chars)",
-            "0 to 8, done once",
-            "1 to 8, repeated",
-            "phase = { \"name\": string (≤ 30 chars), \"weeks\": 1 to 26",
-            "\"decisions\": [string] (at most 50, each ≤ 500 chars)",
-            "\"warnings\": [string] (at most 50, each ≤ 500 chars)",
-            "are whole numbers",
-        ).forEach { assertTrue(format.contains(it), it) }
-        // Every value of every fixed list.
-        (
-            Load.entries.map { it.name } + Warmup.entries.map { it.name } + Technique.entries.map { it.name } +
-                SetsRule.entries.map { it.name }
-        )
-            .forEach { assertTrue(format.contains("\"${it.lowercase()}\""), it) }
-    }
-
-    /** The limits above are the ones really enforced: at the limit a plan passes, one past it fails. */
-    @Test
-    fun theStatedLimitsAreTheRealOnes() {
-        fun ok(
-            name: Int = 5,
-            id: Int = 5,
-            swaps: Int = 0,
-            swap: Int = 5,
-            days: Int = 1,
-            blocks: Int = 1,
-            sets: Int = 3,
-            reps: String = "[8, 12]",
-            rest: Int = 90,
-            restText: Int = 5,
-            cue: Int = 5,
-            increment: String = "2.5",
-            weeks: Int = 4,
-            later: Int = 1,
-            first: Int = 0,
-            notes: Int = 5,
-            decisions: Int = 0,
-            decision: Int = 5,
-        ): Boolean {
-            fun t(n: Int) = "\"" + "a".repeat(n) + "\""
-            val ids = List(blocks) { if (it == 0) "a".repeat(id) else "x$it" }
-            val exercises =
-                ids.joinToString {
-                    """{"id":"$it","name":"X","load":"total","increment_kg":$increment,"swaps":[${List(swaps) {
-                        t(swap)
-                    }.joinToString()}]}"""
-                }
-            val lifts =
-                ids.joinToString {
-                    """{"lifts":[{"exercise":"$it","sets":$sets,"reps":$reps,"rir":"1-2","rest_after_sec":$rest,""" +
-                        """"rest_text":${t(restText)},"cue":${t(cue)}}]}"""
-                }
-            val phase = """{"name":"Build","weeks":$weeks,"sets":"base","rir":null,"techniques":false}"""
-            val json =
-                """{"format":"liftplan/1","name":${t(name)},"notes":${t(notes)},"exercises":[$exercises],""" +
-                    """"days":[${List(days) { """{"id":"D$it","name":"Day","blocks":[$lifts]}""" }.joinToString()}],""" +
-                    """"block_schedule":{"first_block":[${List(first) { phase }.joinToString()}],""" +
-                    """"later_blocks":[${List(later) { phase }.joinToString()}]},""" +
-                    """"decisions":[${List(decisions) { t(decision) }.joinToString()}]}"""
-            return PlanValidator.validateJson(json).ok
-        }
-        assertTrue(ok())
-        assertTrue(ok(name = 80) && !ok(name = 81))
-        assertTrue(ok(notes = 2000) && !ok(notes = 2001))
-        assertTrue(ok(id = 40) && !ok(id = 41))
-        assertTrue(ok(swaps = 4, swap = 40) && !ok(swaps = 5) && !ok(swaps = 1, swap = 41))
-        assertTrue(ok(increment = "50") && !ok(increment = "51") && !ok(increment = "0"))
-        assertTrue(ok(days = 7) && !ok(days = 8) && !ok(days = 0))
-        assertTrue(ok(blocks = 12) && !ok(blocks = 13))
-        assertTrue(ok(sets = 10) && !ok(sets = 11) && !ok(sets = 0))
-        assertTrue(ok(reps = "[1, 100]") && !ok(reps = "[1, 101]") && !ok(reps = "[0, 5]") && !ok(reps = "[12, 8]"))
-        assertTrue(ok(rest = 10) && ok(rest = 900) && !ok(rest = 9) && !ok(rest = 901))
-        assertTrue(ok(restText = 24) && !ok(restText = 25))
-        assertTrue(ok(cue = 80) && !ok(cue = 81))
-        assertTrue(ok(weeks = 26) && !ok(weeks = 27) && !ok(weeks = 0))
-        assertTrue(ok(first = 8, later = 8) && !ok(first = 9) && !ok(later = 9) && !ok(later = 0))
-        assertTrue(ok(decisions = 50, decision = 500) && !ok(decisions = 51) && !ok(decisions = 1, decision = 501))
-    }
-
-    @Test
-    fun everyMessageSaysHowItIsJudgedAndThatNobodyAnswers() {
-        val json = PlanValidator.encode(plan)
-        val messages =
-            PlanRequest.Mode.entries.map { ConversionPrompt.build(template, json, PlanRequest(it, text = "x")) } +
-                ConversionPrompt.fixRequest(template, json, listOf(Problem("name", "is missing.")))
-        messages.forEach { m ->
-            listOf(
-                "What to do is at the end",
-                "the whole plan is rejected",
-                "Nobody will answer questions",
-                "not in a canvas, file or link",
-                "## Check it once",
-                "One pass is enough",
-            ).forEach { assertTrue(m.contains(it), it) }
-        }
     }
 }

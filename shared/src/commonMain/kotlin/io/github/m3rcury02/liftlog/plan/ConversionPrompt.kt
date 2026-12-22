@@ -16,84 +16,68 @@ object ConversionPrompt {
     const val KNOWN_HEADING = "## KNOWN LIFTS"
 
     /** The bundled prompt's first words: how a copy of our own message is told from an answer. */
-    const val OPENING = "You write a strength-training plan as JSON for the Restbell app."
+    const val OPENING = "You convert a training plan into JSON for the Restbell app."
 
     /** Asked of every reply the helper builds, so what the app shows from it is easy to read. */
     private const val PLAIN =
         "Write `notes`, `cue`s, `decisions` and `warnings` in short, simple English that someone new to the gym understands."
 
     /**
-     * The plan helper's prompt (DECISIONS P67, P70, P81): the template with the current plan filled
-     * in, and its last section replaced by what [r] asks for: a plan designed from the lifter's
+     * The plan helper's prompt (DECISIONS P67, P70): the template with the current plan filled in,
+     * and its last section replaced by what [r] asks for: a plan designed from the lifter's
      * answers, with rules made from them ([PlanDesign]), a plan to convert, or a change to the
-     * current plan. Each says what a good answer is and leaves the rest to the AI. The lifter's
-     * answers go in ABOUT THE LIFTER in every mode. For [known], see [fill].
+     * current plan. The lifter's answers go in ABOUT THE LIFTER in every mode. For [known], see
+     * [fill].
      */
     fun build(template: String, currentPlanJson: String?, r: PlanRequest, known: List<ExerciseDef> = emptyList()): String {
         val filled = fill(template, currentPlanJson, known)
         val at = filled.indexOf(CONVERT_HEADING)
         if (at < 0) return filled
+        val head = filled.substring(0, at)
         val about = PlanDesign.about(r.profile)
         val aboutBlock = if (about.isEmpty()) "" else "\n\n$ABOUT_HEADING\n\n" + about.joinToString("\n") { "- $it" }
-        val task =
+        val tail =
             when (r.mode) {
-                PlanRequest.Mode.CONVERT -> convert(filled.substring(at), r, aboutBlock)
-                PlanRequest.Mode.DESIGN -> design(r, aboutBlock)
-                PlanRequest.Mode.CHANGE -> change(r, aboutBlock)
+                PlanRequest.Mode.CONVERT -> {
+                    val text = r.text.trim().ifEmpty { "(The plan is in the photo or file attached to this message.)" }
+                    val use =
+                        if (about.isEmpty()) {
+                            ""
+                        } else {
+                            "\n\nFollow the plan as written. Use ABOUT THE LIFTER only to choose between options the plan gives, " +
+                                "and add a warning where something in the plan doesn't suit them."
+                        }
+                    "$CONVERT_HEADING\n\n$text$aboutBlock$use\n\n$PLAIN"
+                }
+                PlanRequest.Mode.DESIGN ->
+                    "$DESIGN_HEADING\n\n" +
+                        "There is no plan to convert. Design a plan made for this lifter from ABOUT THE LIFTER, following " +
+                        "HOW TO DESIGN IT, then write it in the format above. The rules above on ids, rest and load still apply; " +
+                        "HOW TO DESIGN IT replaces the rules about converting. ABOUT THE LIFTER comes first where they disagree." +
+                        aboutBlock +
+                        "\n\n$RULES_HEADING\n\n" +
+                        PlanDesign.rules(r.profile).mapIndexed { i, rule -> "${i + 1}. $rule" }.joinToString("\n") +
+                        "\n\n$PLAIN"
+                PlanRequest.Mode.CHANGE ->
+                    "$CHANGE_HEADING\n\n" +
+                        "Change the CURRENT PLAN above as the lifter asks below. Keep everything else the same, and keep " +
+                        "every id. Return the whole updated plan. Record what you changed in `decisions`." +
+                        (if (about.isEmpty()) "" else " Keep the plan suited to them (ABOUT THE LIFTER), above all any pain or health.") +
+                        "\n\n" +
+                        r.text.trim().ifEmpty { "(The lifter will say what to change after this message.)" } +
+                        aboutBlock + "\n\n$PLAIN"
             }
-        return filled.substring(0, at) + task + "\n\n$PLAIN\n"
+        return head + tail + "\n"
     }
-
-    /** [section] is the template's own PLAN TO CONVERT, so its instructions are written once. */
-    private fun convert(section: String, r: PlanRequest, aboutBlock: String): String {
-        val text = r.text.trim().ifEmpty { "(The plan is in the photo or file attached to this message.)" }
-        val use =
-            if (aboutBlock.isEmpty()) {
-                ""
-            } else {
-                "\n\nThe plan comes first. Use ABOUT THE LIFTER only to choose between options the plan gives, " +
-                    "and add a warning where something in the plan doesn't suit them."
-            }
-        return section.trimEnd().replace(PLAN_PLACEHOLDER, text) + aboutBlock + use
-    }
-
-    private fun design(r: PlanRequest, aboutBlock: String): String {
-        val who = if (aboutBlock.isEmpty()) "a typical lifter, because this one gave no answers" else "the lifter in ABOUT THE LIFTER"
-        return "$DESIGN_HEADING\n\n" +
-            "There is no plan to convert. Design one for $who, and write it in the format above.\n\n" +
-            "A good plan is one this lifter can do exactly as written: in the time they have, with the equipment they have, " +
-            "without making any pain or health problem worse, and with enough work for their goal. HOW TO DESIGN IT gives the " +
-            "numbers to keep to. Inside them, the exercises and how they fit together are yours to choose. The rules above on " +
-            "ids, rest and load still apply; the others are about converting." +
-            (if (aboutBlock.isEmpty()) "" else " Where ABOUT THE LIFTER and HOW TO DESIGN IT disagree, the lifter comes first.") +
-            aboutBlock +
-            "\n\n$RULES_HEADING\n\n" +
-            PlanDesign.rules(r.profile).mapIndexed { i, rule -> "${i + 1}. $rule" }.joinToString("\n")
-    }
-
-    private fun change(r: PlanRequest, aboutBlock: String): String =
-        "$CHANGE_HEADING\n\n" +
-            "Change the CURRENT PLAN above as the lifter asks below, and return the whole updated plan. Whatever they don't " +
-            "mention stays exactly as it is: exercises, sets, reps, rest, order, schedule and notes. Every exercise and day " +
-            "that stays keeps its id; a different exercise never takes over an old one's id. If their change forces another " +
-            "one (a day gets too long, say), make the smallest one that works. Say everything you changed in `decisions`." +
-            (if (aboutBlock.isEmpty()) "" else " Keep the plan suited to them (ABOUT THE LIFTER), above all any pain or health.") +
-            "\n\n" +
-            r.text.trim().ifEmpty { "(The lifter writes what to change in their next message. Wait for it.)" } +
-            aboutBlock
 
     /**
      * What to send back to the AI when its reply didn't pass the checks: every problem, and
-     * a request for the whole plan again. It points back to the format and rules, which the chat
-     * already has. At most [max] problems, then a count of the rest.
+     * a request for the whole plan again. At most [max] problems, then a count of the rest.
      */
     fun fixMessage(problems: List<Problem>, max: Int = 40): String =
         buildString {
-            append("Restbell’s check rejected this plan. Fix the problems below and send the whole corrected plan again, ")
-            append("as ONE ```json code block. The same format and rules apply. Change only what the problems need: ")
-            append("everything else, ids included, stays exactly as it is.\n\n")
-            append("The list may not be complete, so fix the same mistake wherever else it appears. ")
-            append("Places are counted from 0: `days[0]` is the first day.\n\n")
+            append("Restbell couldn’t use your reply. Fix these problems and send the whole corrected plan again, ")
+            append("as ONE ```json code block in the liftplan/1 format, following the same rules:\n\n")
             problems.take(max).forEach { append("- $it\n") }
             if (problems.size > max) append("- …and ${problems.size - max} more like these.\n")
         }
@@ -106,7 +90,7 @@ object ConversionPrompt {
         val rules = template.substringBefore(CURRENT_HEADING).trimEnd()
         val json = (JsonExtractor.extract(answer) as? JsonExtractor.Found)?.json ?: return fixMessage(problems)
         return "$rules\n\n## THE PLAN TO FIX\n\nAn earlier answer, which Restbell couldn’t use:\n\n```json\n$json\n```\n\n" +
-            "## WHAT TO DO\n\n${fixMessage(problems)}"
+            "## WHAT TO DO\n\nKeep the plan as it is, ids too, except for the parts below.\n\n${fixMessage(problems)}"
     }
 
     /**
