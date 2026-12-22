@@ -143,3 +143,8 @@ Export a backup first (Settings → Export backup), then install over the old bu
 - [ ] Export a backup with two plans; on the debug app or another phone, import it: both plans arrive.
 - [ ] Send a plan file (.json) to yourself in WhatsApp or Drive and tap it: Restbell is offered.
 - [ ] Share an answer from ChatGPT to Restbell: if a link arrives, Restbell explains to use Copy.
+- [ ] The prompts (P81), in each AI app you use: ask for a new plan, then for a change that swaps one
+      lift. Both pass the check first time, nothing you didn't mention has changed, and the new lift
+      is listed as new, not as the old one renamed.
+- [ ] "I already have a plan" with the box empty and no photo attached: the AI asks for the plan
+      instead of making one up.

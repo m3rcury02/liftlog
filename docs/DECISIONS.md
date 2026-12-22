@@ -552,7 +552,7 @@ deobfuscates crashes without a separate upload; the API refuses one for a bundle
 uploaded anyway.
 
 **P80. Release 1.1.0 (versionCode 2)** (asked for by the owner, 2026-12-22): several plans and the
-one-copy AI hand-off (P72–P78). Unless the owner says otherwise it goes to internal testing first,
+one-copy AI hand-off (P72–P78), with the reworked prompts (P81). Unless the owner says otherwise it goes to internal testing first,
 because it's the first release that migrates the database, and to the closed test once the owner
 has updated their own phone over 1.0.0 and found their plan and history intact. Its "What's new" text is in
 `docs/release/whats-new.md`. The privacy policy on `main` must be the 21 December version before
@@ -561,3 +561,27 @@ explained. Not in this release: the unmerged branches `ccr-6eaee5c7-pmhalt` (rea
 skip a lift, report a problem, backup reminder) and `claude/serene-hopper-wx6puc` (another
 version of the AI hand-off, and the end of the offline rule). Both number their decisions from
 P72, so they need new numbers when merged.
+
+**P81. The prompts say how the answer is judged** (asked for by the owner, 2026-12-22, after
+a December 2026 prompting guide on claude.dev). The messages go to whichever AI app the lifter
+has, often a free one, so only the advice that helps any model was taken:
+- *Give it the full problem and the pass list.* The prompt says what happens to the answer (a
+  program rejects the whole plan over one wrong value, then the lifter trains from it) and states
+  every limit in `PlanValidator`. Several were missing, so an AI could fail on a rule it had never
+  been told. A test tries the limits on the validator and looks for them in the prompt. The
+  wording started from the 14 December branch (`claude/serene-hopper-wx6puc`).
+- *Say that nobody will answer questions.* The one exception: a plan to convert that isn't there.
+  The AI asks for it instead of making one up.
+- *Say how much to check.* One pass over a short list before answering, and no text about it.
+- *Whatever isn't mentioned stays as it is.* For a change and for a fix. "Keep every id" became
+  "a different exercise never takes over an old one's id": swapping leg press for lunges must not
+  give the lunges the leg press's history.
+- *Point back to the rules instead of repeating them.* The fix message for the same chat.
+- *Ask what doesn't match up.* Converting did already; designing now also asks where the answers
+  and the rules couldn't all be met.
+- One opening for all four jobs. "You convert a training plan" also stood above a request to
+  design one.
+Not taken: leaving the "how" open. The article gives a strong model a goal and lets it find the
+way; P70's numbers (sets, reps, rest, pain advice) stay, because they make every AI build the same
+kind of plan, and they keep it careful for beginners and people with health problems. Also not taken:
+subagents, long runs, second review rounds and API settings, which a chat app doesn't offer.
