@@ -1,13 +1,91 @@
 # Prompts for Claude Code
 
-Paste these one at a time, in order. Don't start the next until the current one is done,
-tested on your phone where it says so, and committed. Start each in a fresh conversation
-(`/clear`) once a milestone is committed. The spec carries the context, so nothing is lost.
+For the owner. The first half is for new work: copy the one that fits, fill in the blanks, delete
+what you don't need. The second half is the nine prompts the app was built from, all finished.
 
-Before prompt 0: create an empty folder, put the contents of this kit in it
-(`SPEC.md`, `reference/`, `examples/`, `prompts/`), run `git init`, and open Claude Code there.
+What they have in common: they say what a good result is and how you'll judge it, say what must
+stay the same, and leave how to get there to Claude. The rules that hold every time (tests,
+decisions, commits) are in `CLAUDE.md`, so they aren't repeated here.
+
+## A new feature
+
+```
+I want: …
+Because: …
+I'll judge it by: … (things I can see or try, like "I can switch plans in two taps" or
+"my history is still there after the update")
+Must stay the same: …
+How you do it is up to you. If something here doesn't hold up, tell me before you build it.
+```
+
+## Something is wrong
+
+```
+What I did: …
+What happened: …
+What I expected: …
+Phone and Android version: …
+Find the cause first and show it with a failing test, then fix the cause. Change nothing else.
+```
+Attach the screenshot instead of describing it. For a crash, ask how to get the logcat output.
+
+## A screen should look or work differently
+
+```
+Here is a screenshot of the screen as it is, with my changes marked on it. Whatever I haven't
+marked stays as it is. Show me before and after, in light and dark.
+```
+A photo of a sketch on paper works too.
+
+## The second round
+
+The first result is a draft, so plan on one follow-up. Say what to change, not "improve it":
+```
+Good. Now:
+1. … (for example "the weight has to be readable from arm's length")
+2. …
+Keep everything else as it is. The things I judge it by are the same as before.
+```
+For something many people will see, add: "Then have a fresh subagent look at it like a picky
+first-time user, and fix what it finds. One round." That uses more of your usage limit.
+
+## Something is slow
+
+```
+… is slow. Measure it first, then fix the biggest cause. Keep a change only if it's clearly
+faster and every test still passes. Show me the times before and after.
+```
+
+## Several sources that should agree
+
+```
+Compare … with … Tell me what doesn't match up before you change anything.
+```
+Good for a trainer's plan against the imported one, or SPEC.md against the app.
+
+## A release
+
+```
+Release what's on main to internal testing, following docs/release/README.md. Tell me what
+changed since the last version, what hasn't been tried on a phone, and what only I can do.
+```
+
+## Tips
+- One task per conversation; `/clear` in between. What matters is in the documents.
+- Say how much checking you want when it isn't obvious: "quick fix, one test run is enough", or
+  "check this as much as you need to".
+- For a long task, give a time: "aim for about 60 minutes". It may stop before it's finished, so ask
+  what's left.
+- Start at medium effort. Low is fine for something you can check at a glance.
+- If Claude drifts from the spec, say "Re-read SPEC.md section X and fix the differences" rather
+  than describing the fix yourself.
+- Test `prompts/plan-import-prompt.md` in an AI app with a real plan whenever it changes.
 
 ---
+
+# The prompts v1 was built from (finished, December 2026)
+
+Kept as a record. They were pasted one at a time, in order, each in a fresh conversation.
 
 ## 0. Plan (use plan mode: Shift+Tab until it says "plan mode")
 
@@ -141,13 +219,3 @@ exact-alarm and foreground service declarations with the justification text, sto
 draft, and a checklist for the 12-tester / 14-day closed test. Run a final pass over the whole
 app for crashes, accessibility and data safety (no destructive migrations, no log deletion).
 ```
-
----
-
-## Tips
-- If Claude Code drifts from the spec, say "Re-read SPEC.md section X and fix the
-  differences" rather than describing the fix yourself.
-- When something breaks on your phone, paste the exact steps and what happened. For crashes,
-  ask it how to get the logcat output and paste that.
-- Keep the conversion prompt honest: test prompts/plan-import-prompt.md in Claude or ChatGPT
-  with one of your research reports before milestone 6, and refine it there.
