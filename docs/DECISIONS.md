@@ -533,3 +533,31 @@ Restbell, or one tapped in a chat or file manager. Only `content://` addresses a
 2 MB, and the text goes through the same checks as a pasted answer. Restbell offers itself for
 `application/json` only, not for every text file. A backup opened this way is recognised and
 points to Settings → Import backup.
+
+### Added for the Play release (asked for by the owner, 2026-12-15)
+**P79. Play upload key, API access and store graphics.** (Was P74 on its own branch.)
+Restbell is on the owner's own Play developer account, the same one as Rupo. The first bundle (1.0.0, versionCode 1, built from `main`) went to internal
+testing by hand, as Play requires for a new app. Its upload key was made in a cloud session:
+alias `upload`, certificate SHA-256
+`A5:D6:56:38:25:16:54:AB:76:63:C0:14:B6:81:C5:0E:4E:DE:F7:06:A3:58:AA:F1:EB:48:38:CE:F5:86:B2:66`.
+The owner keeps the key and password, and adds them to the cloud environment as
+`RESTBELL_UPLOAD_KEYSTORE_B64` and `RESTBELL_UPLOAD_PASSWORD` for sessions that sign updates;
+never in the repo. Cloud
+sessions reach the Play Developer API with Rupo's service account (`rupo-publisher@…`, key in
+`PLAY_PUBLISHER_KEY_B64`). It needs app permissions on Restbell for the testing tracks and the
+store listing, and is not given production release rights. The store listing text is `docs/release/store-listing.md`; its phone
+screenshots come from `Screenshots.store*` (1080 × 1920, Play refuses a long side over twice the
+short one). R8's mapping file travels inside the bundle (`BUNDLE-METADATA`), so Play
+deobfuscates crashes without a separate upload; the API refuses one for a bundle already
+uploaded anyway.
+
+**P80. Release 1.1.0 (versionCode 2)** (asked for by the owner, 2026-12-22): several plans and the
+one-copy AI hand-off (P72–P78). Unless the owner says otherwise it goes to internal testing first,
+because it's the first release that migrates the database, and to the closed test once the owner
+has updated their own phone over 1.0.0 and found their plan and history intact. Its "What's new" text is in
+`docs/release/whats-new.md`. The privacy policy on `main` must be the 21 December version before
+testers get it: it's the one the Play listing links to, and it's where the clipboard reading is
+explained. Not in this release: the unmerged branches `ccr-6eaee5c7-pmhalt` (ready-made plans,
+skip a lift, report a problem, backup reminder) and `claude/serene-hopper-wx6puc` (another
+version of the AI hand-off, and the end of the offline rule). Both number their decisions from
+P72, so they need new numbers when merged.

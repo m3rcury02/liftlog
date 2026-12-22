@@ -49,8 +49,8 @@ android {
         minSdk = 26
         targetSdk = 37
         // Bump both for every Play upload: versionCode must always increase.
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
     }
 
     signingConfigs {
