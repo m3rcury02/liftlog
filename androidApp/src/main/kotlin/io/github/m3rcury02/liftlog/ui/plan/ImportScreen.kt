@@ -24,8 +24,11 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -44,6 +47,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.m3rcury02.liftlog.R
 import io.github.m3rcury02.liftlog.data.PlanFile
+import io.github.m3rcury02.liftlog.plan.ConversionPrompt
+import io.github.m3rcury02.liftlog.plan.PastedAnswer
 import io.github.m3rcury02.liftlog.plan.PlanDiff
 import io.github.m3rcury02.liftlog.ui.common.Body
 import io.github.m3rcury02.liftlog.ui.common.BrandButton
@@ -149,20 +154,9 @@ private fun PasteStep(vm: PlanViewModel, snackbar: SnackbarHostState) {
         icon = R.drawable.ms_checklist,
         enabled = vm.pasted.isNotBlank(),
     )
-    if (vm.problems.isNotEmpty() && vm.notAnAnswer) {
-        TitledCard("That isn’t a plan · nothing was changed", icon = R.drawable.ms_warning, tone = Tone.WARN) {
-            Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) { vm.problems.forEach { Body(it.message) } }
-        }
-    } else if (vm.problems.isNotEmpty()) {
+    vm.trouble?.let { Trouble(vm, it, ::say) }
+    if (vm.problems.isNotEmpty()) {
         val n = vm.problems.size
-        TitledCard("Ask the AI to fix it", icon = R.drawable.ms_auto_awesome, tone = Tone.BRAND) {
-            Body(
-                "The answer has $n ${if (n == 1) "mistake" else "mistakes"}, so nothing was changed. " +
-                    "This happens sometimes. Send it back with the list of mistakes, then copy the new answer and come back.",
-            )
-            // Sending opens a new chat, so that message carries the plan; the copy is for the chat that wrote it.
-            SendToAi(vm, vm::fixRequest, null, ::say, copy = vm::fixMessage, copyLabel = "Copy for the same chat", tag = "fix")
-        }
         TitledCard(
             "$n ${if (n == 1) "mistake" else "mistakes"} found · nothing was changed",
             icon = R.drawable.ms_warning,
@@ -186,6 +180,85 @@ private fun PasteStep(vm: PlanViewModel, snackbar: SnackbarHostState) {
                 }
             }
             Muted("For the AI: these are the parts it needs to fix. You don’t need to understand them.")
+        }
+    }
+}
+
+/** Why the paste can't be used, and the one step that fixes it (DECISIONS P82). */
+@Composable
+private fun Trouble(vm: PlanViewModel, kind: PastedAnswer.Kind, say: (String) -> Unit) {
+    val copyTip = "In the AI app, tap Copy under the answer (two small squares), then come back here."
+
+    @Composable
+    fun Card(
+        title: String,
+        @DrawableRes icon: Int,
+        tone: Tone,
+        text: String,
+        more: @Composable () -> Unit = {},
+    ) =
+        TitledCard(title, Modifier.testTag("trouble-${kind.name.lowercase()}"), icon = icon, tone = tone) {
+            Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) { Body(text) }
+            more()
+        }
+    when (kind) {
+        PastedAnswer.Kind.EMPTY -> Card("Nothing to check yet", R.drawable.ms_content_paste, Tone.WARN, copyTip)
+        PastedAnswer.Kind.OWN_MESSAGE ->
+            Card(
+                "This is Restbell’s message, not the answer",
+                R.drawable.ms_warning,
+                Tone.WARN,
+                "Paste it into the AI app and send it. When the AI has finished, tap Copy under its answer (two small " +
+                    "squares), then come back here.",
+            )
+        PastedAnswer.Kind.LINK ->
+            Card("This is a link, not the answer", R.drawable.ms_warning, Tone.WARN, "Restbell can’t open links. $copyTip")
+        PastedAnswer.Kind.BACKUP ->
+            Card(
+                "This is a backup, not a plan",
+                R.drawable.ms_warning,
+                Tone.WARN,
+                "It’s a Restbell backup, with your history in it. Bring it in with Settings → Import backup.",
+            )
+        PastedAnswer.Kind.NO_PLAN ->
+            Card(
+                "There’s no plan in this answer",
+                R.drawable.ms_auto_awesome,
+                Tone.BRAND,
+                "The AI asked you something, or wrote the plan as ordinary text. Nothing was changed. Send it this " +
+                    "message to get the plan:",
+            ) { SendToSameChat(vm, { ConversionPrompt.PLAN_NOW_MESSAGE }, say, tag = "plan-now") }
+        PastedAnswer.Kind.CUT_OFF ->
+            Card(
+                "The answer was cut off",
+                R.drawable.ms_auto_awesome,
+                Tone.BRAND,
+                "The end of the plan is missing, so nothing was changed. If the AI is still writing, wait and copy the " +
+                    "answer again. If it stopped, send it this message:",
+            ) { SendToSameChat(vm, { ConversionPrompt.CUT_OFF_MESSAGE }, say, tag = "cut-off") }
+        PastedAnswer.Kind.MISTAKES -> {
+            val n = vm.problems.size
+            var newChat by remember { mutableStateOf(false) }
+            Card(
+                "Ask the AI to fix it",
+                R.drawable.ms_auto_awesome,
+                Tone.BRAND,
+                "The answer has $n ${if (n == 1) "mistake" else "mistakes"}, so nothing was changed. This happens " +
+                    "sometimes. Send the AI the list of mistakes:",
+            ) {
+                SendToSameChat(vm, vm::fixMessage, say, tag = "fix")
+                if (newChat) {
+                    Muted("For a new chat, the message also has the instructions and the plan in it.")
+                    SendToAi(vm, vm::fixRequest, null, say, tag = "fix-new")
+                } else {
+                    TonalButton(
+                        "Can’t find the chat? Start a new one",
+                        { newChat = true },
+                        Modifier.fillMaxWidth().testTag("fix-new-chat"),
+                        icon = R.drawable.ms_add,
+                    )
+                }
+            }
         }
     }
 }

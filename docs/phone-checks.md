@@ -113,8 +113,8 @@ Best done with someone who has never seen the app, on their phone, without help 
       your equipment, fit your minutes (check the estimate on My plan), avoid your sore area, and
       explain its choices in "Notes from the AI"? Paste anything odd back to Claude Code.
 - [ ] Leave the helper and open it again: your answers are still there.
-- [ ] Make the AI's answer wrong on purpose (delete a line): "Ask the AI to fix it" sends the
-      list of problems; the AI's next answer passes.
+- [ ] Make the AI's answer wrong on purpose (delete a line): "Ask the AI to fix it" copies
+      the list of problems for the same chat; the AI's next answer passes.
 - [ ] Leave Restbell for a few minutes in the AI app: when you come back, the helper still has
       your answers.
 - [ ] Logging: the reps box is already filled with the target, so a set done as planned is one
@@ -143,3 +143,14 @@ Export a backup first (Settings → Export backup), then install over the old bu
 - [ ] Export a backup with two plans; on the debug app or another phone, import it: both plans arrive.
 - [ ] Send a plan file (.json) to yourself in WhatsApp or Drive and tap it: Restbell is offered.
 - [ ] Share an answer from ChatGPT to Restbell: if a link arrives, Restbell explains to use Copy.
+- [ ] The prompts (P81), in each AI app you use: ask for a new plan, then for a change that swaps one
+      lift. Both pass the check first time, nothing you didn't mention has changed, and the new lift
+      is listed as new, not as the old one renamed.
+- [ ] "I already have a plan" with the box empty and no photo attached: the AI asks for the plan
+      instead of making one up.
+- [ ] Free ChatGPT and free Gemini (P82), signed in without a paid plan. In each: ask for a new plan.
+      Does the message arrive as text or as a file? Does the answer pass the first time?
+- [ ] In the same two: change your current plan. It's a long message; note whether ChatGPT refuses it
+      after a few in one day.
+- [ ] Copy an answer while the AI is still writing: Restbell says it was cut off. Tap "Copy the message
+      and open …": the same chat is open, not a new one.

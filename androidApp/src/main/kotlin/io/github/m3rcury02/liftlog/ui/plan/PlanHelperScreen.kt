@@ -297,7 +297,8 @@ fun PlanHelperScreen(vm: PlanViewModel, onReview: () -> Unit, onBack: () -> Unit
                     Field(text, { text = it }, "Your plan", "Day 1: Squat 3 × 8, Bench press 3 × 10…", "helper-text", minLines = 6)
                     TipRow(
                         R.drawable.ms_lightbulb,
-                        "On paper or in a photo? Leave this empty. In the AI app, attach the photo to the message before you send it.",
+                        "On paper or in a photo? Leave this empty. In the AI app, attach the photo to the message before you send it. " +
+                            "Free AI apps take only a few photos a day.",
                     )
                     Field(
                         profile.notes,

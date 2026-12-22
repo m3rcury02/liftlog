@@ -39,6 +39,9 @@ object Links {
             "ai.x.grok" to "Grok",
         )
 
+    /** The two AI apps offered to a lifter who has none; both have a free version. */
+    val FREE_AI_APPS = AI_APPS.take(2)
+
     private fun message(text: String) = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
 
     /** The AI apps installed here, with [last] (the one used last) first. */
@@ -66,6 +69,14 @@ object Links {
         } catch (_: SecurityException) {
             false
         }
+
+    /** Opens [app] where the lifter left it, usually the same chat. */
+    fun reopenAiApp(context: Context, app: AiApp): Boolean = openAiApp(context, app.copy(takesText = false), "")
+
+    /** The Play Store page of the app [packageName], in the Play Store or else the browser. */
+    fun openStore(context: Context, packageName: String): Boolean =
+        open(context, Uri.parse("market://details?id=$packageName")) ||
+            open(context, Uri.parse("https://play.google.com/store/apps/details?id=$packageName"))
 
     /** The share sheet with [text], e.g. to send the plan prompt to ChatGPT or Gemini. */
     fun shareText(context: Context, text: String, title: String): Boolean =

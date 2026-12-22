@@ -217,7 +217,7 @@ object PlanDesign {
                 if (techniques(p)) {
                     "Techniques (`drop`, `myo`, `partials`) only on the last set of 1–2 small lifts per workout, never on big lifts."
                 } else {
-                    "No techniques: `technique` \"none\" everywhere."
+                    "No techniques: leave `technique` out."
                 },
             )
         }
@@ -227,7 +227,7 @@ object PlanDesign {
     private fun order(p: LifterProfile): String {
         val minutes = p.minutes ?: 60
         return "**Order and time.** Big lifts first, then smaller ones, core last. A `ramp` warm-up on each workout's first big " +
-            "lift, otherwise `none`. Each workout must fit about $minutes min" +
+            "lift, no `warmup` on the others. Each workout must fit about $minutes min" +
             (if (p.minutes == null) " (time not given)" else "") +
             " by the app's estimate: all rest timers + 45 s per set + 3 min per `ramp` and 1 min per `light` warm-up. Check every " +
             "day; if one is over, cut sets or pair lifts for different muscles as supersets."
@@ -241,8 +241,8 @@ object PlanDesign {
         val build = if (p.experience == Experience.LONG) 4 else 5
         return buildString {
             append("**Phases.** Use a `block_schedule` with phases named in plain words. `first_block`: ")
-            if (p.returning) append("\"Easy start\" 2 weeks (sets \"cap2\", rir \"3\", techniques false, hold_load false), ")
-            append("\"Build\" 4 weeks (sets \"base\", rir null, techniques $tech, hold_load false), ")
+            if (p.returning) append("\"Easy start\" 2 weeks (sets \"cap2\", rir \"3\", techniques false), ")
+            append("\"Build\" 4 weeks (sets \"base\", rir null, techniques $tech), ")
             append("\"Easy week\" 1 week (sets \"half\", rir \"3-4\", techniques false, hold_load true). ")
             append("`later_blocks`: \"Build\" $build weeks and \"Easy week\" 1 week, the same way.")
         }
@@ -300,6 +300,7 @@ object PlanDesign {
             append("start light in week 1), and 2–4 short tips for their goal")
             if (p.goal == Goal.FIT) append(" (fat loss comes mostly from eating a little less, protein at each meal, and walking more)")
             append(". In `decisions`: your main choices and why, one short sentence each. ")
-            append("If an answer is missing, choose what suits most people like them and say so in `decisions`.")
+            append("In `warnings`: where their answers and these rules couldn't all be met (too little time for the sets, say), ")
+            append("and what you'd ask a trainer to look at in person.")
         }
 }

@@ -17,6 +17,7 @@ import io.github.m3rcury02.liftlog.plan.ConversionPrompt
 import io.github.m3rcury02.liftlog.plan.ExerciseDef
 import io.github.m3rcury02.liftlog.plan.LiftPlan
 import io.github.m3rcury02.liftlog.plan.LifterProfile
+import io.github.m3rcury02.liftlog.plan.PastedAnswer
 import io.github.m3rcury02.liftlog.plan.PlanDiff
 import io.github.m3rcury02.liftlog.plan.PlanEdits
 import io.github.m3rcury02.liftlog.plan.PlanRemap
@@ -162,8 +163,8 @@ class PlanViewModel(
     var pasted by mutableStateOf("")
     var problems by mutableStateOf<List<Problem>>(emptyList())
 
-    /** What was pasted isn't an answer at all (a link, a backup), so there's nothing for the AI to fix. */
-    var notAnAnswer by mutableStateOf(false)
+    /** Why the last paste can't be used (DECISIONS P82), or null. [problems] go with a plan that has mistakes. */
+    var trouble by mutableStateOf<PastedAnswer.Kind?>(null)
         private set
     private var origin = Origin.ANSWER
     var review by mutableStateOf<Review?>(null)
@@ -176,6 +177,7 @@ class PlanViewModel(
     fun startImport(text: String = "", from: Origin = Origin.ANSWER) {
         pasted = text
         problems = emptyList()
+        trouble = null
         review = null
         origin = from
         if (text.isNotBlank()) check()
@@ -183,9 +185,10 @@ class PlanViewModel(
 
     /** Extract, validate, then summary and diff (SPEC 3.1–3.3, 4). Nothing is saved here. */
     fun check() {
-        val r = PlanValidator.validatePasted(pasted)
-        notAnAnswer = r.notAnAnswer
-        if (!r.ok) {
+        val answer = PastedAnswer.check(pasted)
+        val r = answer.check
+        trouble = answer.kind
+        if (!answer.ok) {
             problems = r.errors
             review = null
             return
@@ -312,10 +315,10 @@ class PlanViewModel(
         return exercises.value.filter { it.id !in inPlan }.map(Mappers::def)
     }
 
-    fun conversionPrompt(): String = ConversionPrompt.fill(template(), exportJson(), knownLifts())
+    fun conversionPrompt(): String = ConversionPrompt.fill(template(), current.value?.plan, knownLifts())
 
-    /** The plan helper's message for the AI (DECISIONS P67), with the current plan in it. */
-    fun helperPrompt(r: PlanRequest): String = ConversionPrompt.build(template(), exportJson(), r, knownLifts())
+    /** The plan helper's message for the AI (DECISIONS P67, P82): only a change carries the whole current plan. */
+    fun helperPrompt(r: PlanRequest): String = ConversionPrompt.build(template(), current.value?.plan, r, knownLifts())
 
     /** The lifter's answers from last time (DECISIONS P70), or none. */
     fun savedProfile(): LifterProfile = LifterProfile.decode(c.prefs.lifterProfile)
@@ -327,7 +330,7 @@ class PlanViewModel(
     /** What to paste into the same AI chat when its answer didn't pass the checks. */
     fun fixMessage(): String = ConversionPrompt.fixMessage(problems)
 
-    /** The same for a new chat, which is what an AI app opens when it's sent a message. */
+    /** The same for a new chat, which hasn't seen the instructions or the plan. */
     fun fixRequest(): String = ConversionPrompt.fixRequest(template(), pasted, problems)
 
     /** The AI app used last, by package name. */

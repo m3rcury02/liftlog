@@ -38,6 +38,8 @@ network, analytics or chart libraries. Dependency injection is a hand-written `A
   `@Serializable` models. Enums `Load`, `Warmup`, `Technique`, `SetsRule`. `Rir(lo, hi)`
   parses `"N"` and `"N-M"`.
 - `JsonExtractor`: pasted reply → JSON text (fenced block, then brace matching, strips the BOM).
+- `PastedAnswer`: why a paste can't be used (cut off, no plan, a link, a backup, our own message).
+- `ConversionPrompt`, `PlanDesign`, `CompactJson`: the messages for the AI, short enough for free apps.
 - `PlanValidator`: walks the `JsonElement` tree and returns `ValidationResult(errors, warnings)`
   of `Problem(path, message)`. It decodes to `LiftPlan` only when there are no errors.
 - `PlanSummary`: sets per day and week, weekly sets per exercise, estimated minutes per day.

@@ -51,26 +51,4 @@ class JsonExtractorTest {
         assertTrue(JsonExtractor.hasCurlyQuotesOutsideStrings("{“a”: 1}"))
         assertFalse(JsonExtractor.hasCurlyQuotesOutsideStrings("{\"a\": \"it’s “fine”\"}"))
     }
-
-    @Test
-    fun aSharedChatLinkIsNotAnAnswer() {
-        listOf("https://chatgpt.com/share/abc-123", " My plan https://g.co/gemini/share/1f \n").forEach {
-            val r = assertIs<JsonExtractor.NotFound>(JsonExtractor.extract(it))
-            assertTrue(r.isLink, it)
-            assertTrue(r.message.contains("tap Copy"))
-        }
-        // An answer without a plan, with a link in it, is still an answer.
-        val r = assertIs<JsonExtractor.NotFound>(JsonExtractor.extract("See https://example.com for the squat.\nWhat next?"))
-        assertFalse(r.isLink)
-    }
-
-    @Test
-    fun aBackupIsNotAPlan() {
-        val c = PlanValidator.validatePasted("""{"format": "liftlog-backup/1", "log": []}""")
-        assertFalse(c.ok)
-        assertTrue(c.notAnAnswer)
-        assertTrue(c.errors.single().message.contains("Import backup"))
-        assertTrue(PlanValidator.validatePasted("https://chatgpt.com/share/abc").notAnAnswer)
-        assertFalse(PlanValidator.validatePasted("{}").notAnAnswer)
-    }
 }

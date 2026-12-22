@@ -16,16 +16,7 @@ data class Problem(val path: String, val message: String) {
     override fun toString(): String = if (path.isEmpty()) message else "$path: $message"
 }
 
-/**
- * [notAnAnswer]: what was pasted isn't an attempt at a plan (a chat link, a backup), so there is
- * nothing for the AI to fix.
- */
-data class PlanCheck(
-    val plan: LiftPlan?,
-    val errors: List<Problem>,
-    val warnings: List<Problem>,
-    val notAnAnswer: Boolean = false,
-) {
+data class PlanCheck(val plan: LiftPlan?, val errors: List<Problem>, val warnings: List<Problem>) {
     val ok: Boolean get() = plan != null && errors.isEmpty()
 }
 
@@ -77,19 +68,9 @@ object PlanValidator {
     /** A whole pasted reply: extract the JSON (SPEC 3.2), then validate it. */
     fun validatePasted(pasted: String): PlanCheck =
         when (val r = JsonExtractor.extract(pasted)) {
-            is JsonExtractor.NotFound -> PlanCheck(null, listOf(Problem("", r.message)), emptyList(), notAnAnswer = r.isLink)
-            is JsonExtractor.Found -> if (BACKUP.containsMatchIn(r.json)) backupProblem() else validateJson(r.json)
+            is JsonExtractor.NotFound -> PlanCheck(null, listOf(Problem("", r.message)), emptyList())
+            is JsonExtractor.Found -> validateJson(r.json)
         }
-
-    private val BACKUP = Regex(""""format"\s*:\s*"liftlog-backup/""")
-
-    private fun backupProblem() =
-        PlanCheck(
-            null,
-            listOf(Problem("", "This is a Restbell backup, not a plan. Bring it in with Settings → Import backup.")),
-            emptyList(),
-            notAnAnswer = true,
-        )
 
     fun validateJson(text: String): PlanCheck {
         val root =
@@ -118,6 +99,9 @@ object PlanValidator {
     }
 
     fun encode(plan: LiftPlan): String = json.encodeToString(LiftPlan.serializer(), plan)
+
+    /** The same plan in about half the length, one line per lift, for a message to an AI (DECISIONS P82). */
+    fun encodeCompact(plan: LiftPlan): String = CompactJson.of(encode(plan))
 
     /** SPEC 3.1 "warn, but allow import". */
     fun warningsFor(plan: LiftPlan, prefix: String = ""): List<Problem> {

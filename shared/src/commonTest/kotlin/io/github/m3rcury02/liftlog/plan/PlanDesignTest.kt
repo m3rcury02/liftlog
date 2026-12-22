@@ -24,7 +24,6 @@ class PlanDesignTest {
             "about 60 min (time not given)",
             "assume a normal gym",
             "Goal not given",
-            "If an answer is missing, choose what suits most people like them",
         ).forEach { assertTrue(p.contains(it), it) }
         assertFalse(p.contains("**Safety.**"))
     }
@@ -59,7 +58,7 @@ class PlanDesignTest {
         assertTrue(p.contains("6–8 reps, effort \"2-3\"")) // no sets under 6 reps with a health condition
         assertFalse(p.contains("effort \"2\","))
         assertTrue(p.contains("No techniques"))
-        assertTrue(p.contains("techniques false, hold_load false), \"Easy week\""))
+        assertTrue(p.contains("techniques false), \"Easy week\""))
         assertTrue(p.contains("check with a doctor before starting"))
     }
 

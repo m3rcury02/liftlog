@@ -395,12 +395,57 @@ class Screenshots {
         }
     }
 
-    @Test
-    fun importLink() {
+    /** What a free AI app's answer can do wrong, each with its next step (DECISIONS P82). */
+    private fun trouble(name: String, text: String, then: () -> Unit = {}) {
         val pvm = PlanViewModel(container)
-        shots("import-link", between = {
-            pvm.startImport("https://chatgpt.com/share/6741-abc")
+        TestPlans.install("com.openai.chatgpt", takesText = true)
+        pvm.sentToAi("com.openai.chatgpt", null)
+        shots(name, between = {
+            pvm.startImport(text)
+            settle()
+            compose.onNodeWithTag("trouble-${pvm.trouble!!.name.lowercase()}").performScrollTo()
+            then()
         }) { ImportScreen(pvm, onDone = {}, onBack = {}) }
+    }
+
+    private val travelJson = PlanValidator.encode(TestPlans.travel)
+
+    @Test
+    fun importLink() = trouble("import-link", "https://chatgpt.com/share/6741-abc")
+
+    @Test
+    @Config(qualifiers = "w320dp-h700dp-xxhdpi")
+    fun importNoPlan320() = trouble("import-no-plan-320", "How many days a week can you train?")
+
+    @Test
+    fun importCutOff() = trouble("import-cut-off", travelJson.substring(0, travelJson.indexOf("\"days\"") + 200))
+
+    @Test
+    @Config(qualifiers = "w320dp-h1200dp-xxhdpi")
+    fun importMistakes320() =
+        trouble("import-mistakes-320", travelJson.replace("\"sets\": 3", "\"sets\": \"3\"")) {
+            compose.onNodeWithTag("fix-new-chat").performScrollTo().performClick()
+            settle()
+            compose.onNodeWithTag("fix").performScrollTo()
+        }
+
+    @Test
+    @Config(qualifiers = "w320dp-h1000dp-xxhdpi")
+    fun helperChangeLong320() {
+        val pvm = PlanViewModel(container)
+        shots("helper-change-long-320", between = {
+            tap("helper-change")
+            compose.onNodeWithTag("helper-text").performTextReplacement("Swap leg press for lunges")
+            tap("helper-next")
+            compose.onNodeWithTag("helper-long").performScrollTo()
+        }) { PlanHelperScreen(pvm, onReview = {}, onBack = {}) }
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h1000dp-xxhdpi")
+    fun helperConvert320() {
+        val pvm = PlanViewModel(container)
+        shots("helper-convert-320", between = { tap("helper-convert") }) { PlanHelperScreen(pvm, onReview = {}, onBack = {}) }
     }
 
     // Play store phone screenshots: 1080 × 1920 (9:16). Play refuses a long side more than twice

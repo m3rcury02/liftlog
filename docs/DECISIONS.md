@@ -515,7 +515,7 @@ limit: users don't always have an API key, so nothing may need one; permissions 
   notice. "Paste the AI's answer" stays as the way in when this doesn't work.
 - "Ask the AI to fix it" uses the same buttons. The message now holds the instructions, the
   answer and its problems, because the AI app may open a new chat; "copy" still gives the
-  short one for the same chat.
+  short one for the same chat. (P82 turned this round: the same chat first.)
 - The message lists the ids of lifts outside the plan (past lifts, other plans), so the AI reuses
   them and their history carries on. A plan that changes what a known lift's weight means (per
   hand or total) gets a warning in the review.
@@ -552,12 +552,65 @@ deobfuscates crashes without a separate upload; the API refuses one for a bundle
 uploaded anyway.
 
 **P80. Release 1.1.0 (versionCode 2)** (asked for by the owner, 2026-12-22): several plans and the
-one-copy AI hand-off (P72–P78). Unless the owner says otherwise it goes to internal testing first,
+one-copy AI hand-off (P72–P78), with the reworked prompts and the free AI apps in mind (P81, P82). Unless the owner says otherwise it goes to internal testing first,
 because it's the first release that migrates the database, and to the closed test once the owner
 has updated their own phone over 1.0.0 and found their plan and history intact. Its "What's new" text is in
-`docs/release/whats-new.md`. The privacy policy on `main` must be the 21 December version before
+`docs/release/whats-new.md`. The privacy policy on `main` must be the 22 December version before
 testers get it: it's the one the Play listing links to, and it's where the clipboard reading is
 explained. Not in this release: the unmerged branches `ccr-6eaee5c7-pmhalt` (ready-made plans,
 skip a lift, report a problem, backup reminder) and `claude/serene-hopper-wx6puc` (another
-version of the AI hand-off, and the end of the offline rule). Both number their decisions from
+version of the AI hand-off, partly taken over in P82, and the end of the offline rule). Both number their decisions from
 P72, so they need new numbers when merged.
+
+**P81. The prompts say how the answer is judged** (2026-12-22, from a December 2026 prompting
+guide on claude.dev; kept for the free AI apps of P82). The messages go to whichever AI app the lifter
+has, often a free one, so only the advice that helps any model was taken:
+- *Give it the full problem and the pass list.* The prompt says what happens to the answer (a
+  program rejects the whole plan over one wrong value, then the lifter trains from it) and states
+  every limit in `PlanValidator`. Several were missing, so an AI could fail on a rule it had never
+  been told. A test tries the limits on the validator and looks for them in the prompt. The
+  wording started from the 14 December branch (`claude/serene-hopper-wx6puc`).
+- *Say that nobody will answer questions.* The one exception: a plan to convert that isn't there.
+  The AI asks for it instead of making one up.
+- *Say how much to check.* One pass over a short list before answering, and no text about it.
+- *Whatever isn't mentioned stays as it is.* For a change and for a fix. "Keep every id" became
+  "a different exercise never takes over an old one's id": swapping leg press for lunges must not
+  give the lunges the leg press's history.
+- *Point back to the rules instead of repeating them.* The fix message for the same chat.
+- *Ask what doesn't match up.* Converting did already; designing now also asks where the answers
+  and the rules couldn't all be met.
+- One opening for all four jobs. "You convert a training plan" also stood above a request to
+  design one.
+Not taken: leaving the "how" open. The article gives a strong model a goal and lets it find the
+way; P70's numbers (sets, reps, rest, pain advice) stay, because they make every AI build the same
+kind of plan, and they keep it careful for beginners and people with health problems. Also not taken:
+subagents, long runs, second review rounds and API settings, which a chat app doesn't offer.
+
+**P82. Made for free ChatGPT and free Gemini** (asked for by the owner, 2026-12-22: "the users are
+probably going to use free chatgpt and free Gemini"). What those allowed in December 2026, from
+OpenAI's and Google's own pages:
+- ChatGPT Free: unlimited text chats, 3 file uploads a day, a chat of 27,000 tokens with the answers
+  included. A paste over 10,000 characters becomes a file.
+- Gemini without a plan: a chat of 32,000 tokens. Its use limit has no published number, and long
+  messages use it up faster.
+
+So the scarce things are files and long messages, not the number of messages:
+- *Under 10,000 characters* (`ConversionPrompt.FREE_LIMIT`, with a test). Each job sends only its own
+  sections. Only a change sends the whole current plan; a new plan gets its lift and day ids, which
+  is all the history needs. Plans go out without indentation, and the AI is asked to answer that way,
+  so it's less likely to be cut off. Ids of past lifts fill the room that's left.
+- *Longer when it has to be.* A change to the owner's plan (25 lifts) takes about 12,000 characters,
+  7,500 of them the plan. It's never shortened. The screen says that ChatGPT may turn the message
+  into a file.
+- *Follow-ups go to the same chat.* That chat has the instructions and the plan, so the message is
+  short. Sending would open a new chat, so it's copied and the AI app reopened where it was left.
+  "Can't find the chat?" still sends everything to a new one.
+- *Each thing that goes wrong has its own card and next step* (`PastedAnswer`, from the 14 December
+  branch): cut off, no plan in it, a link, a backup, Restbell's own message, mistakes. The own
+  message matters most: its example is a valid plan and could have been imported as the answer.
+- *No AI app:* "Get ChatGPT" and "Get Gemini" open the Play Store. The photo tip says that free apps
+  take only a few photos a day.
+
+Checks stay as strict as before. **Not tested on the real apps**: whether text shared to ChatGPT (and
+not pasted) also becomes a file, whether reopening it shows the same chat, and how often a free model
+gets the plan right first time. All three are in `docs/phone-checks.md`.

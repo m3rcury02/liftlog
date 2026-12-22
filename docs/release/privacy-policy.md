@@ -1,6 +1,6 @@
 # Restbell privacy policy
 
-*Effective 21 December 2026*
+*Effective 22 December 2026*
 
 Restbell is a gym logger and rest timer for Android. This policy explains what happens to
 your information. Short version: **it stays on your phone.**
@@ -28,7 +28,8 @@ Nothing, unless you decide so:
   the app's data across. That copy goes phone to phone, not through us.
 - **Sending a message to an AI app.** "Make my plan with AI" builds a message for an AI app
   such as ChatGPT or Gemini: your answers (goal, days, time, equipment, experience, age range,
-  any pain, injury or health condition you tick, and anything you type) and your current plan.
+  any pain, injury or health condition you tick, and anything you type), and your current plan or
+  the names of your lifts, past ones included.
   The last screen shows what the AI will know about you before you send it. Restbell has no
   connection to the AI: when you tap "Send to ChatGPT" (or another AI app on your phone), that
   app opens with the message in it; "Another app" opens Android's share menu; "Copy" puts the

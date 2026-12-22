@@ -19,6 +19,7 @@ import io.github.m3rcury02.liftlog.AppContainer
 import io.github.m3rcury02.liftlog.data.LiftLogDatabase
 import io.github.m3rcury02.liftlog.data.PlanFile
 import io.github.m3rcury02.liftlog.data.TestPlans
+import io.github.m3rcury02.liftlog.plan.ConversionPrompt
 import io.github.m3rcury02.liftlog.plan.PlanRequest
 import io.github.m3rcury02.liftlog.plan.PlanValidator
 import io.github.m3rcury02.liftlog.ui.common.Links
@@ -45,7 +46,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
 import java.io.ByteArrayInputStream
 
-/** Getting a message to the AI and its answer back (DECISIONS P72, P77, P78). */
+/** Getting a message to the AI and its answer back (DECISIONS P72, P77, P78, P82). */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [35], qualifiers = "w360dp-h800dp")
 class AiHandOffTest {
@@ -157,7 +158,7 @@ class AiHandOffTest {
         loadHistory()
         val p = vm.helperPrompt(PlanRequest(PlanRequest.Mode.DESIGN))
         assertTrue(p.contains("- `bench-press`: Bench press (total)"))
-        assertFalse(p.contains("- `hack-squat`:")) // it's in the current plan, further up
+        assertTrue(p.contains("- `hack-squat`: Hack squat (total)")) // so are the current plan’s
     }
 
     // ---------- The copied answer ----------
@@ -230,17 +231,55 @@ class AiHandOffTest {
 
     // ---------- Links, backups and files ----------
 
+    /** DECISIONS P82: each thing that goes wrong with a free AI app's answer has its own next step. */
     @Test
-    fun aChatLinkOrABackupIsExplainedNotSentBackToTheAi() {
+    fun whatWentWrongIsNamedWithTheNextStep() {
+        val answers =
+            mapOf(
+                "link" to "https://chatgpt.com/share/6741-abc",
+                "backup" to TestPlans.realBackup,
+                "own_message" to vm.helperPrompt(PlanRequest(PlanRequest.Mode.DESIGN)),
+                "no_plan" to "How many days a week can you train?",
+                "cut_off" to answer.substring(0, answer.indexOf("\"days\"") + 200),
+                "mistakes" to answer.replace("\"sets\": 3", "\"sets\": \"3\""),
+            )
         compose.setContent { LiftLogTheme { ImportScreen(vm, onDone = {}, onBack = {}) } }
-        vm.startImport("https://chatgpt.com/share/6741-abc")
-        compose.waitForIdle()
-        compose.onNodeWithText("tap Copy under the answer", substring = true).performScrollTo().assertExists()
-        compose.onNodeWithTag("fix-send").assertDoesNotExist()
-        vm.startImport(TestPlans.realBackup)
-        compose.waitForIdle()
-        compose.onNodeWithText("This is a Restbell backup, not a plan.", substring = true).performScrollTo().assertExists()
-        assertNull(vm.review)
+        answers.forEach { (kind, text) ->
+            vm.startImport(text)
+            compose.waitForIdle()
+            assertNull(kind, vm.review)
+            compose.onNodeWithTag("trouble-$kind").performScrollTo().assertExists()
+            (answers.keys - kind).forEach { compose.onNodeWithTag("trouble-$it").assertDoesNotExist() }
+        }
+        vm.startImport(answer)
+        assertNull(vm.trouble)
+        assertNotNull(vm.review)
+    }
+
+    /** The follow-ups are for the open chat: copied, with the AI app brought back and no new chat started. */
+    @Test
+    fun aFollowUpGoesToTheSameChat() {
+        TestPlans.install("com.openai.chatgpt", takesText = true)
+        vm.sentToAi("com.openai.chatgpt", PlanRequest.Mode.DESIGN)
+        time += 1000
+        vm.startImport("How many days a week can you train?")
+        compose.setContent { LiftLogTheme { ImportScreen(vm, onDone = {}, onBack = {}) } }
+        compose.onNodeWithText("Copy the message and open ChatGPT").performScrollTo().performClick()
+        assertEquals(ConversionPrompt.PLAN_NOW_MESSAGE, clipboard.primaryClip!!.getItemAt(0).text.toString())
+        val opened = shadowOf(context).nextStartedActivity
+        assertEquals(Intent.ACTION_MAIN, opened.action)
+        assertEquals("com.openai.chatgpt", opened.component?.packageName ?: opened.`package`)
+        assertEquals(time, container.prefs.aiSentAt) // the next answer copied is picked up again
+        assertEquals(PlanRequest.Mode.DESIGN.name, container.prefs.aiMode)
+    }
+
+    @Test
+    fun withoutAnAiAppTheFreeOnesAreOffered() {
+        vm.startImport(answer.replace("\"sets\": 3", "\"sets\": \"3\""))
+        compose.setContent { LiftLogTheme { ImportScreen(vm, onDone = {}, onBack = {}) } }
+        compose.onNodeWithTag("fix-new-chat").performScrollTo().performClick()
+        compose.onNodeWithTag("fix-new-get-com.google.android.apps.bard").performScrollTo().performClick()
+        assertEquals("market://details?id=com.google.android.apps.bard", shadowOf(context).nextStartedActivity.dataString)
     }
 
     @Test

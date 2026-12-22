@@ -147,13 +147,16 @@ class PlanImportTest {
     }
 
     @Test
-    fun conversionPromptCarriesTheCurrentPlan() {
+    fun messagesCarryWhatTheAiNeedsOfTheCurrentPlan() {
         assertFalse(vm.conversionPrompt().contains("## CURRENT PLAN")) // no plan yet: section removed
         loadHistory()
         waitFor { vm.current.value != null }
         val prompt = vm.conversionPrompt()
-        assertTrue(prompt.contains("## CURRENT PLAN"))
-        assertTrue(prompt.contains("\"id\": \"hack-squat\""))
+        assertFalse(prompt.contains("## CURRENT PLAN")) // its lifts are enough for a new plan
+        assertTrue(prompt.contains("- `hack-squat`: Hack squat (total)"))
+        val change = vm.helperPrompt(PlanRequest(PlanRequest.Mode.CHANGE, text = "Fewer days"))
+        assertTrue(change.contains("## CURRENT PLAN"))
+        assertTrue(change.contains("\"id\":\"hack-squat\""))
         assertTrue(prompt.contains("<paste the training plan here>"))
         assertEquals(PlanValidator.encode(vm.current.value!!.plan), vm.exportJson())
     }
@@ -277,7 +280,15 @@ class PlanImportTest {
         compose.waitForIdle()
         assertNull(vm.review)
         assertTrue(vm.problems.isNotEmpty())
-        compose.onNodeWithTag("fix-send").performScrollTo().assertExists()
+        // First the short list for the same chat, then, when that chat is gone, everything for a new one.
+        val clipboard = ApplicationProvider.getApplicationContext<Context>().getSystemService(ClipboardManager::class.java)
+        compose.onNodeWithTag("fix").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(vm.fixMessage(), clipboard.primaryClip!!.getItemAt(0).text.toString())
+        compose.onNodeWithTag("fix-new-send").assertDoesNotExist()
+        compose.onNodeWithTag("fix-new-chat").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithTag("fix-new-long").performScrollTo().assertExists() // with 25 lifts it's a long one
+        compose.onNodeWithTag("fix-new-copy").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(vm.fixRequest(), clipboard.primaryClip!!.getItemAt(0).text.toString())
         val m = vm.fixMessage()
         assertTrue(m, m.contains(".rir: ") && m.contains("ONE ```json code block"))
     }
