@@ -561,6 +561,10 @@ explained. Not in this release: the unmerged branches `ccr-6eaee5c7-pmhalt` (rea
 skip a lift, report a problem, backup reminder) and `claude/serene-hopper-wx6puc` (another
 version of the AI hand-off, partly taken over in P82, and the end of the offline rule). Both number their decisions from
 P72, so they need new numbers when merged.
+*Status, 2026-12-23*: on internal testing, built from `2bf752b` by the Release bundle workflow. The
+upload key is now in GitHub's repository secrets (`docs/release/signing.md` 2b), so the environment
+variables named in P79 aren't needed. versionCode 2 is used up: the next upload needs 3. The closed
+test still has 1.0.0.
 
 **P81. The prompts say how the answer is judged** (2026-12-22, from a December 2026 prompting
 guide on claude.dev; kept for the free AI apps of P82). The messages go to whichever AI app the lifter
