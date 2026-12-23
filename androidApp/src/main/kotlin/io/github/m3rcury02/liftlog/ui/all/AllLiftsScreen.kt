@@ -1,21 +1,15 @@
 package io.github.m3rcury02.liftlog.ui.all
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,7 +26,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.m3rcury02.liftlog.R
 import io.github.m3rcury02.liftlog.data.ExerciseEntity
 import io.github.m3rcury02.liftlog.engine.Charts
@@ -44,59 +37,54 @@ import io.github.m3rcury02.liftlog.engine.SessionLog
 import io.github.m3rcury02.liftlog.engine.Weights
 import io.github.m3rcury02.liftlog.plan.ExerciseDef
 import io.github.m3rcury02.liftlog.ui.WorkoutViewModel
-import io.github.m3rcury02.liftlog.ui.common.ExpressiveShapes
-import io.github.m3rcury02.liftlog.ui.common.LiftCard
+import io.github.m3rcury02.liftlog.ui.common.Notice
 import io.github.m3rcury02.liftlog.ui.common.SectionHeading
+import io.github.m3rcury02.liftlog.ui.common.SubScreen
 import io.github.m3rcury02.liftlog.ui.common.Sym
 import io.github.m3rcury02.liftlog.ui.common.TitledCard
 import io.github.m3rcury02.liftlog.ui.common.TonalButton
 import io.github.m3rcury02.liftlog.ui.common.segmentShape
+import io.github.m3rcury02.liftlog.ui.day.WeightText
 import io.github.m3rcury02.liftlog.ui.day.WorkoutData
 import io.github.m3rcury02.liftlog.ui.progress.LiftProgress
 import io.github.m3rcury02.liftlog.ui.progress.WeeklyChartView
-import io.github.m3rcury02.liftlog.ui.theme.BigNumber
-import io.github.m3rcury02.liftlog.ui.theme.DataFamily
 import io.github.m3rcury02.liftlog.ui.theme.Lift
 
-/** All lifts (SPEC 8 screen 5). */
+/** The Progress place: every lift, the training cycle and the weekly sets (SPEC 8 screen 5, DECISIONS P84). */
 @Composable
-fun AllLiftsScreen(vm: WorkoutViewModel, d: WorkoutData, padding: PaddingValues, onLogIt: (dayId: String, exerciseId: String) -> Unit) {
-    val c = Lift.colors
-    val program = d.program ?: return
+fun AllLiftsScreen(
+    vm: WorkoutViewModel,
+    data: WorkoutData?,
+    snackbar: SnackbarHostState,
+    onBack: () -> Unit,
+    onMakePlan: () -> Unit,
+    onLogIt: (dayId: String, exerciseId: String) -> Unit,
+) {
+    val d = data ?: return
+    val program = d.program
+    if (program == null) {
+        SubScreen("Progress", onBack, snackbar, scroll = false, place = true) {
+            Notice(
+                "Your progress shows here",
+                "Every lift gets a graph and its history once you’ve logged it. First you need a plan.",
+                action = "Make my plan" to onMakePlan,
+            )
+        }
+        return
+    }
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     val dates = d.history.map { it.date }.toSet()
     val first = dates.minOrNull()
-    Column(
-        Modifier
-            .fillMaxSize()
-            .padding(padding)
-            .verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        LiftCard(shape = MaterialTheme.shapes.extraLarge) {
-            Row(
-                Modifier.padding(18.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Box(Modifier.size(72.dp).background(c.accent, ExpressiveShapes.sunny), contentAlignment = Alignment.Center) {
-                    Text("${dates.size}", style = BigNumber.copy(fontSize = 34.sp, lineHeight = 34.sp), color = c.onAccent)
-                }
-                Text(
-                    (if (dates.size == 1) "session" else "sessions") + " logged" +
-                        (first?.let { " since ${Dates.short(it, d.today).replace(' ', '\u00A0')}" } ?: ""),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
+    val logged =
+        "${dates.size} ${if (dates.size == 1) "session" else "sessions"} logged" +
+            (first?.let { " since ${Dates.short(it, d.today).replace(' ', '\u00A0')}" } ?: "")
+    SubScreen("Progress", onBack, snackbar, place = true, subtitle = logged) {
         ProgramBlockCard(vm, d, program)
         TitledCard("Sets per week", icon = R.drawable.ms_monitoring) {
             WeeklyChartView(Charts.weekly(d.history, program, d.today), d.today)
         }
 
-        SectionHeading("Your lifts", supporting = "Your latest weight and reps for every lift. Tap one for its graph and history.")
+        SectionHeading("Your lifts", supporting = "Tap one for its graph and history.")
         val order = program.programOrder()
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             order.forEachIndexed { i, ex ->
@@ -211,18 +199,8 @@ private fun LiftRecord(
                         Text(meta, color = c.muted, style = MaterialTheme.typography.bodySmall)
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        Row(verticalAlignment = Alignment.Bottom) {
-                            Text(big, style = BigNumber)
-                            if (unit.isNotEmpty()) {
-                                Text(
-                                    unit,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = c.muted,
-                                    modifier = Modifier.padding(start = 2.dp, bottom = 2.dp),
-                                )
-                            }
-                        }
-                        latest?.let { Text(Weights.repsText(it.reps), fontFamily = DataFamily, fontSize = 12.sp, color = c.muted) }
+                        WeightText(big, unit)
+                        latest?.let { Text(it.reps.joinToString(" "), style = MaterialTheme.typography.bodySmall, color = c.muted) }
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -122,7 +123,10 @@ fun segmentShape(index: Int, count: Int, outer: Dp = 24.dp, inner: Dp = 6.dp): S
     return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
 }
 
-/** A round (or shaped) badge holding an icon. Decoration: the text next to it says what it is. */
+/**
+ * An icon next to a title or a row; the text there says what it is. Plain, except where the
+ * colour means something (a warning, the plan in use): then it sits on a coloured disc.
+ */
 @Composable
 fun IconBadge(
     @DrawableRes icon: Int,
@@ -132,6 +136,10 @@ fun IconBadge(
     size: Dp = 40.dp,
     iconSize: Dp = 22.dp,
 ) {
+    if (tone == Tone.SECONDARY || tone == Tone.NEUTRAL) {
+        Sym(icon, null, modifier, tint = Lift.colors.muted, size = 24.dp)
+        return
+    }
     val (bg, fg) = toneColors(tone)
     Box(modifier.size(size).background(bg, shape), contentAlignment = Alignment.Center) {
         Sym(icon, null, tint = fg, size = iconSize)
@@ -231,6 +239,7 @@ fun NumberBox(
     enabled: Boolean = true,
     container: Color = MaterialTheme.colorScheme.surfaceContainerLowest,
     shape: Shape = MaterialTheme.shapes.medium,
+    caption: String? = null,
 ) {
     val c = Lift.colors
     var focused by remember { mutableStateOf(false) }
@@ -264,10 +273,25 @@ fun NumberBox(
                     .padding(horizontal = 4.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                if (value.isEmpty() && placeholder.isNotEmpty()) {
-                    Text(placeholder, style = textStyle.copy(color = c.muted.copy(alpha = 0.55f), textAlign = TextAlign.Center))
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(contentAlignment = Alignment.Center) {
+                        if (value.isEmpty() && placeholder.isNotEmpty()) {
+                            Text(placeholder, style = textStyle.copy(color = c.muted.copy(alpha = 0.55f), textAlign = TextAlign.Center))
+                        }
+                        inner()
+                    }
+                    caption?.let {
+                        // Part of the label TalkBack reads for the field.
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = c.muted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.clearAndSetSemantics { },
+                        )
+                    }
                 }
-                inner()
             }
         },
     )

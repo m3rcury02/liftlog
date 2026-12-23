@@ -22,7 +22,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.m3rcury02.liftlog.engine.Format
 import io.github.m3rcury02.liftlog.engine.Plates
-import io.github.m3rcury02.liftlog.ui.theme.DataFamily
 import io.github.m3rcury02.liftlog.ui.theme.Lift
 
 /** One bar end with its plates, and the text (SPEC 6.5, prototype platesHTML). */
@@ -63,7 +62,7 @@ fun PlateDiagram(result: Plates.Result) {
                 Text(
                     buildAnnotatedString {
                         append("Each side: ")
-                        withStyle(SpanStyle(fontWeight = FontWeight.Bold, fontFamily = DataFamily, color = c.ink)) {
+                        withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = c.ink)) {
                             append(result.perSide.joinToString(" + ") { Format.num(it) })
                         }
                         append(" on a ${Format.num(result.barKg)} kg bar")

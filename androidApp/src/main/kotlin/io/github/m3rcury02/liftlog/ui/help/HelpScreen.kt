@@ -43,11 +43,11 @@ fun HelpScreen(onSetup: () -> Unit, onPlan: () -> Unit, onBack: () -> Unit) {
     SubScreen("Help", onBack) {
         TitledCard("A workout, step by step", icon = R.drawable.ms_fitness_center) {
             Steps(
-                "Open Restbell. Today’s workout is already chosen, and the yellow “Up next” button shows your first lift.",
-                "Set the weight with − and +. Restbell remembers it and tells you when to add more.",
+                "Open Restbell. Today’s workout is already chosen: tap the yellow button to start your first lift.",
+                "Set the weight with − and + (hold to go faster), or tap the number to type it. Restbell remembers it and tells you when to add more.",
                 "Do your set. The reps are filled in with your target: change them with − and + if you did more or fewer.",
                 "Tap Done. The rest timer starts, and rings when it’s time for the next set, even with your phone locked or on silent.",
-                "Tap “Up next” on the timer to go to the next set. Repeat until the workout is done.",
+                "Restbell has already moved on to your next set. Repeat until the workout is done. Made a mistake? Tap a green set to change it.",
             )
         }
         TitledCard("Getting your plan", icon = R.drawable.ms_auto_awesome) {

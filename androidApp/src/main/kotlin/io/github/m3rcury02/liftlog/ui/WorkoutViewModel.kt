@@ -68,8 +68,10 @@ class WorkoutViewModel(
             WorkoutData(plans, merge(history, p), t, ex)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    /** Selected tab: a day id, "all", or null for "the next day". */
+    /** The day shown: its id, or null for "the next day". */
     var selectedTab by mutableStateOf<String?>(null)
+
+    /** The lift the logger is on; null: the logger is closed. */
     var openLift by mutableStateOf<String?>(null)
     var focus by mutableStateOf<FocusTarget?>(null)
     var correction by mutableStateOf<Correction?>(null)
@@ -111,7 +113,7 @@ class WorkoutViewModel(
     fun currentDayId(d: WorkoutData): String? {
         val plan = d.plan?.plan ?: return null
         val sel = selectedTab
-        if (sel != null && (sel == ALL || plan.day(sel) != null)) return sel
+        if (sel != null && plan.day(sel) != null) return sel
         return Order.nextDay(plan.days, d.planHistory, d.today).id
     }
 
@@ -119,10 +121,6 @@ class WorkoutViewModel(
         selectedTab = id
         openLift = null
         correction = null
-    }
-
-    fun toggleLift(id: String) {
-        openLift = if (openLift == id) null else id
     }
 
     private fun key(dayId: String, exerciseId: String) = "${today.value}|${data.value?.plan?.id}|$dayId|$exerciseId"
@@ -157,11 +155,13 @@ class WorkoutViewModel(
 
     fun editWeight(dayId: String, lift: LiftModel, text: String) {
         val d = draft(dayId, lift)
+        errors.remove(key(dayId, lift.id))
         drafts[key(dayId, lift.id)] = d.copy(weight = text.filter { it.isDigit() || it == '.' || it == ',' }.take(8))
     }
 
     fun editReps(dayId: String, lift: LiftModel, i: Int, text: String) {
         val d = draft(dayId, lift)
+        errors.remove(key(dayId, lift.id))
         drafts[key(dayId, lift.id)] = d.copy(reps = d.reps.toMutableList().also { it[i] = text.filter(Char::isDigit).take(3) })
     }
 
@@ -174,6 +174,7 @@ class WorkoutViewModel(
     fun stepReps(dayId: String, lift: LiftModel, i: Int, dir: Int) {
         val d = draft(dayId, lift)
         val cur = d.reps.getOrNull(i)?.trim()?.toIntOrNull() ?: defaultReps(lift, i)
+        errors.remove(key(dayId, lift.id))
         drafts[key(dayId, lift.id)] = d.copy(reps = d.reps.toMutableList().also { it[i] = "${(cur + dir).coerceIn(1, 100)}" })
     }
 
@@ -195,6 +196,7 @@ class WorkoutViewModel(
     fun stepWeight(dayId: String, lift: LiftModel, dir: Int) {
         val d = draft(dayId, lift)
         val cur = Format.parseWeight(d.weight) ?: 0.0
+        errors.remove(key(dayId, lift.id))
         val next = maxOf(0.0, cur + dir * lift.eff.exercise.incrementKg)
         drafts[key(dayId, lift.id)] = d.copy(weight = Format.num(next))
     }
@@ -272,6 +274,16 @@ class WorkoutViewModel(
     fun goTo(step: Step) {
         openLift = step.exerciseId
         focus = FocusTarget(step.exerciseId, step.setIndex)
+    }
+
+    /** Open the logger on the next set of [dayId] (the running rest's day), else of the day shown. False: nothing left to do. */
+    fun openNextSet(dayId: String?): Boolean {
+        val d = data.value ?: return false
+        val id = dayId?.takeIf { d.plan?.plan?.day(it) != null } ?: currentDayId(d) ?: return false
+        val next = DayModel.build(d, id)?.next ?: return false
+        if (selectedTab != id) selectTab(id)
+        goTo(next)
+        return true
     }
 
     fun startCorrection(lift: LiftModel, i: Int) {
@@ -359,8 +371,6 @@ class WorkoutViewModel(
     }
 
     companion object {
-        const val ALL = "all"
-
         private fun SessionLog.same(o: SessionLog) =
             exerciseId == o.exerciseId && date == o.date && dayId == o.dayId && planId == o.planId
 

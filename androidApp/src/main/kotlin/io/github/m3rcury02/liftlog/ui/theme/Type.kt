@@ -32,7 +32,7 @@ val DisplayFamily: FontFamily =
         variable(R.font.big_shoulders, 800),
     )
 
-/** Reps and plate numbers: Atkinson Hyperlegible Mono, tabular. */
+/** The pasted plan and its field paths, which are code: Atkinson Hyperlegible Mono. */
 val DataFamily: FontFamily =
     FontFamily(
         variable(R.font.atkinson_mono, 500),
@@ -41,7 +41,8 @@ val DataFamily: FontFamily =
 
 val LiftTypography =
     Typography().let { t ->
-        fun TextStyle.body() = copy(fontFamily = BodyFamily)
+        // Material adds space between letters; Atkinson is wide enough without it.
+        fun TextStyle.body() = copy(fontFamily = BodyFamily, letterSpacing = 0.sp)
 
         fun TextStyle.display() = copy(fontFamily = DisplayFamily, fontWeight = FontWeight.ExtraBold)
         t.copy(
@@ -57,12 +58,16 @@ val LiftTypography =
             bodyLarge = t.bodyLarge.body().copy(fontSize = 16.sp, lineHeight = 23.sp),
             bodyMedium = t.bodyMedium.body().copy(fontSize = 14.sp, lineHeight = 20.sp),
             bodySmall = t.bodySmall.body().copy(fontSize = 13.sp, lineHeight = 18.sp),
-            labelLarge = t.labelLarge.body().copy(fontWeight = FontWeight.Bold, fontSize = 15.sp, letterSpacing = 0.2.sp),
+            labelLarge = t.labelLarge.body().copy(fontWeight = FontWeight.Bold, fontSize = 15.sp),
             labelMedium = t.labelMedium.body().copy(fontWeight = FontWeight.Bold),
-            labelSmall = t.labelSmall.body().copy(fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp),
+            labelSmall = t.labelSmall.body().copy(fontWeight = FontWeight.Bold, letterSpacing = 0.3.sp),
         )
     }
 
 val BigNumber = TextStyle(fontFamily = DisplayFamily, fontWeight = FontWeight.ExtraBold, fontSize = 30.sp, lineHeight = 30.sp)
 val ClockNumber = TextStyle(fontFamily = DisplayFamily, fontWeight = FontWeight.ExtraBold, fontSize = 52.sp, lineHeight = 52.sp)
-val CapsLabel = TextStyle(fontFamily = BodyFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 0.8.sp)
+val CapsLabel = TextStyle(fontFamily = BodyFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 0.5.sp)
+
+/** Reps and weights in a line of text: figures of one width, so they don't jump as they change. */
+val DataText =
+    TextStyle(fontFamily = BodyFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 20.sp, fontFeatureSettings = "tnum")

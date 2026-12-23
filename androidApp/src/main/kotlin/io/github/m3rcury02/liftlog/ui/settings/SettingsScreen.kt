@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -97,7 +98,7 @@ fun SettingsScreen(
             }
         }
 
-    SubScreen("Settings", onBack, snackbar) {
+    SubScreen("Settings", onBack, snackbar, place = true) {
         GroupLabel("Workout")
         Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
             ToggleItem(
@@ -105,7 +106,7 @@ fun SettingsScreen(
                 2,
                 R.drawable.ms_speed,
                 "Track effort",
-                "Also log how many more reps you could have done (reps spare). Optional, for experienced lifters.",
+                "Also log how many more reps you could have done.",
                 trackEffort,
                 Modifier.testTag("track-effort"),
             ) { container.prefs.trackEffort = it }
@@ -114,7 +115,7 @@ fun SettingsScreen(
                 2,
                 R.drawable.ms_help,
                 "Help and gym words",
-                "How a workout works, and what words like “superset” mean.",
+                "How a workout works, and what the words mean.",
                 Modifier.testTag("open-help"),
                 onHelp,
             )
@@ -309,7 +310,7 @@ private fun GroupLabel(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.titleSmall,
-        color = Lift.colors.accentText,
+        color = Lift.colors.muted,
         modifier = Modifier.padding(start = 4.dp, top = 8.dp).semantics { heading() },
     )
 }
@@ -335,7 +336,14 @@ private fun ToggleItem(
         shapes = ListItemDefaults.segmentedShapes(index, count),
         modifier = modifier,
         leadingContent = { IconBadge(icon, size = 40.dp, iconSize = 22.dp) },
-        trailingContent = { Switch(checked = on, onCheckedChange = null) },
+        trailingContent = {
+            val c = Lift.colors
+            Switch(
+                checked = on,
+                onCheckedChange = null,
+                colors = SwitchDefaults.colors(checkedTrackColor = c.accent, checkedThumbColor = c.onAccent),
+            )
+        },
         supportingContent = { Text(detail) },
         colors = itemColors(),
     ) { Text(title, style = MaterialTheme.typography.titleMedium) }
@@ -393,4 +401,8 @@ private fun itemColors() =
         containerColor = Lift.colors.surface,
         contentColor = Lift.colors.ink,
         supportingContentColor = Lift.colors.muted,
+        // The switch shows that a row is on; the row itself stays the same.
+        selectedContainerColor = Lift.colors.surface,
+        selectedContentColor = Lift.colors.ink,
+        selectedSupportingContentColor = Lift.colors.muted,
     )

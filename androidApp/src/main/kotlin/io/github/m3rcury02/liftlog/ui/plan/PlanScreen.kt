@@ -74,7 +74,7 @@ import io.github.m3rcury02.liftlog.ui.common.TitledCard
 import io.github.m3rcury02.liftlog.ui.common.Tone
 import io.github.m3rcury02.liftlog.ui.common.copyToClipboard
 import io.github.m3rcury02.liftlog.ui.theme.BigNumber
-import io.github.m3rcury02.liftlog.ui.theme.DataFamily
+import io.github.m3rcury02.liftlog.ui.theme.DataText
 import io.github.m3rcury02.liftlog.ui.theme.Lift
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -127,13 +127,10 @@ private fun CurrentPlanScreen(
         scope.launch { snackbar.showSnackbar(text) }
     }
 
-    SubScreen("My plan", onBack, snackbar) {
+    SubScreen("My plan", onBack, snackbar, place = true) {
         val p = current?.plan
         LiftCard(shape = MaterialTheme.shapes.extraLarge) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.size(56.dp).background(c.accent, ExpressiveShapes.cookie), contentAlignment = Alignment.Center) {
-                    Sym(R.drawable.ms_list_alt, null, tint = c.onAccent, size = 28.dp)
-                }
                 if (p == null) {
                     Text("No plan yet", style = MaterialTheme.typography.headlineSmall)
                     Body(
@@ -156,7 +153,7 @@ private fun CurrentPlanScreen(
         }
 
         BrandButton(
-            if (p == null) "Make my plan with AI" else "Change it or add a plan with AI",
+            if (p == null) "Make my plan with AI" else "Change it or add a plan with\u00A0AI",
             onHelper,
             Modifier.fillMaxWidth().testTag("plan-helper"),
             icon = R.drawable.ms_auto_awesome,
@@ -167,7 +164,7 @@ private fun CurrentPlanScreen(
                 add(
                     Triple(
                         R.drawable.ms_content_paste,
-                        "Paste the AI’s answer" to "Already have the AI’s answer? Paste it here to check it.",
+                        "Paste the AI’s answer" to "Restbell checks it before you use it.",
                         "import-plan" to {
                             vm.startImport()
                             onImport()
@@ -178,7 +175,7 @@ private fun CurrentPlanScreen(
                     add(
                         Triple(
                             R.drawable.ms_edit,
-                            "Edit by hand" to "Change sets, reps or rest, or add and remove lifts.",
+                            "Edit by hand" to "Sets, reps, rest, and which lifts.",
                             "edit-plan" to onEdit,
                         ),
                     )
@@ -187,7 +184,7 @@ private fun CurrentPlanScreen(
                     Triple(
                         R.drawable.ms_content_copy,
                         "Copy the AI instructions" to
-                            "For your own AI chat: the instructions, with your current plan, ready for your training plan at the end.",
+                            "To paste into your own AI chat, with your current plan in them.",
                         null to {
                             if (copyToClipboard(context, "Restbell conversion prompt", vm.conversionPrompt())) {
                                 say("Copied" + if (p != null) ", with your current plan in it." else ".")
@@ -199,7 +196,7 @@ private fun CurrentPlanScreen(
                     add(
                         Triple(
                             R.drawable.ms_file_upload,
-                            "Copy my plan" to "Your plan in the AI’s format (JSON), to share or to change in your own AI chat.",
+                            "Copy my plan" to "In the AI’s format (JSON), to share or change.",
                             null to {
                                 vm.exportJson()?.let {
                                     if (copyToClipboard(context, "Restbell plan", it)) say("Plan copied.")
@@ -542,7 +539,7 @@ fun SummaryCard(s: PlanSummary) {
             s.weeklySetsPerExercise.forEach { (e, n) ->
                 Row {
                     Body(e.name, Modifier.weight(1f))
-                    Text("$n", style = MaterialTheme.typography.bodyMedium, fontFamily = DataFamily, fontWeight = FontWeight.Bold)
+                    Text("$n", style = DataText)
                 }
             }
         }

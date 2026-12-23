@@ -1,18 +1,14 @@
 package io.github.m3rcury02.liftlog.ui.progress
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -22,40 +18,26 @@ import io.github.m3rcury02.liftlog.R
 import io.github.m3rcury02.liftlog.engine.Charts
 import io.github.m3rcury02.liftlog.plan.ExerciseDef
 import io.github.m3rcury02.liftlog.ui.WorkoutViewModel
-import io.github.m3rcury02.liftlog.ui.common.ExpressiveShapes
 import io.github.m3rcury02.liftlog.ui.common.LiftCard
-import io.github.m3rcury02.liftlog.ui.common.Muted
 import io.github.m3rcury02.liftlog.ui.common.SubScreen
-import io.github.m3rcury02.liftlog.ui.common.Sym
 import io.github.m3rcury02.liftlog.ui.common.TitledCard
 import io.github.m3rcury02.liftlog.ui.day.WorkoutData
-import io.github.m3rcury02.liftlog.ui.theme.Lift
 
 /** Progress for one lift (SPEC 8 screen 4): the chart, then the history with edit and delete. */
 @Composable
-fun ProgressScreen(vm: WorkoutViewModel, exerciseId: String, onBack: () -> Unit) {
+fun ProgressScreen(vm: WorkoutViewModel, exerciseId: String, onBack: () -> Unit, snackbar: SnackbarHostState? = null) {
     val data by vm.data.collectAsStateWithLifecycle()
     val d = data ?: return
     val ex = d.exerciseDef(exerciseId) ?: return
-    val c = Lift.colors
-    SubScreen("Progress", onBack) {
-        val n = d.history.count { it.exerciseId == ex.id }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Box(Modifier.size(48.dp).background(c.accent, ExpressiveShapes.cookie), contentAlignment = Alignment.Center) {
-                Sym(R.drawable.ms_monitoring, null, tint = c.onAccent, size = 24.dp)
-            }
-            Column(Modifier.weight(1f)) {
-                Text(ex.name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
-                Muted("$n ${if (n == 1) "session" else "sessions"} logged")
-            }
-        }
+    val n = d.history.count { it.exerciseId == ex.id }
+    SubScreen(ex.name, onBack, snackbar, subtitle = "$n ${if (n == 1) "session" else "sessions"} logged") {
         LiftProgress(vm, d, ex, cards = true)
     }
 }
 
 /**
  * Chart and history for one lift, shared by the Progress screen ([cards]: each in its own card)
- * and All lifts (inside the lift's open row, so no cards).
+ * and the Progress place (inside the lift's open row, so no cards).
  */
 @Composable
 fun LiftProgress(vm: WorkoutViewModel, d: WorkoutData, ex: ExerciseDef, cards: Boolean = false) {

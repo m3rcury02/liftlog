@@ -90,7 +90,7 @@ class SeveralPlansUiTest {
     private fun inUse() = vm.data.value?.plan?.id
 
     private fun showWorkout() {
-        compose.setContent { LiftLogTheme { WorkoutShell(container, vm) {} } }
+        compose.setContent { LiftLogTheme { AppRoot(container, vm = vm) } }
         waitFor { inUse() == gym && vm.data.value!!.history.isNotEmpty() }
     }
 
@@ -135,7 +135,7 @@ class SeveralPlansUiTest {
         today = LocalDate(2027, 1, 6)
         vm.refreshToday()
         runBlocking { container.plans.switchTo(travel) }
-        compose.setContent { LiftLogTheme { WorkoutShell(container, vm) {} } }
+        compose.setContent { LiftLogTheme { AppRoot(container, vm = vm) } }
         waitFor { inUse() == travel && vm.data.value!!.history.isNotEmpty() }
         switchTo(gym)
         compose.onNodeWithText("Start its training cycle again?").assertExists()
@@ -164,6 +164,7 @@ class SeveralPlansUiTest {
             vm.setDone(d, l, 0)
         }
         waitFor { runBlocking { db.log().setCount() } == 143 }
+        compose.onNodeWithTag("lift-back").performClick() // Done opened the logger on the next set
         switchTo(travel)
         waitFor { inUse() == travel }
         // One set is done already; the second goes to the same session, not a new one that starts at set 2.
@@ -186,9 +187,9 @@ class SeveralPlansUiTest {
     @Test
     fun liftsOfOtherPlansAreNotPastLifts() {
         runBlocking { container.plans.switchTo(travel) }
-        compose.setContent { LiftLogTheme { WorkoutShell(container, vm) {} } }
+        compose.setContent { LiftLogTheme { AppRoot(container, vm = vm) } }
         waitFor { inUse() == travel && vm.data.value!!.history.isNotEmpty() }
-        compose.onNodeWithTag("tab-all").performClick()
+        compose.onNodeWithTag("nav-progress").performClick()
         compose.onNodeWithText("On your other plans").performScrollTo().assertExists()
         compose.onNodeWithTag("record-rdl").performScrollTo().assertExists()
         compose.onNodeWithText("Past lifts").performScrollTo().assertExists()
@@ -237,7 +238,7 @@ class SeveralPlansUiTest {
     @Test
     fun aMessageFromAnotherScreenWaitsForTheHomeScreen() {
         vm.message("Plan accepted: version 2.") // sent while the import screen is still showing
-        compose.setContent { LiftLogTheme { WorkoutShell(container, vm) {} } }
+        compose.setContent { LiftLogTheme { AppRoot(container, vm = vm) } }
         waitFor { inUse() == gym }
         compose.onNodeWithText("Plan accepted: version 2.").assertExists()
     }

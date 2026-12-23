@@ -154,3 +154,20 @@ Export a backup first (Settings → Export backup), then install over the old bu
       after a few in one day.
 - [ ] Copy an answer while the AI is still writing: Restbell says it was cut off. Tap "Copy the message
       and open …": the same chat is open, not a new one.
+
+## The 1.2 redesign (DECISIONS P84)
+Where the lists above name the old layout ("All lifts" tab, rest bar controls, "✓ Saved"), this one counts.
+- [ ] After updating: your plan, next day, training week and history are as before.
+- [ ] Log one whole workout with the yellow button and Done only. Is there ever a moment you have to
+      scroll or hunt for something between sets?
+- [ ] One-handed: can your thumb reach Done, +, − and Skip without shifting your grip?
+- [ ] Hold + on the weight: it speeds up, and stops when you let go. The ticks and the firmer buzz on
+      Done feel right, not annoying (they follow the phone's own touch
+      feedback setting; phones with a weak vibration motor get none, Android decides).
+- [ ] During a rest, look at Progress, Plan and Settings: the time stays above the bottom bar. Tap it:
+      you're on the next set.
+- [ ] Lock the phone and tap "Rest over": Restbell opens on the next set.
+- [ ] Type a weight with the keyboard: Done stays above it.
+- [ ] Back with the edge gesture: from the logger to the day, from Edit lift to the logger.
+- [ ] Settings → Accessibility → Remove animations: nothing slides or fades any more.
+- [ ] TalkBack: the − and + buttons, the green sets, the bottom bar and the rest all say what they are.

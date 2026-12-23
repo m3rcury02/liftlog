@@ -52,7 +52,7 @@ enum class Term(val title: String, val body: String) {
         "Lifts in one group are done in turns: one set of the first lift, rest, one set of the second, rest, " +
             "then back to the first. A superset has 2 lifts, a tri-set 3, a circuit 4. " +
             "The labels show the group and the order: 1a and 1b are group 1, first and second lift. " +
-            "You don't need to remember any of it: the yellow “Up next” button always shows what comes next.",
+            "You don't need to remember any of it: the yellow button always takes you to what comes next.",
     ),
     WARMUP(
         "Warm-up sets",
@@ -76,7 +76,7 @@ enum class Term(val title: String, val body: String) {
     CYCLE(
         "Training cycle",
         "Some plans run in cycles of a few weeks: an easier start, harder weeks, then an easy week to recover. " +
-            "Tell Restbell the week your cycle started (on All lifts), and it shows what each week asks for.",
+            "Tell Restbell the week your cycle started (on Progress), and it shows what each week asks for.",
     ),
     STUCK(
         "Stuck lifts",

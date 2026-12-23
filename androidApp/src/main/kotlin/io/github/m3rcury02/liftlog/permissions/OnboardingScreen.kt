@@ -365,7 +365,7 @@ fun TimerReliabilityBanner(permissions: PermissionState, modifier: Modifier = Mo
     val (text, intent) =
         when {
             !p.exactAlarms ->
-                "The rest timer may ring late: Alarms & reminders is off for Restbell." to
+                "The timer may ring late: Alarms & reminders is off." to
                     permissions.exactAlarmSettingsIntent()
             !p.notifications ->
                 "Notifications are off: the countdown won't show on your lock screen." to

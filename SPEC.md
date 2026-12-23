@@ -285,6 +285,8 @@ happens; alarms usually pass through). Record phone model, Android version, pass
 
 ## 8. Screens
 
+(Screens 1–3 and 5 were redesigned in 1.2: DECISIONS P84 wins where they differ.)
+
 Match the reference's layout and wording where it makes sense on Android. Phone portrait first,
 large touch targets, works one-handed, light and dark themes, TalkBack labels, no horizontal
 scrolling at 320 dp.

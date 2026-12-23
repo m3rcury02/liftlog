@@ -628,3 +628,35 @@ belongs, not "Did you mean "id"?". It isn't moved by itself: nothing is fixed si
 That was one answer per version, so it isn't a success rate, and the service used doesn't say which
 model answered. Seen but not changed: both ChatGPT plans ran 63 to 75 minutes a day when 60 were asked
 for, and Gemini's page shows JSON as a tree, so text selected by hand there may not be readable.
+
+**P84. The 1.2 redesign: four places, and a logger that fills the screen** (asked for by the owner,
+2026-12-23: "Upgrade the ui ux fully so it is practical and feels premium to use"). It replaces SPEC 8
+screens 1–3 and 5 where they differ, and the layout parts of P29, P44 and P64. What the app does,
+stores and calculates is unchanged.
+What was in the way at the gym: a lift opened inside the day's list, in the strip left between the
+header and the rest bar, so on a small phone the reps and Done were never on screen together. The
+day's first lift was half a screen down. Plan, Settings and "All lifts" were small icons and a tab.
+- *Four places in a bottom bar:* Workout, Progress (it was the "All lifts" tab), Plan, Settings. The
+  running rest sits above the bar in all four; tapping it opens the next set. Help is on Workout and
+  in Settings. Back goes to the screen you came from (a short back stack), and from a place to Workout.
+- *The logger has the whole window* (`LiftScreen`). Weight and reps are two big steppers, one set at a
+  time. Done stays at the bottom, in reach of a thumb, with the rest above it in the same panel (time,
+  −15, +15, Skip). A test holds it to this: in a 320 × 640 dp window, during a rest, on a lift with a
+  warm-up done for the first time, weight, reps and Done are all visible without scrolling. The sets are
+  a row of pills: green ones are saved (tap to correct). The lifts of a superset are a switch at the
+  top. Done still moves on by itself (6.1).
+- *One yellow action per screen.* On the day that's "Start workout" / "Up next", always at the bottom.
+  Chosen tabs and chips are black or white instead. When the rest is over its panel turns yellow, so
+  Done turns dark to stand out.
+- *Holding − or +* keeps stepping. Steps tick, Done gives a firmer buzz, a refused set another one.
+- *Calmer look:* quieter neutrals instead of beige, no icon discs except where the colour means something
+  (a warning, the plan in use), lift rows without the effort (it's in the logger), no extra
+  letter-spacing, figures of one width in the text face. The mono face is only for the pasted plan. The
+  training week is one line that opens.
+- *Movement:* a new screen or lift fades and slides in (240 ms). The old one is dropped at once, not
+  cross-faded, so its messages and effects never run twice. Android's "remove animations" turns it off.
+- *The "Rest over" notification* now really opens the next set, wherever the app was (SPEC 7.1);
+  before, it only brought the app to the front.
+Considered and left out: an app-wide "gym mode", swiping between sets (too easy to do by accident with
+a set half typed), and streaks or scores (not asked for, and they would reward training on rest days).
+**Seen only in rendered pictures and tests, not on a phone**: how the buzzes and the movement feel.

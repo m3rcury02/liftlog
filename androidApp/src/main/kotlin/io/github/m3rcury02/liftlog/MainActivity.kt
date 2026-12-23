@@ -30,7 +30,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null && intent?.action == ACTION_OPEN_NEXT) container.timer.dismissAlert()
+        if (savedInstanceState == null && intent?.action == ACTION_OPEN_NEXT) {
+            container.timer.dismissAlert()
+            openNext = true
+        }
         if (savedInstanceState == null) takeSharedText(intent)
         setContent {
             LiftLogTheme {
@@ -58,6 +61,8 @@ class MainActivity : ComponentActivity() {
                         onSetup = { onboarded = false },
                         sharedText = sharedText,
                         onSharedTextUsed = { sharedText = null },
+                        openNext = openNext,
+                        onOpenNextUsed = { openNext = false },
                     )
                 }
             }
@@ -75,7 +80,10 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         // Tapping "Rest over" counts as dismissing the alert.
-        if (intent.action == ACTION_OPEN_NEXT) container.timer.dismissAlert()
+        if (intent.action == ACTION_OPEN_NEXT) {
+            container.timer.dismissAlert()
+            openNext = true
+        }
         takeSharedText(intent)
     }
 
@@ -87,6 +95,9 @@ class MainActivity : ComponentActivity() {
 
     /** Text for the plan check: an AI's answer or a plan file, shared, opened or copied (DECISIONS P67, P77, P78). */
     private var sharedText by mutableStateOf<String?>(null)
+
+    /** The "Rest over" notification was tapped: go to the next set. */
+    private var openNext by mutableStateOf(false)
 
     private fun takeSharedText(intent: Intent?) {
         if (intent?.action != Intent.ACTION_SEND && intent?.action != Intent.ACTION_VIEW) return

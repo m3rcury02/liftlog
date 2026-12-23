@@ -1,10 +1,15 @@
 package io.github.m3rcury02.liftlog.ui
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -12,6 +17,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -32,6 +38,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowLooper
 import java.io.File
 
@@ -85,7 +92,7 @@ class LoggingFlowTest {
     }
 
     private fun show(dark: Boolean = false) {
-        compose.setContent { LiftLogTheme(dark = dark) { WorkoutShell(container, vm) {} } }
+        compose.setContent { LiftLogTheme(dark = dark) { AppRoot(container, vm = vm) } }
         waitFor { vm.data.value?.plan != null }
         compose.onNodeWithTag("tab-A").performClick()
     }
@@ -96,7 +103,7 @@ class LoggingFlowTest {
         val n = counts.getOrDefault(id, 0)
         compose.onNodeWithTag("weight-$id").performScrollTo().performTextReplacement("50")
         compose.onNodeWithTag("reps-$id-$n").performScrollTo().performTextReplacement("10")
-        compose.onNodeWithTag("done-$id-$n").performScrollTo().performClick()
+        compose.onNodeWithTag("done-$id-$n").performClick() // always on screen: no scrolling to it
         compose.waitForIdle()
         counts[id] = n + 1
         return Order.labelOf(plan.day("A")!!, id)
@@ -123,6 +130,7 @@ class LoggingFlowTest {
         waitFor { runBlocking { container.log.historyNow() }.sumOf { it.sets.size } == 6 }
         val saved = runBlocking { container.log.historyNow() }
         assertEquals(setOf("A"), saved.map { it.dayId }.toSet())
+        compose.onNodeWithTag("lift-back").performClick()
         compose.onNodeWithTag("sets-done").assertTextContains("6 of 22 sets done today", substring = true)
     }
 
@@ -134,9 +142,9 @@ class LoggingFlowTest {
         logNextSet(counts)
         val end = container.timer.state.value!!.endAtMs
         waitFor { runBlocking { container.log.historyNow() }.isNotEmpty() }
-        // Back to the hack squat and tap its saved set.
-        compose.onNodeWithTag("lift-hack-squat").performScrollTo().performClick()
-        if (vm.openLift != "hack-squat") compose.onNodeWithTag("lift-hack-squat").performClick()
+        // Done moved on to the calf raise: back to the hack squat, and tap its saved set.
+        assertEquals("standing-calf-raise", vm.openLift)
+        compose.onNodeWithTag("switch-hack-squat").performClick()
         compose.onNodeWithTag("done-hack-squat-0").performScrollTo().performClick()
         assertNotNull(vm.correction)
         vm.saveCorrection(vm.correction!!.copy(reps = "12"))
@@ -149,9 +157,12 @@ class LoggingFlowTest {
         show()
         compose.onNodeWithTag("lift-hack-squat").performClick()
         compose.onNodeWithTag("reps-hack-squat-0").performScrollTo().performTextReplacement("8")
-        compose.onNodeWithTag("done-hack-squat-0").performScrollTo().performClick()
+        compose.onNodeWithTag("done-hack-squat-0").performClick()
         compose.onNodeWithText("Enter the weight you used first.").assertExists()
         assertEquals(null, container.timer.state.value)
+        // It goes away as soon as there's a weight.
+        compose.onNodeWithTag("weight-hack-squat").performTextReplacement("5")
+        compose.onNodeWithText("Enter the weight you used first.").assertDoesNotExist()
     }
 
     /** DECISIONS P64: reps start at the aim (first time: the bottom of the range), so Done alone logs it. */
@@ -161,17 +172,16 @@ class LoggingFlowTest {
         compose.onNodeWithTag("lift-hack-squat").performClick()
         compose.onNodeWithTag("weight-hack-squat").performScrollTo().performTextReplacement("50")
         compose.onNodeWithTag("reps-hack-squat-0").assertTextContains("6") // hack squat: 6–10 reps
-        compose.onNodeWithTag("done-hack-squat-0").performScrollTo().performClick()
+        compose.onNodeWithTag("done-hack-squat-0").performClick()
         waitFor { runBlocking { container.log.historyNow() }.isNotEmpty() }
         assertEquals(listOf(6), runBlocking { container.log.historyNow() }.single().reps)
         assertNotNull(container.timer.state.value)
 
         // Set 2 of the hack squat: the stepper adds a rep, Done saves 7.
-        compose.onNodeWithTag("lift-hack-squat").performScrollTo().performClick()
-        if (vm.openLift != "hack-squat") compose.onNodeWithTag("lift-hack-squat").performClick()
+        compose.onNodeWithTag("switch-hack-squat").performClick()
         compose.onNodeWithContentDescription("One rep more").performScrollTo().performClick()
         compose.onNodeWithTag("reps-hack-squat-1").assertTextContains("7")
-        compose.onNodeWithTag("done-hack-squat-1").performScrollTo().performClick()
+        compose.onNodeWithTag("done-hack-squat-1").performClick()
         waitFor { runBlocking { container.log.historyNow() }.single().reps == listOf(6, 7) }
     }
 
@@ -184,7 +194,7 @@ class LoggingFlowTest {
         compose.onNodeWithTag("rir-hack-squat-0").assertDoesNotExist()
         assertFalse(vm.trackEffort())
         container.prefs.trackEffort = true
-        compose.onNodeWithTag("lift-hack-squat").performClick() // close and open again to re-read the setting
+        compose.onNodeWithTag("lift-back").performClick() // close and open again to re-read the setting
         compose.onNodeWithTag("lift-hack-squat").performClick()
         compose.onNodeWithTag("rir-hack-squat-0").assertExists()
         container.prefs.trackEffort = null
@@ -195,6 +205,124 @@ class LoggingFlowTest {
         show(dark = true)
         compose.onNodeWithTag("lift-hack-squat").performClick()
         compose.onNodeWithTag("weight-hack-squat").assertExists()
+    }
+
+    /** DECISIONS P84: the yellow button starts the workout, and Back returns to the day. */
+    @Test
+    fun theYellowButtonOpensTheNextSetAndBackReturns() {
+        show()
+        compose.onNodeWithTag("up-next").assertTextContains("Hack squat", substring = true).performClick()
+        assertEquals("hack-squat", vm.openLift)
+        compose.onNodeWithTag("nav-workout").assertDoesNotExist() // the logger has the whole window
+        compose.onNodeWithTag("lift-back").performClick()
+        compose.onNodeWithTag("nav-workout").assertExists()
+        compose.onNodeWithTag("lift-hack-squat").assertExists()
+    }
+
+    /** DECISIONS P84: the rest stays in view on all four places; tapping it goes to the next set. */
+    @Test
+    fun theRestFollowsYouAround() {
+        show()
+        compose.onNodeWithTag("up-next").performClick()
+        logNextSet(mutableMapOf())
+        compose.onNodeWithTag("lift-back").performClick()
+        for (place in listOf("progress", "plan", "settings", "workout")) {
+            compose.onNodeWithTag("nav-$place").performClick()
+            compose.waitForIdle()
+            compose.onNodeWithTag("rest-bar").assertIsDisplayed()
+        }
+        compose.onNodeWithTag("nav-settings").performClick()
+        compose.onNodeWithTag("rest-bar").performClick()
+        compose.onNodeWithTag("lift-screen").assertExists()
+        assertEquals("standing-calf-raise", vm.openLift)
+        assertNotNull(container.timer.state.value) // still running: only a rest that's over is closed
+    }
+
+    /** SPEC 7.1: tapping "Rest over" opens the app on the next set, wherever it was. */
+    @Test
+    fun theNotificationOpensTheNextSet() {
+        var tapped by mutableStateOf(false)
+        compose.setContent {
+            LiftLogTheme {
+                AppRoot(container, startScreen = Screens.SETTINGS, vm = vm, openNext = tapped, onOpenNextUsed = { tapped = false })
+            }
+        }
+        waitFor { vm.data.value?.plan != null }
+        assertEquals(null, vm.openLift)
+        tapped = true
+        waitFor { !tapped }
+        assertEquals("hack-squat", vm.openLift)
+        compose.onNodeWithTag("lift-screen").assertExists()
+    }
+
+    /** Holding − or + keeps stepping, and letting go doesn't add one more. */
+    @Test
+    fun holdingAStepperKeepsGoing() {
+        show()
+        compose.onNodeWithTag("up-next").performClick()
+        compose.onNodeWithTag("weight-hack-squat").performTextReplacement("50")
+        val plus = compose.onNodeWithContentDescription("Raise by 2.5 kg")
+        plus.performClick()
+        compose.onNodeWithTag("weight-hack-squat").assertTextContains("52.5")
+        compose.mainClock.autoAdvance = false
+        plus.performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(750) // 450 ms until it starts, then a step every 110 ms
+        plus.performTouchInput { up() }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        val kg = vm.drafts.values.single { it.weight.toDouble() > 52.5 }.weight.toDouble()
+        assertTrue("$kg", kg in 57.5..62.5)
+    }
+
+    /** After the last set the logger closes, and the day says it's finished and what comes next. */
+    @Test
+    fun theLastSetFinishesTheDay() {
+        show()
+        compose.onNodeWithTag("up-next").performClick()
+        val counts = mutableMapOf<String, Int>()
+        repeat(21) { logNextSet(counts) }
+        compose.onNodeWithText("finish workout", substring = true).assertExists()
+        logNextSet(counts)
+        assertEquals(null, vm.openLift)
+        assertEquals(null, container.timer.state.value)
+        compose.onNodeWithTag("day-finished").assertTextContains("Next time: Day B.", substring = true)
+        compose.onNodeWithTag("up-next").assertDoesNotExist()
+    }
+
+    /** The point of the logger: on a small phone, mid-rest, weight, reps and Done are all there without scrolling. */
+    @Test
+    @Config(sdk = [35], qualifiers = "w320dp-h640dp")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // real fonts: without them text takes up the wrong space
+    fun weightRepsAndDoneFitASmallPhoneMidRest() {
+        show()
+        compose.onNodeWithTag("up-next").performClick()
+        val counts = mutableMapOf<String, Int>()
+        repeat(6) { logNextSet(counts) }
+        val id = vm.openLift!! // the Incline DB press: a superset, a first time, and a rest running
+        compose.waitForIdle()
+        compose.onNodeWithTag("rest-bar").assertIsDisplayed()
+        val dock = compose.onNodeWithTag("rest-bar").fetchSemanticsNode().boundsInRoot.top
+        for (tag in listOf("weight-$id", "reps-$id-0")) {
+            compose.onNodeWithTag(tag).assertIsDisplayed()
+            val b = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+            assertTrue("$tag is cut off: $b, dock at $dock", b.bottom <= dock && b.height >= 48)
+        }
+        compose.onNodeWithTag("done-$id-0").assertIsDisplayed()
+    }
+
+    /** Back goes to the screen you came from, not always to the workout. */
+    @Test
+    fun backFromALiftOpenedInThePlanEditor() {
+        compose.setContent { LiftLogTheme { AppRoot(container, startScreen = Screens.PLAN, vm = vm) } }
+        waitFor { vm.data.value?.plan != null }
+        compose.onNodeWithTag("edit-plan").performScrollTo().performClick()
+        waitFor { compose.onAllNodesWithTag("edit-A-hack-squat").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("edit-A-hack-squat").performScrollTo().performClick()
+        compose.onNodeWithText("Edit lift").assertExists()
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithText("Edit plan").assertExists()
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithText("My plan").assertExists()
     }
 
     private fun allNodes(): List<SemanticsNode> =

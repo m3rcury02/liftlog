@@ -47,7 +47,6 @@ import io.github.m3rcury02.liftlog.ui.common.TitledCard
 import io.github.m3rcury02.liftlog.ui.common.TonalButton
 import io.github.m3rcury02.liftlog.ui.common.Tone
 import io.github.m3rcury02.liftlog.ui.common.segmentShape
-import io.github.m3rcury02.liftlog.ui.theme.DataFamily
 import io.github.m3rcury02.liftlog.ui.theme.Lift
 
 /** The plan editor (SPEC 8 screen 7): reorder lifts and blocks, add and remove lifts, edit any lift. */
@@ -99,7 +98,6 @@ fun PlanEditorScreen(vm: EditorViewModel, onEditLift: (dayId: String, exerciseId
                                     ) {
                                         Text(
                                             PlanDiff.blockLabel(bi, li, b.lifts.size),
-                                            fontFamily = DataFamily,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.onSecondaryContainer,
                                         )

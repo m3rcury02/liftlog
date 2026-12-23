@@ -41,7 +41,7 @@ import io.github.m3rcury02.liftlog.ui.common.NumberBox
 import io.github.m3rcury02.liftlog.ui.common.OutlineButton
 import io.github.m3rcury02.liftlog.ui.common.Sym
 import io.github.m3rcury02.liftlog.ui.common.segmentShape
-import io.github.m3rcury02.liftlog.ui.theme.DataFamily
+import io.github.m3rcury02.liftlog.ui.theme.DataText
 import io.github.m3rcury02.liftlog.ui.theme.Lift
 import kotlinx.coroutines.delay
 import kotlinx.datetime.LocalDate
@@ -87,10 +87,10 @@ fun HistoryList(
                 ) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text("${Dates.day(e.date, today)} · ${placeOf(e)}", color = c.muted, style = MaterialTheme.typography.bodySmall)
-                        Text(Weights.sessionText(ex.load, e), fontFamily = DataFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        Text(Weights.sessionText(ex.load, e), style = DataText)
                         Weights.rirText(e.rir).takeIf {
                             it.isNotEmpty()
-                        }?.let { Text(it, fontFamily = DataFamily, fontSize = 12.sp, color = c.muted) }
+                        }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.muted) }
                     }
                     val confirming = confirm == e
                     if (!confirming) {

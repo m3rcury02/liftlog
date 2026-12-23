@@ -84,14 +84,15 @@ network, analytics or chart libraries. Dependency injection is a hand-written `A
   `SessionEntity`, `SetEntryEntity`, `SettingsEntity`; matching DAOs; `Converters`.
   Repositories `LogRepository`, `PlanRepository`, `SettingsRepository`, `BackupRepository`
   (files through the Storage Access Framework, safety copies per P13).
-- **`ui/`**: `theme/` (colours, type, fonts). `day/` (`DayScreen`, `DayViewModel`,
-  `BlockCard`, `LiftRow`, `LiftLogger`, `NotesList`, `PlateDiagram`). `rest/` (`RestBar`).
+- **`ui/`** (layout: P84): `AppRoot` (back stack), `AppFrame` (the four places, bottom bar), `theme/`
+  (colours, type, fonts). `day/` (`WorkoutPlace`: header and day buttons; `DayScreen`: the list;
+  `LiftScreen`: the logger; `DayModel`, `PlateDiagram`). `rest/` (`RestBar`, and `RestDock` in the logger).
   `progress/` (`LiftChart`, `WeeklySetsChart`, `HistoryList`). `all/` (`AllLiftsScreen`,
   `ProgramBlockCard`). `plan/` (`PlanScreen`, `ImportFlow`, `DiffView`, `VersionHistory`).
   `editor/` (`EditLiftScreen`, `PlanEditor`). `settings/` (`SettingsScreen`).
 - **Several plans** (DECISIONS P72–P76): `SavedPlan`, `PlanStore` and `SeveralPlans` (the
   migration) in `data/`; `Program.comparable` and `CycleStart` in `shared`; `PlanSwitch` in
-  `ui/plan/`, the plan chip in `AppRoot`.
+  `ui/plan/`, the plan switcher in `WorkoutPlace`.
 - **AI hand-off** (P77, P78): `SendToAi`, `CopiedAnswer` in `ui/plan/`, `Links.aiApps`,
   `PlanFile` in `data/`, `ConversionPrompt.fixRequest` and `isAnswer` in `shared`.
 - **`AppContainer`** (manual DI), **`MainActivity`**, and an `AppNav` graph.

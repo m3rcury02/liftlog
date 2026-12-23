@@ -20,10 +20,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -37,8 +39,9 @@ import io.github.m3rcury02.liftlog.R
 import io.github.m3rcury02.liftlog.ui.theme.Lift
 
 /**
- * A secondary screen: a large top app bar that collapses as you scroll (back arrow, title,
- * optional subtitle and actions), then a scrolling column of cards.
+ * A screen with a title over a scrolling column of cards. One that opens on top of another has a
+ * large top app bar with a back arrow, which collapses as you scroll. One of the four places
+ * ([place]) has a plain title; Back goes to the workout.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -47,35 +50,49 @@ fun SubScreen(
     onBack: () -> Unit,
     snackbar: SnackbarHostState? = null,
     scroll: Boolean = true,
+    place: Boolean = false,
     subtitle: String? = null,
     actions: @Composable RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     BackHandler(onBack = onBack)
-    val behavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val behavior = if (place) TopAppBarDefaults.pinnedScrollBehavior() else TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val scheme = MaterialTheme.colorScheme
     Scaffold(
         modifier = Modifier.fillMaxSize().nestedScroll(behavior.nestedScrollConnection),
         containerColor = scheme.background,
         topBar = {
-            LargeFlexibleTopAppBar(
-                title = {
-                    Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
-                },
-                subtitle = subtitle?.let { s -> { Text(s, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
-                navigationIcon = { BackButton(onBack) },
-                actions = actions,
-                colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor = scheme.background,
-                        scrolledContainerColor = scheme.surfaceContainer,
-                        titleContentColor = scheme.onSurface,
-                        subtitleContentColor = scheme.onSurfaceVariant,
-                        navigationIconContentColor = scheme.onSurface,
-                        actionIconContentColor = scheme.onSurfaceVariant,
-                    ),
-                scrollBehavior = behavior,
-            )
+            val colors =
+                TopAppBarDefaults.topAppBarColors(
+                    containerColor = scheme.background,
+                    scrolledContainerColor = if (place) scheme.background else scheme.surfaceContainer,
+                    titleContentColor = scheme.onSurface,
+                    subtitleContentColor = scheme.onSurfaceVariant,
+                    navigationIconContentColor = scheme.onSurface,
+                    actionIconContentColor = scheme.onSurfaceVariant,
+                )
+            val titleText = @Composable {
+                Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
+            }
+            val subtitleText = subtitle?.let { s -> @Composable { Text(s, maxLines = 1, overflow = TextOverflow.Ellipsis) } }
+            if (place) {
+                TopAppBar(
+                    title = { ProvideTextStyle(MaterialTheme.typography.headlineMedium) { titleText() } },
+                    subtitle = { ProvideTextStyle(MaterialTheme.typography.bodyMedium) { subtitleText?.invoke() } },
+                    actions = actions,
+                    colors = colors,
+                    scrollBehavior = behavior,
+                )
+            } else {
+                LargeFlexibleTopAppBar(
+                    title = titleText,
+                    subtitle = subtitleText,
+                    navigationIcon = { BackButton(onBack) },
+                    actions = actions,
+                    colors = colors,
+                    scrollBehavior = behavior,
+                )
+            }
         },
         snackbarHost = { snackbar?.let { SnackbarHost(it) } },
     ) { padding ->
@@ -85,6 +102,7 @@ fun SubScreen(
                 .padding(padding)
                 .consumeWindowInsets(padding)
                 .imePadding()
+                .softTop(scheme.background)
                 .let { if (scroll) it.verticalScroll(rememberScrollState()) else it }
                 .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),

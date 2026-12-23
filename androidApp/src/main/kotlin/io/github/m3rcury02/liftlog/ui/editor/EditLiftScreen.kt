@@ -203,7 +203,7 @@ fun <T> Choice(label: String, options: List<Pair<T, String>>, selected: T, onSel
     val c = Lift.colors
     Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(label, style = MaterialTheme.typography.labelLarge, color = c.muted)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             options.forEach { (v, text) ->
                 val on = v == selected
                 FilterChip(
@@ -214,9 +214,9 @@ fun <T> Choice(label: String, options: List<Pair<T, String>>, selected: T, onSel
                     shape = MaterialTheme.shapes.small,
                     colors =
                         FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            selectedLeadingIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            selectedContainerColor = MaterialTheme.colorScheme.inverseSurface,
+                            selectedLabelColor = MaterialTheme.colorScheme.inverseOnSurface,
+                            selectedLeadingIconColor = MaterialTheme.colorScheme.inverseOnSurface,
                             labelColor = c.ink,
                         ),
                     border = FilterChipDefaults.filterChipBorder(enabled = true, selected = on, borderColor = c.lineStrong),

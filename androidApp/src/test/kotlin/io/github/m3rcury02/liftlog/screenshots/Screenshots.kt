@@ -26,8 +26,10 @@ import io.github.m3rcury02.liftlog.data.LiftLogDatabase
 import io.github.m3rcury02.liftlog.data.TestPlans
 import io.github.m3rcury02.liftlog.permissions.OnboardingScreen
 import io.github.m3rcury02.liftlog.plan.PlanValidator
-import io.github.m3rcury02.liftlog.ui.WorkoutShell
+import io.github.m3rcury02.liftlog.ui.AppRoot
+import io.github.m3rcury02.liftlog.ui.Screens
 import io.github.m3rcury02.liftlog.ui.WorkoutViewModel
+import io.github.m3rcury02.liftlog.ui.day.DayModel
 import io.github.m3rcury02.liftlog.ui.editor.EditLiftScreen
 import io.github.m3rcury02.liftlog.ui.editor.EditorViewModel
 import io.github.m3rcury02.liftlog.ui.editor.PlanEditorScreen
@@ -37,7 +39,6 @@ import io.github.m3rcury02.liftlog.ui.plan.PlanHelperScreen
 import io.github.m3rcury02.liftlog.ui.plan.PlanScreen
 import io.github.m3rcury02.liftlog.ui.plan.PlanViewModel
 import io.github.m3rcury02.liftlog.ui.progress.ProgressScreen
-import io.github.m3rcury02.liftlog.ui.settings.SettingsScreen
 import io.github.m3rcury02.liftlog.ui.theme.LiftLogTheme
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
@@ -131,10 +132,10 @@ class Screenshots {
     }
 
     @Composable
-    private fun Workout() = WorkoutShell(container, vm) {}
+    private fun App(start: String = Screens.WORKOUT) = AppRoot(container, startScreen = start, vm = vm)
 
     @Test
-    fun day() = shots("day", between = { vm.selectTab("A") }) { Workout() }
+    fun day() = shots("day", between = { vm.selectTab("A") }) { App() }
 
     @Test
     fun logging() =
@@ -142,9 +143,7 @@ class Screenshots {
             container.timer.start(90, "Incline DB press · set 1", "A")
             vm.selectTab("A")
             vm.openLift = "hack-squat"
-            settle()
-            compose.onNodeWithTag("weight-hack-squat").performScrollTo()
-        }) { Workout() }
+        }) { App() }
 
     @Test
     @Config(qualifiers = "w320dp-h700dp-xxhdpi")
@@ -153,25 +152,100 @@ class Screenshots {
             container.timer.start(600, "Romanian deadlift · set 2", "A")
             vm.selectTab("A")
             vm.openLift = "hack-squat"
-            settle()
-            compose.onNodeWithTag("reps-hack-squat-0").performScrollTo()
-        }) { Workout() }
+        }) { App() }
+
+    /** Three sets of a superset done: green pills, the switcher, a rest running. */
+    private fun logThree() {
+        vm.selectTab("A")
+        repeat(3) {
+            val d = DayModel.build(vm.data.value!!, "A")!!
+            val l = d.lift(d.next!!.exerciseId)!!
+            if (vm.draft("A", l).weight.isBlank()) vm.editWeight("A", l, "40")
+            vm.setDone(d, l, l.logged)
+            settle(10)
+        }
+    }
+
+    /** The first time ever for a lift, on a small phone: advice, no weight yet, a rest running. */
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-xxhdpi")
+    fun loggingFirst320() {
+        db.clearAllTables()
+        runBlocking {
+            container.plans.accept(
+                PlanValidator.validateJson(
+                    File(System.getProperty("liftlog.repoRoot"), "examples/current-plan.liftplan.json").readText(),
+                ).plan!!,
+                "import",
+                now = 1,
+            )
+        }
+        shots("logging-first-320", between = {
+            vm.selectTab("A")
+            vm.openLift = "incline-db-press"
+            container.timer.start(75, "Incline DB press · set 1", "A")
+        }) { App() }
+    }
 
     @Test
-    fun allLifts() = shots("all-lifts", between = { vm.selectTab(WorkoutViewModel.ALL) }) { Workout() }
+    fun loggingMid() = shots("logging-mid", between = { logThree() }) { App() }
+
+    @Test
+    fun loggingNoRest() =
+        shots("logging-no-rest", between = {
+            vm.selectTab("B")
+            vm.goTo(DayModel.build(vm.data.value!!, "B")!!.next!!)
+        }) { App() }
+
+    /** The rest is over: the panel is yellow and its button dark. */
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-xxhdpi")
+    fun loggingOver320() =
+        shots("logging-over-320", between = {
+            container.prefs.trackEffort = true
+            logThree()
+            container.timer.start(1, "Hack squat · set 3", "A")
+            Thread.sleep(1200)
+        }) { App() }
+
+    @Test
+    fun dayMid() =
+        shots("day-mid", between = {
+            logThree()
+            vm.openLift = null
+        }) { App() }
+
+    @Test
+    fun dayDone() =
+        shots("day-done", between = {
+            vm.selectTab("A")
+            while (true) {
+                val d = DayModel.build(vm.data.value!!, "A")!!
+                val l = d.next?.let { d.lift(it.exerciseId) } ?: break
+                if (vm.draft("A", l).weight.isBlank()) vm.editWeight("A", l, "20")
+                vm.setDone(d, l, l.logged)
+                settle(4)
+            }
+        }) { App() }
+
+    @Test
+    fun noPlan() {
+        db.clearAllTables()
+        shots("no-plan") { App() }
+    }
+
+    @Test
+    fun allLifts() = shots("all-lifts") { App(Screens.LIFTS) }
 
     @Test
     @Config(qualifiers = "w320dp-h700dp-xxhdpi")
-    fun day320() = shots("day-320", between = { vm.selectTab("B") }) { Workout() }
+    fun day320() = shots("day-320", between = { vm.selectTab("B") }) { App() }
 
     @Test
-    fun settings() = shots("settings") { SettingsScreen(container, onReviewBackupPlan = {}, onBack = {}) }
+    fun settings() = shots("settings") { App(Screens.SETTINGS) }
 
     @Test
-    fun plan() {
-        val pvm = PlanViewModel(container)
-        shots("plan") { PlanScreen(pvm, onImport = {}, onEdit = {}, onBack = {}) }
-    }
+    fun plan() = shots("plan") { App(Screens.PLAN) }
 
     @Test
     fun importPaste() {
@@ -185,14 +259,11 @@ class Screenshots {
 
     @Test
     @Config(qualifiers = "w320dp-h700dp-xxhdpi")
-    fun plan320() {
-        val pvm = PlanViewModel(container)
-        shots("plan-320") { PlanScreen(pvm, onImport = {}, onEdit = {}, onBack = {}) }
-    }
+    fun plan320() = shots("plan-320") { App(Screens.PLAN) }
 
     @Test
     @Config(qualifiers = "w320dp-h700dp-xxhdpi")
-    fun settings320() = shots("settings-320") { SettingsScreen(container, onReviewBackupPlan = {}, onBack = {}) }
+    fun settings320() = shots("settings-320") { App(Screens.SETTINGS) }
 
     @Test
     fun progress() = shots("progress") { ProgressScreen(vm, "hack-squat", onBack = {}) }
@@ -330,13 +401,13 @@ class Screenshots {
     @Config(qualifiers = "w320dp-h700dp-xxhdpi")
     fun plansDay320() {
         addTravel()
-        shots("plans-day-320", between = { vm.selectTab("B") }) { Workout() }
+        shots("plans-day-320", between = { vm.selectTab("B") }) { App() }
     }
 
     @Test
     fun plansMenu() {
         addTravel()
-        shots("plans-menu", between = { compose.onNodeWithTag("plan-switcher").performClick() }) { Workout() }
+        shots("plans-menu", between = { compose.onNodeWithTag("plan-switcher").performClick() }) { App() }
     }
 
     @Test
@@ -369,7 +440,7 @@ class Screenshots {
             compose.onNodeWithTag("plan-switcher").performClick()
             settle(4)
             compose.onNodeWithTag("use-plan-$gym").performClick()
-        }) { Workout() }
+        }) { App() }
     }
 
     private fun review(name: String) {
@@ -463,7 +534,7 @@ class Screenshots {
     @Config(qualifiers = STORE)
     fun store1Day() {
         storeSetUp()
-        shots("store-1-day", between = { vm.selectTab("A") }) { Workout() }
+        shots("store-1-day", between = { vm.selectTab("A") }) { App() }
     }
 
     @Test
@@ -474,9 +545,7 @@ class Screenshots {
             container.timer.start(90, "Incline DB press · set 1", "A")
             vm.selectTab("A")
             vm.openLift = "hack-squat"
-            settle()
-            compose.onNodeWithTag("lift-hack-squat").performScrollTo()
-        }) { Workout() }
+        }) { App() }
     }
 
     @Test
@@ -490,7 +559,7 @@ class Screenshots {
     @Config(qualifiers = STORE)
     fun store4AllLifts() {
         storeSetUp()
-        shots("store-4-all-lifts", between = { vm.selectTab(WorkoutViewModel.ALL) }) { Workout() }
+        shots("store-4-all-lifts") { App(Screens.LIFTS) }
     }
 
     @Test
@@ -507,7 +576,7 @@ class Screenshots {
     @Config(qualifiers = STORE)
     fun store6Settings() {
         storeSetUp()
-        shots("store-6-settings") { SettingsScreen(container, onReviewBackupPlan = {}, onBack = {}) }
+        shots("store-6-settings") { App(Screens.SETTINGS) }
     }
 }
 

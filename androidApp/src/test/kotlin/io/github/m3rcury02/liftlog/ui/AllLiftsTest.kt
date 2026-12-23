@@ -70,9 +70,9 @@ class AllLiftsTest {
     }
 
     private fun showAll() {
-        compose.setContent { LiftLogTheme { WorkoutShell(container, vm) {} } }
+        compose.setContent { LiftLogTheme { AppRoot(container, vm = vm) } }
         waitFor { vm.data.value?.plan != null && vm.data.value!!.history.isNotEmpty() }
-        compose.onNodeWithTag("tab-all").performClick()
+        compose.onNodeWithTag("nav-progress").performClick()
         compose.waitForIdle()
     }
 
