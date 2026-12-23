@@ -563,8 +563,8 @@ version of the AI hand-off, partly taken over in P82, and the end of the offline
 P72, so they need new numbers when merged.
 *Status, 2026-12-23*: on internal testing, built from `2bf752b` by the Release bundle workflow. The
 upload key is now in GitHub's repository secrets (`docs/release/signing.md` 2b), so the environment
-variables named in P79 aren't needed. versionCode 2 is used up: the next upload needs 3. The closed
-test still has 1.0.0.
+variables named in P79 aren't needed. The closed test still has 1.0.0. Replaced on internal testing by
+1.2.0 the same day (P84), so the check before the closed test is now done on 1.2.0.
 
 **P81. The prompts say how the answer is judged** (2026-12-22, from a December 2026 prompting
 guide on claude.dev; kept for the free AI apps of P82). The messages go to whichever AI app the lifter
@@ -660,3 +660,6 @@ day's first lift was half a screen down. Plan, Settings and "All lifts" were sma
 Considered and left out: an app-wide "gym mode", swiping between sets (too easy to do by accident with
 a set half typed), and streaks or scores (not asked for, and they would reward training on rest days).
 **Seen only in rendered pictures and tests, not on a phone**: how the buzzes and the movement feel.
+*Status, 2026-12-23*: 1.2.0 (versionCode 3) is on internal testing, built from `b44fd31` by the Release
+bundle workflow. It's 1.2.0 and not 1.1.1 because the whole interface changed. versionCode 3 is used up:
+the next upload needs 4. The store listing's screenshots still show the old design.
