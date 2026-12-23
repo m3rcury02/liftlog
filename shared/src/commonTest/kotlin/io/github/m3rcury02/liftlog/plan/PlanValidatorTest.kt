@@ -136,6 +136,13 @@ class PlanValidatorTest {
     @Test
     fun unknownKeyAtTheTop() = assertError("author", "unknown key") { it["author"] = "Coach" }
 
+    /** A key that exists, one level off: ChatGPT put a form tip on the exercise (DECISIONS P83). */
+    @Test
+    fun aKeyInTheWrongPlaceSaysWhereItBelongs() {
+        assertError("exercises[0].cue", "belongs on the lift in \"days\"") { it.list("exercises")[0].o()["cue"] = "Slow down" }
+        assertError("days[0].blocks[0].lifts[0].increment_kg", "belongs on the exercise") { it.lift(0, 0, 0)["increment_kg"] = 5 }
+    }
+
     @Test
     fun unknownKeyInALiftSuggestsTheRightOne() =
         assertError("days[0].blocks[0].lifts[0].rest_after_secs", "did you mean \"rest_after_sec\"") {

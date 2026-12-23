@@ -33,7 +33,8 @@ The shape, with made-up values:
 "decisions":["Leg press first, because it needs the most energy."],"warnings":[]}
 ```
 
-Use only the keys named here, and no comments. Sets, reps, weeks and rest are whole numbers.
+Use only the keys named here, each only where it's named, and no comments. Sets, reps, weeks and rest
+are whole numbers.
 
 - `name` ≤ 80 characters. `notes` (optional) ≤ 2000: food, general rules, anything else worth
   keeping.
@@ -42,7 +43,7 @@ Use only the keys named here, and no comments. Sets, reps, weeks and rest are wh
   dumbbell), "bodyweight_plus" (bodyweight, with added weight) or "assisted" (help from a machine
   or band; more is easier). `increment_kg`, more than 0 and at most 50: 2.5 for barbells and
   dumbbells, 5 for machines, unless the plan says otherwise. Optional: `bar_kg` 0 to 50 (the empty
-  bar), `unilateral` true or false, `swaps` at most 4, each ≤ 40.
+  bar), `unilateral` true or false, `swaps` at most 4, each ≤ 40. Never a `cue`: that goes on the lift.
 - An exercise done on two days with different sets or reps is two exercises with different ids.
 - `days`: 1 to 7, trained in this order, then from the first again. `id` ≤ 8, `name` ≤ 30,
   `blocks` 1 to 12. The `lifts` of a block: 1 = straight sets, 2 = superset, 3 = tri-set,

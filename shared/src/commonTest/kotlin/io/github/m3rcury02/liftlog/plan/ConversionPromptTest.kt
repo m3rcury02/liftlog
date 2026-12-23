@@ -77,7 +77,7 @@ class ConversionPromptTest {
             "each main muscle (chest, back, shoulders, arms, quads, hamstrings, glutes): 6–10.",
             "Effort \"2-3\"",
             "Use only what they listed under Where",
-            "Give every lift a `cue`",
+            "In `days`, give every lift a `cue`",
             "No techniques",
             "Each workout must fit about 45 min",
             "No `block_schedule`",

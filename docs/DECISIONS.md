@@ -618,3 +618,13 @@ So the scarce things are files and long messages, not the number of messages:
 Checks stay as strict as before. **Not tested on the real apps**: whether text shared to ChatGPT (and
 not pasted) also becomes a file, whether reopening it shows the same chat, and how often a free model
 gets the plan right first time. All three are in `docs/phone-checks.md`.
+
+**P83. A form tip goes on the lift** (asked for by the owner, 2026-12-23). On 22 December one "design a
+plan" message went to each app's website, with a made-up lifter. Gemini's plan passed the check first
+time. ChatGPT's failed on one slip, twice: `cue` on an exercise instead of on the lift. Our own rule
+invited it, since it named `cue` under the heading "Exercises". The instructions now say where it goes,
+and with that wording ChatGPT passed first time. If it still happens, the check says where the key
+belongs, not "Did you mean "id"?". It isn't moved by itself: nothing is fixed silently.
+That was one answer per version, so it isn't a success rate, and the service used doesn't say which
+model answered. Seen but not changed: both ChatGPT plans ran 63 to 75 minutes a day when 60 were asked
+for, and Gemini's page shows JSON as a tree, so text selected by hand there may not be readable.

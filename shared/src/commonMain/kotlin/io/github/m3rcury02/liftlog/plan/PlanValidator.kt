@@ -363,11 +363,16 @@ object PlanValidator {
         fun keys(o: JsonObject, path: String, allowed: Set<String>) {
             for (k in o.keys) {
                 if (k !in allowed) {
-                    val hint = allowed.minByOrNull { editDistance(it, k) }?.takeIf { editDistance(it, k) <= 3 }
-                    err(
-                        if (path.isEmpty()) k else "$path.$k",
-                        "unknown key \"$k\"." + (hint?.let { " Did you mean \"$it\"?" } ?: ""),
-                    )
+                    val near = allowed.minByOrNull { editDistance(it, k) }?.takeIf { editDistance(it, k) <= 3 }
+                    val hint =
+                        when {
+                            // A right key in the wrong place: free ChatGPT put form tips here (DECISIONS P83).
+                            allowed === EXERCISE_KEYS && k in LIFT_KEYS -> " It belongs on the lift in \"days\", not in \"exercises\"."
+                            allowed === LIFT_KEYS && k in EXERCISE_KEYS -> " It belongs on the exercise in \"exercises\", not on the lift."
+                            near != null -> " Did you mean \"$near\"?"
+                            else -> ""
+                        }
+                    err(if (path.isEmpty()) k else "$path.$k", "unknown key \"$k\".$hint")
                 }
             }
         }

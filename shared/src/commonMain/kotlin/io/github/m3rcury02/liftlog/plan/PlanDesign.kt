@@ -208,9 +208,9 @@ object PlanDesign {
             val cueAll = p.experience == Experience.NEW || p.returning || p.goal == Goal.HEALTH || p.age in setOf(Age.AGE_50, Age.AGE_60)
             append(
                 if (cueAll) {
-                    "Give every lift a `cue`: the one form tip that matters most. "
+                    "In `days`, give every lift a `cue`: the one form tip that matters most. "
                 } else {
-                    "Add a `cue` (one form tip) where it helps. "
+                    "In `days`, add a `cue` (one form tip) to a lift where it helps. "
                 },
             )
             append(
