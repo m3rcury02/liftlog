@@ -1,0 +1,24 @@
+{
+  "name": "upwork-intro",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "55-second motion graphics intro, rendered frame by frame with Remotion",
+  "dependencies": {
+    "@remotion/bundler": "4.0.551",
+    "@remotion/cli": "4.0.551",
+    "@remotion/renderer": "4.0.551",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.551"
+  },
+  "scripts": {
+    "build": "node scripts/audio.mjs && node scripts/render.mjs",
+    "thumbnail": "node scripts/render.mjs thumbnail",
+    "check": "node scripts/check.mjs",
+    "studio": "node scripts/audio.mjs && remotion studio src/index.jsx"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
