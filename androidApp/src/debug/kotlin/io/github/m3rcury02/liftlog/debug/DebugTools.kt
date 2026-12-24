@@ -51,20 +51,25 @@ import kotlinx.coroutines.withContext
 object DebugTools {
     const val ENABLED = true
 
+    /** The store screenshots turn the menu off: people who install the app never see it. */
+    var showMenu = true
+
     /** Debug menu items: load the lifter's real history (examples/, bundled as debug assets) and the timer test. */
     fun menu(
         container: AppContainer,
         scope: CoroutineScope,
         message: (String) -> Unit,
         openTimerTest: () -> Unit,
-    ): List<Pair<String, () -> Unit>> =
-        listOf(
+    ): List<Pair<String, () -> Unit>> {
+        if (!showMenu) return emptyList()
+        return listOf(
             "Load sample backup (debug)" to {
                 scope.launch { message(loadSampleBackup(container)) }
                 Unit
             },
             "Rest timer test (debug)" to openTimerTest,
         )
+    }
 
     suspend fun loadSampleBackup(container: AppContainer): String =
         withContext(Dispatchers.IO) {

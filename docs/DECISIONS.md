@@ -546,7 +546,7 @@ never in the repo. Cloud
 sessions reach the Play Developer API with Rupo's service account (`rupo-publisher@…`, key in
 `PLAY_PUBLISHER_KEY_B64`). It needs app permissions on Restbell for the testing tracks and the
 store listing, and is not given production release rights. The store listing text is `docs/release/store-listing.md`; its phone
-screenshots come from `Screenshots.store*` (1080 × 1920, Play refuses a long side over twice the
+screenshots come from `StoreScreenshots.kt` (P85; 1080 × 1920, Play refuses a long side over twice the
 short one). R8's mapping file travels inside the bundle (`BUNDLE-METADATA`), so Play
 deobfuscates crashes without a separate upload; the API refuses one for a bundle already
 uploaded anyway.
@@ -662,4 +662,14 @@ a set half typed), and streaks or scores (not asked for, and they would reward t
 **Seen only in rendered pictures and tests, not on a phone**: how the buzzes and the movement feel.
 *Status, 2026-12-23*: 1.2.0 (versionCode 3) is on internal testing, built from `b44fd31` by the Release
 bundle workflow. It's 1.2.0 and not 1.1.1 because the whole interface changed. versionCode 3 is used up:
-the next upload needs 4. The store listing's screenshots still show the old design.
+the next upload needs 4. The store listing's screenshots were redone after it (P85).
+
+**P85. Store screenshots: the 1.2 design, with headlines and made-up training** (asked for by the owner,
+2026-12-24). Seven pictures, made in one go by `StoreScreenshots.kt`: the real app in a plain frame
+under a headline of two short lines, which stays within the top fifth.
+- *Made-up training* (`StoreSample`): the old ones showed the owner's own plan and history from
+  `examples/`. The sample is nine ordinary weeks of a common three-day plan.
+- *No debug menu:* the old ones showed the ⋮ menu, which only debug builds have. `DebugTools.showMenu`
+  turns it off for these pictures.
+- *Headlines say only what the app does.* No ranking, price or "no ads" claims, which Play doesn't
+  want in store graphics, and no other company's name ("an AI app").

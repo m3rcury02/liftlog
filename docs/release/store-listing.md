@@ -32,11 +32,11 @@ No account, no ads, no tracking, and no internet permission: Restbell itself sen
 **Graphics**
 - App icon 512×512: `store/icon-512.png`
 - Feature graphic 1024×500: `store/feature-graphic-1024x500.png`
-- Phone screenshots: `store/screenshots/`, 1080 × 1920, in upload order: logging with the rest
-  timer and an "Add weight" suggestion, the day screen, a progress chart, "Make my plan with AI",
-  Settings, and logging in dark theme. They come from the sample history at week 8 of its plan
-  (`Screenshots.store*`, see that file for the command; convert to RGB, since Play refuses
-  transparency). A lock-screen shot of the countdown can only come from a phone.
+- Phone screenshots: `store/screenshots/`, 1080 × 1920, in upload order: logging during a rest, rest
+  over (dark), the day with "Add weight", a progress graph, the AI plan questions, several plans,
+  and the privacy line in Settings. Each is the real app under a short headline, with made-up
+  training (DECISIONS P85). `StoreScreenshots.kt` makes them, ready to upload; its comment has the
+  command. A lock-screen shot of the countdown can only come from a phone.
 
 **Contact details**: an email address for the listing (required, shown publicly). Use one
 you're happy to make public.
