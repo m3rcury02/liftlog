@@ -11,6 +11,18 @@ there's a usable build: the clock only starts when testers opt in.
       done (play-declarations.md). The closed track can't go live without them.
 - [ ] Foreground service declaration with the video submitted.
 
+## One person, one test
+Someone who joined the **internal** test can't receive the closed test until they leave the internal one
+(DECISIONS P86), and Google doesn't say that they count towards the 12. Keep only yourself on internal
+testing. To move a tester:
+- [ ] They open the internal test's link and tap "Leave the program", then open the closed test's link
+      and tap "Become a tester".
+- [ ] Then take them off the internal tester list (Testing → Internal testing → Testers).
+- [ ] They must **not uninstall** Restbell, whatever Play's page suggests: that deletes their log. If they
+      want to be safe, Settings → Export backup first.
+- [ ] Anyone already opted in to the closed test stays opted in: leaving and coming back restarts
+      their 14 days.
+
 ## Set up the closed track
 - [ ] Testing → Closed testing → Create track (e.g. "Friends").
 - [ ] Testers: a Google Group (easiest: people join themselves) or an email list. Add
@@ -27,6 +39,7 @@ there's a usable build: the clock only starts when testers opt in.
 - **Stay opted in and keep the app installed for 14 days.**
 
 ## During the 14 days
+- [ ] Every release goes to this track as well as to internal testing (DECISIONS P86).
 - [ ] Check Play Console → Testing → Closed testing: opted-in tester count stays ≥ 12 every day.
       A tester only counts after 14 days in a row opted in. A replacement starts their own 14
       days, so someone leaving on day 10 can push your application back by up to 14 days.

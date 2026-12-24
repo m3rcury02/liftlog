@@ -675,3 +675,16 @@ under a headline of two short lines, which stays within the top fifth.
   want in store graphics, and no other company's name ("an AI app").
 *Status, 2026-12-24*: on the Play listing (en-US phone screenshots), which all tracks share. Google may
 still review them. The feature graphic is still the old one.
+
+**P86. Every release goes to the closed testers too** (the owner, 2026-12-24: "Push all to closed testers
+always"). A release goes to internal testing and, in the same session, to the closed track, without
+waiting for the owner's own phone check. That replaces the order in P80. Production stays the owner's
+alone (P79). Because nobody has tried a build on a phone before testers get it, a release needs `check`
+green on the exact commit, the bundle's signature, version and permissions checked, and, when the
+database changes, its migration tests. Play can't take an update back: a mistake needs a new versionCode.
+- *Status*: 1.2.0 (versionCode 3) is on both tracks since 2026-12-24.
+- *One person, one test.* The owner's internal and closed testers are the same people. Google's help says
+  that someone who opts into the internal test "is no longer eligible to receive an open or closed test"
+  until they opt out of it and into the other (answer 9845334, read 2026-12-24). It doesn't say whether
+  they still count towards the 12 testers for 14 days, so testers belong in the closed test only.
+  `docs/release/closed-test.md` says how to move them without losing their log.

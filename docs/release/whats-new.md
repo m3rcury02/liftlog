@@ -10,6 +10,14 @@ Workout, Progress, Plan and Settings are at the bottom, and a running rest shows
 Testers: please log one whole workout, and check that your plan and history are still there.
 ```
 
+### 1.2.0 on the closed test, which had 1.0.0 before
+```
+A new look: each lift fills the screen, with big weight and reps buttons (hold to go faster). Done and the rest timer are always under your thumb.
+Keep several plans, for example gym, home and travel.
+Getting a plan from free ChatGPT or Gemini takes fewer steps.
+Testers: after updating, please check that your plan and history are still there. Then log one whole workout, and tell me whether the timer rang on time with your phone locked and on silent.
+```
+
 ## 1.1.0 (versionCode 2)
 ```
 Keep more than one plan, for example gym, home and travel, and switch at the top of the workout screen. Your lift history is shared by all of them.

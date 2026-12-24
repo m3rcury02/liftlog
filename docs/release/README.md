@@ -23,5 +23,8 @@ Work through these in order. Everything here is a draft for you to check and adj
 6. **closed-test.md**: the 12-tester, 14-day closed test new personal accounts need before
    production (SPEC 9).
 
+Each release goes to internal testing **and** the closed test in the same session (DECISIONS P86).
+Production is yours alone.
+
 Version numbers: `androidApp/build.gradle.kts` → `versionCode` (must go up with every upload)
 and `versionName`.

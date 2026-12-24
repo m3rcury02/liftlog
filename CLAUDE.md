@@ -76,5 +76,6 @@ first. CI runs `check` and uploads the debug APK (`docs/install.md`: getting it 
 
 ## Releases
 - Follow `docs/release/README.md`. The release upload key never goes in the repo.
+- Every release goes to internal testing and to the closed testers (DECISIONS P86), never to production.
 - Debug builds are signed with the committed `androidApp/debug.keystore`, so updates install
   over each other and keep the phone's data. Debug-only tools live in `androidApp/src/debug`.

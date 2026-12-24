@@ -66,7 +66,7 @@ Good for a trainer's plan against the imported one, or SPEC.md against the app.
 ## A release
 
 ```
-Release what's on main to internal testing, following docs/release/README.md. Tell me what
+Release what's on main to internal and closed testing, following docs/release/README.md. Tell me what
 changed since the last version, what hasn't been tried on a phone, and what only I can do.
 ```
 
