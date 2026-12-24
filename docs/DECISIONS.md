@@ -673,3 +673,5 @@ under a headline of two short lines, which stays within the top fifth.
   turns it off for these pictures.
 - *Headlines say only what the app does.* No ranking, price or "no ads" claims, which Play doesn't
   want in store graphics, and no other company's name ("an AI app").
+*Status, 2026-12-24*: on the Play listing (en-US phone screenshots), which all tracks share. Google may
+still review them. The feature graphic is still the old one.
