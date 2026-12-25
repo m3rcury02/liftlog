@@ -108,6 +108,7 @@ fun AppRoot(
 
     val data by vm.data.collectAsStateWithLifecycle()
     val timer by container.timer.state.collectAsStateWithLifecycle()
+    val sync by container.sync.state.collectAsStateWithLifecycle()
     // One queue for the whole app: a message waits until a screen that shows messages is in front.
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(Unit) { vm.messages.collect { snackbar.showSnackbar(it) } }
@@ -177,6 +178,7 @@ fun AppRoot(
                 AppFrame(
                     place,
                     onPlace = { p -> goTo(Screens.places.entries.first { it.value == p }.key) },
+                    backupProblem = sync.needsAttention(System.currentTimeMillis()),
                     bottom = {
                         val t = timer
                         if (t != null) {

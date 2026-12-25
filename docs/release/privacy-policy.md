@@ -1,9 +1,10 @@
 # Restbell privacy policy
 
-*Effective 22 December 2026*
+*Effective 25 December 2026. New: the part about Google sign-in, for versions that have it.*
 
 Restbell is a gym logger and rest timer for Android. This policy explains what happens to
-your information. Short version: **it stays on your phone.**
+your information. Short version: **it stays on your phone, unless you choose to keep a copy in your
+own Google Drive. We never receive it.**
 
 ## What the app stores
 - Your training plans, the sets you log (weights, reps, reps in reserve) and your training
@@ -13,13 +14,27 @@ your information. Short version: **it stays on your phone.**
   any pain, injury or health condition you tick, and what you type), so you don't have to
   answer again. They aren't in backups.
 
-All of it is stored only on your device, in the app's private storage.
+All of it is stored on your device, in the app's private storage.
 
 ## What leaves your phone
-Nothing, unless you decide so:
-- **The app has no internet permission.** It can't send data anywhere, and contains no
-  analytics, advertising or tracking code.
-- **No account.** There's no sign-up and no server.
+Nothing, unless you decide so. The app contains no analytics, advertising or tracking code, and we
+have no server.
+- **Backup and sync with Google Drive, only if you sign in.** Restbell then keeps a copy of your
+  training plans (with their notes and dates), your exercises and every set you log, and a list of the
+  entries you deleted, in a folder of its own in your Google Drive. It uses the copy to bring your log
+  to the phones you sign in on, and for nothing else. Your timer settings and your answers in "Make my
+  plan with AI" aren't in it.
+  - *What Restbell may do there:* Google asks you to let it "view and manage its own configuration data
+    in your Google Drive". It can't see or touch any other file.
+  - *Your email address:* Google tells it to the app, which shows it in Settings so you know which account
+    is used. It's stored on your phone and sent to no one.
+  - *Who can see the copy:* you and Google, whose privacy policy applies to your Drive. We can't. It travels
+    encrypted (HTTPS).
+  - *Stopping:* Settings → Sign out stops it and leaves the copy. Settings → Delete the copy in Google
+    Drive removes it. You can also take away Restbell's access in your Google Account.
+  - Restbell's use of information received from Google APIs follows the
+    [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy),
+    including its Limited Use requirements.
 - **Backups are yours.** "Export backup" writes a file to a place you pick (for example your
   phone's storage or Google Drive). What happens to that file afterwards is up to you and the
   service you saved it to.
@@ -51,6 +66,8 @@ Nothing, unless you decide so:
   your phone.
 
 ## Permissions
+- **Internet, and seeing whether there's a connection**: only for backup and sync with Google Drive, after you
+  sign in.
 - **Notifications**: to show the rest countdown and tell you when a rest ends.
 - **Alarms & reminders (exact alarms)**: so the rest timer rings on time while the phone sleeps.
 - **Foreground service, wake lock, vibration**: to play the end-of-rest alert, and to keep the
@@ -58,11 +75,13 @@ Nothing, unless you decide so:
 - **Run at startup**: to restore a rest timer that's still running after the phone restarts.
 
 ## Children
-Restbell isn't directed at children under 13 and collects no information from anyone.
+Restbell isn't directed at children under 13. We receive no information from anyone who uses it.
 
 ## Deleting your data
 Delete entries inside the app, or remove everything by clearing the app's storage or
-uninstalling it. Backup files you exported are deleted wherever you saved them.
+uninstalling it. Backup files you exported are deleted wherever you saved them. The copy in your Google
+Drive stays when you uninstall the app: delete it first in Settings, or later in Google Drive on the web
+under Settings → Manage apps.
 
 ## Changes
 If this policy changes, the new version will be posted at this address with a new date.

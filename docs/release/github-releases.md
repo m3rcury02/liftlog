@@ -24,7 +24,7 @@ not the debug key (that one is public, in the repo) and not the Play upload key.
    ```
    The APK is `androidApp/build/outputs/apk/release/androidApp-release.apk`.
 3. Check it: `apksigner verify --print-certs` shows the certificate above; `aapt2 dump badging`
-   shows no `INTERNET` permission and no `application-debuggable`.
+   shows no `application-debuggable`.
 4. Install it on a phone (it sits next to "Restbell debug") and run the setup, the test ring and
    one logged set before publishing.
 5. GitHub → Releases → **Draft a new release**: tag `vX.Y.Z` on `main`, title

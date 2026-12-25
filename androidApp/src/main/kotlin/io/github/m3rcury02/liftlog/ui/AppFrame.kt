@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -15,6 +17,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.m3rcury02.liftlog.R
 import io.github.m3rcury02.liftlog.ui.common.Sym
@@ -36,7 +40,14 @@ enum class Place(
 
 /** A main screen: its [content], then [bottom] (the running rest, or the next lift), then the four places. */
 @Composable
-fun AppFrame(place: Place, onPlace: (Place) -> Unit, bottom: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
+fun AppFrame(
+    place: Place,
+    onPlace: (Place) -> Unit,
+    bottom: @Composable () -> Unit = {},
+    /** A dot on Settings: the backup isn't working and needs the user. */
+    backupProblem: Boolean = false,
+    content: @Composable () -> Unit,
+) {
     val c = Lift.colors
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) { content() }
@@ -46,7 +57,15 @@ fun AppFrame(place: Place, onPlace: (Place) -> Unit, bottom: @Composable () -> U
                 NavigationBarItem(
                     selected = p == place,
                     onClick = { if (p != place) onPlace(p) },
-                    icon = { Sym(p.icon, null) },
+                    icon = {
+                        if (p == Place.SETTINGS && backupProblem) {
+                            BadgedBox({
+                                Badge(Modifier.semantics { contentDescription = "Your backup needs attention" })
+                            }) { Sym(p.icon, null) }
+                        } else {
+                            Sym(p.icon, null)
+                        }
+                    },
                     label = { Text(p.label, style = MaterialTheme.typography.labelMedium, maxLines = 1) },
                     modifier = Modifier.testTag(p.tag),
                     colors =

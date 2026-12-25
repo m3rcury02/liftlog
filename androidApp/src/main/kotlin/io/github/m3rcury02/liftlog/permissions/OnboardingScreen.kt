@@ -42,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.m3rcury02.liftlog.R
+import io.github.m3rcury02.liftlog.sync.SyncManager
 import io.github.m3rcury02.liftlog.timer.RestTimerController
 import io.github.m3rcury02.liftlog.ui.common.Banner
 import io.github.m3rcury02.liftlog.ui.common.BrandButton
@@ -53,6 +54,9 @@ import io.github.m3rcury02.liftlog.ui.common.Sym
 import io.github.m3rcury02.liftlog.ui.common.Tag
 import io.github.m3rcury02.liftlog.ui.common.TonalButton
 import io.github.m3rcury02.liftlog.ui.common.Tone
+import io.github.m3rcury02.liftlog.ui.settings.GoogleButton
+import io.github.m3rcury02.liftlog.ui.settings.SignInOutcome
+import io.github.m3rcury02.liftlog.ui.settings.rememberGoogleSignIn
 import io.github.m3rcury02.liftlog.ui.theme.Lift
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -73,6 +77,7 @@ fun OnboardingScreen(
     hasPlan: Boolean = false,
     rerun: Boolean = false,
     battery: Boolean = OemBatteryGuide.needsGuide,
+    sync: SyncManager? = null,
     onBatteryShown: () -> Unit = {},
     onDone: (makePlan: Boolean) -> Unit,
 ) {
@@ -109,7 +114,7 @@ fun OnboardingScreen(
             SetupStep.RING -> Ring(permissions, next)
             SetupStep.BATTERY -> Battery(next)
             SetupStep.TEST -> TestRing(timer, next)
-            SetupStep.READY -> Ready(hasPlan, onDone)
+            SetupStep.READY -> Ready(hasPlan, sync, onDone)
         }
     }
 }
@@ -143,7 +148,7 @@ private fun Welcome(onNext: () -> Unit) {
     Point(R.drawable.ms_alarm, "Rings when your rest is over", "Even with your phone locked or on silent.")
     Point(R.drawable.ms_monitoring, "Remembers every set", "See how each lift is going, week by week.")
     Text(
-        "No account, no internet, no ads. Everything stays on your phone.",
+        "No account needed, no ads. Your log stays on your phone, unless you choose to back it up.",
         style = MaterialTheme.typography.bodyMedium,
         color = Lift.colors.muted,
     )
@@ -307,7 +312,7 @@ private fun TestRing(timer: RestTimerController?, onNext: () -> Unit) {
 }
 
 @Composable
-private fun Ready(hasPlan: Boolean, onDone: (makePlan: Boolean) -> Unit) {
+private fun Ready(hasPlan: Boolean, sync: SyncManager?, onDone: (makePlan: Boolean) -> Unit) {
     if (hasPlan) {
         Hero(
             R.drawable.ms_check,
@@ -326,6 +331,31 @@ private fun Ready(hasPlan: Boolean, onDone: (makePlan: Boolean) -> Unit) {
     )
     BrandButton("Make my plan", { onDone(true) }, Modifier.fillMaxWidth().testTag("setup-plan"), icon = R.drawable.ms_auto_awesome)
     OutlineButton("Later", { onDone(false) }, Modifier.fillMaxWidth().testTag("setup-finish"))
+    if (sync != null) UsedBefore(sync)
+}
+
+/** A new phone: the plan and the log can come back from Google Drive (DECISIONS P87). */
+@Composable
+private fun UsedBefore(sync: SyncManager) {
+    val state by sync.state.collectAsStateWithLifecycle()
+    Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Used Restbell before?", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+        if (state.account != null && !state.busy && state.problem == null) {
+            Text(
+                "There’s no plan in this Google account yet. Make one here, and it’s backed up from now on.",
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        } else {
+            Text(
+                "If you backed up to Google Drive, sign in to get your plan and log back.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = Lift.colors.muted,
+            )
+            GoogleButton(rememberGoogleSignIn(sync), enabled = !state.busy)
+            SignInOutcome(state)
+        }
+    }
 }
 
 private const val TEST_SEC = 10

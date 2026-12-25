@@ -10,8 +10,8 @@ import androidx.compose.ui.unit.sp
 import io.github.m3rcury02.liftlog.R
 
 /**
- * The prototype's three faces (DECISIONS P32), bundled because the app has no internet
- * permission. All three are variable fonts under the SIL Open Font License (assets/licenses).
+ * The prototype's three faces (DECISIONS P32), bundled so they work without a connection.
+ * All three are variable fonts under the SIL Open Font License (assets/licenses).
  */
 private fun variable(res: Int, weight: Int) =
     Font(res, FontWeight(weight), variationSettings = FontVariation.Settings(FontVariation.weight(weight)))

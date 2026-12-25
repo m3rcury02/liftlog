@@ -5,7 +5,8 @@ and **rings when your rest is over, even with the phone locked or on silent**. A
 (ChatGPT or Gemini) writes your plan from a few questions, or turns your trainer's plan into
 one; Restbell checks it and runs it, adding weight when you're ready.
 
-No account, no internet permission, no ads, no analytics: everything stays on your phone.
+No ads, no analytics, and no account needed. Your log stays on your phone, unless you choose to sign in
+with Google to back it up and sync it through your own Google Drive.
 
 ## Download
 Get the latest APK from **[Releases](https://github.com/m3rcury02/liftlog/releases)** (Android 8

@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- No network, ever (SPEC 1). Guard against a library merging it in. -->
-    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <!-- Backup and sync with the user's own Google Drive, only after they sign in (DECISIONS P87). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Waiting for a connection before a sync. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- Rest timer (SPEC 7) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -76,6 +77,11 @@
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
+
+        <service
+            android:name=".sync.SyncJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <!-- Plays the 30 s alert when an exact alarm fires. -->
         <service

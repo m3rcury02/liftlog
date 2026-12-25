@@ -24,7 +24,9 @@ SEE YOUR PROGRESS
 Weight and reps charts for every lift, sets per week against your plan, full history you can edit, and your past lifts kept with their history when your plan changes.
 
 PRIVATE BY DESIGN
-No account, no ads, no tracking, and no internet permission: Restbell itself sends nothing anywhere. Your training data stays on your phone unless you choose to share it, for example with an AI app or as a backup file.
+No account needed, no ads and no tracking. Your training data stays on your phone unless you choose otherwise.
+
+Want a backup, or the same log on two phones? Sign in with Google. Restbell keeps a copy in a folder of its own in your Google Drive. It can't see your other files, and we never get your log. You can delete the copy at any time.
 ```
 
 **Category**: Health & Fitness. **Tags**: workout log, gym tracker, rest timer.
@@ -34,7 +36,7 @@ No account, no ads, no tracking, and no internet permission: Restbell itself sen
 - Feature graphic 1024×500: `store/feature-graphic-1024x500.png`
 - Phone screenshots: `store/screenshots/`, 1080 × 1920, in upload order: logging during a rest, rest
   over (dark), the day with "Add weight", a progress graph, the AI plan questions, several plans,
-  and the privacy line in Settings. Each is the real app under a short headline, with made-up
+  and the backup in Settings. Each is the real app under a short headline, with made-up
   training (DECISIONS P85). `StoreScreenshots.kt` makes them, ready to upload; its comment has the
   command. A lock-screen shot of the countdown can only come from a phone.
 

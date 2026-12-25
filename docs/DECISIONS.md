@@ -201,7 +201,8 @@ services read them synchronously when an alarm fires, and they belong to the pho
 Room `settings` row keeps `block_start` and `early_deload_week`. SPEC 5 lists sound_on,
 vibrate_on and alarm_volume_mode there; "alarm_volume_mode" is the "Ring in silent mode" switch.
 
-**P37. No cloud backup.** Android Auto Backup to Google Drive is off ("no data leaves the
+**P37. No cloud backup** (by Android; since P87 the lifter can sign in to back up to their own Drive).
+Android Auto Backup to Google Drive is off ("no data leaves the
 device"). Moving to a new phone by cable or direct transfer still works; otherwise use the app's
 backup file.
 
@@ -688,3 +689,45 @@ database changes, its migration tests. Play can't take an update back: a mistake
   until they opt out of it and into the other (answer 9845334, read 2026-12-24). It doesn't say whether
   they still count towards the 12 testers for 14 days, so testers belong in the closed test only.
   `docs/release/closed-test.md` says how to move them without losing their log.
+
+**P87. Backup and sync through the lifter's own Google Drive** (asked for by the owner, 2026-12-25: "add
+Google sign in so people can backup and sync their data"). This ends SPEC 1's "no accounts, no cloud sync,
+no INTERNET permission" and changes P37. The owner had already lifted those rules on 2026-12-14, in a
+decision that was never merged (branch `claude/serene-hopper-wx6puc`, numbered P73 there).
+- *Optional.* Off until the lifter signs in, in Settings or on the last step of the setup. Everything works
+  without it, and nothing is sent before it. The rest timer doesn't know it exists.
+- *No server.* The copy is one file in the app's own hidden folder in the lifter's Drive. Restbell can reach
+  nothing else there (`drive.appdata`, which Google lists as non-sensitive), and the owner can't see
+  anybody's log. Own accounts on a server were turned down: they'd cost money every month and make the
+  owner answerable for strangers' health data. Android's own cloud backup (P37) stays off: it needs no
+  sign-in, but it only restores on a new phone, doesn't sync, and the lifter can't see whether it worked.
+- *Small.* Google Play services' sign-in library is the only new one. Drive is called with Android's own HTTP
+  client, and syncing in the background is a plain Android job. Play services keep the tokens.
+- *Merging* (`SyncMerge`, pure): every plan, exercise and log entry carries when it last changed, and the
+  latest change wins. **An entry is only taken off a phone because it was deleted on another one, never
+  because it's missing from the copy.** A deleted copy, a wiped phone, or two phones uploading at once
+  therefore can't delete anything. Two phones that changed the *same* lift of the same workout while
+  both were offline: the later change wins as a whole.
+- *What changed since the last sync* is found by comparing with a note of it (`files/sync/last.json`), so the
+  database didn't change (still version 2). Losing the note costs nothing: the next sync counts as the first.
+- *First sync* with training on both sides: everything is kept. The same plan, or the only one with that name,
+  is one plan, because a one-plan backup imported on a new phone gave it a new id. The plan in use in
+  Drive stays in use.
+- *Files are never overwritten.* A sync reads every file in the folder, adds the merged one and only then
+  deletes the ones it read. A file that can't be read, or is from a newer Restbell, stops the sync before
+  anything is changed. A new copy must read back correctly before it goes up.
+- *Deleting the copy* signs this phone out before a waiting sync gets its turn, or that one would put the copy
+  back. Another phone that's still signed in does make a new copy; the question before deleting says so.
+- *Safety copies* before a sync changes or removes anything on the phone, in their own folder
+  (`files/safety-sync`, last 5), so they don't push out the ones from imports and plan changes (P13).
+- *When:* on opening the app (at most every 10 minutes) and five minutes after leaving it, once there's a
+  connection. Every set turns the screen off, so without the wait a workout would be twenty uploads.
+- *A backup that quietly stopped is worse than none:* Settings gets a dot in the bottom bar when a sync needs
+  the lifter, or when none has worked for three days.
+- *Not synced:* timer settings (they belong to the phone, P11), answers to the AI questions (they can name
+  health conditions), and older plan versions.
+- *Signing certificates:* Play signs Restbell with three (Android 17 has its own two), and Google must know
+  all of them. `docs/release/google-sign-in.md` has them and the owner's steps.
+- *Status, 2026-12-25*: built and tested against a stand-in for Google Drive. **Never run against the real
+  Google**, which needs the owner's set-up first. Not released: before it goes to testers, the set-up,
+  the Data safety form, the listing text and screenshot 7 must be done.

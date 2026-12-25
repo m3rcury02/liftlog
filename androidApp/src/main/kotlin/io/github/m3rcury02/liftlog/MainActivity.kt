@@ -48,6 +48,7 @@ class MainActivity : ComponentActivity() {
                         hasPlan = plan != null,
                         rerun = container.prefs.onboardingDone,
                         battery = OemBatteryGuide.needsGuide,
+                        sync = container.sync,
                         onBatteryShown = { container.prefs.batteryGuideShown = true },
                     ) { makePlan ->
                         container.prefs.onboardingDone = true
@@ -67,6 +68,16 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        container.sync.opened()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) container.sync.left()
     }
 
     override fun onResume() {

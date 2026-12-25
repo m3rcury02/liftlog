@@ -6,10 +6,13 @@ import android.content.Intent
 import android.net.Uri
 
 /**
- * Hand-offs to other apps. Restbell itself has no internet permission; these only open another
- * app, and only when the user taps (DECISIONS P66, P67).
+ * Hand-offs to other apps. These only open another app, and only when the user taps (DECISIONS
+ * P66, P67); the one thing Restbell itself uses the internet for is syncing (P87).
  */
 object Links {
+    /** The policy the Play listing links to. */
+    val PRIVACY_POLICY: Uri = Uri.parse("https://github.com/m3rcury02/liftlog/blob/main/docs/release/privacy-policy.md")
+
     /** A YouTube search for how to do [exerciseName]. Only the name leaves the app. */
     fun howToUri(exerciseName: String): Uri =
         Uri.parse("https://www.youtube.com/results?search_query=" + Uri.encode("$exerciseName exercise proper form"))

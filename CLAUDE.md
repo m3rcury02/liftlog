@@ -5,7 +5,8 @@ A gym logger for one lifter. An LLM converts a training plan into strict `liftpl
 user copies it in, and the app runs it: next lift, weight and reps, double progression, block
 phases, progress charts, and a rest timer that rings with the screen off, in silent mode, with the
 app swiped away. That timer is why the app exists. Several plans can be saved, one is in use, and
-all share the lift history (P72). No accounts, no server, no INTERNET permission.
+all share the lift history (P72). No server of ours. The internet is used for one thing: backup and sync
+with the lifter's own Google Drive, once they sign in (P87).
 
 ## Where things are decided
 - `SPEC.md`: source of truth for behaviour. Read the section for the task before coding.
@@ -21,9 +22,10 @@ all share the lift history (P72). No accounts, no server, no INTERNET permission
 ## Modules
 - `shared/` (Kotlin Multiplatform, `commonMain`): plan models, JSON extraction, validator,
   summary, diff, backup format and merge planning, training engine (progression, stall,
-  regression, phases, next set, notes text, plates). Pure Kotlin, fully unit tested.
+  regression, phases, next set, notes text, plates), sync merging. Pure Kotlin, fully unit tested.
 - `androidApp/`: Compose UI (Material 3), Room database, rest timer (AlarmManager, foreground
-  services, notifications), backup files (Storage Access Framework), permissions onboarding.
+  services, notifications), backup files (Storage Access Framework), Google Drive sync
+  (`sync/`), permissions onboarding.
 - Root package `io.github.m3rcury02.liftlog` (`.debug` suffix on debug builds).
 
 ## Commands
@@ -47,7 +49,8 @@ first. CI runs `check` and uploads the debug APK (`docs/install.md`: getting it 
   plan, day or position.
 - Room schema changes: bump the version, export the schema, write a migration **and** a
   migration test. `fallbackToDestructiveMigration` is banned.
-- Keep the app small: no network, analytics, ad or chart libraries. Charts are Compose Canvas.
+- Keep the app small: no analytics, ad, HTTP or chart libraries. Charts are Compose Canvas. Nothing leaves
+  the phone but the sync the user signed in for (P87). In a sync, only an entry's own deletion removes it.
 - Validation is strict: unknown keys are errors, every problem is reported with its field
   path, and nothing is "fixed" silently.
 - Dates: kotlinx-datetime, weeks start Monday, "today" is the device's local date.

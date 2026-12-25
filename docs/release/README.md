@@ -20,7 +20,8 @@ Work through these in order. Everything here is a draft for you to check and adj
 4. **play-declarations.md**: foreground service, exact alarm and other App content forms.
 5. **store-listing.md**: title, descriptions, screenshots; `store/` holds the 512 px icon and the
    1024×500 feature graphic.
-6. **closed-test.md**: the 12-tester, 14-day closed test new personal accounts need before
+6. **google-sign-in.md**: one-time set-up at Google, without which signing in doesn't work.
+7. **closed-test.md**: the 12-tester, 14-day closed test new personal accounts need before
    production (SPEC 9).
 
 Each release goes to internal testing **and** the closed test in the same session (DECISIONS P86).

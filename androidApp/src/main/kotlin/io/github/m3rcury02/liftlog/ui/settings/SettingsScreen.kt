@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
@@ -44,16 +45,19 @@ import io.github.m3rcury02.liftlog.data.ImportPreview
 import io.github.m3rcury02.liftlog.engine.Dates
 import io.github.m3rcury02.liftlog.permissions.BatteryGuideDialog
 import io.github.m3rcury02.liftlog.plan.PlanValidator
+import io.github.m3rcury02.liftlog.sync.SyncProblem
 import io.github.m3rcury02.liftlog.timer.TimerMode
 import io.github.m3rcury02.liftlog.ui.WorkoutViewModel
 import io.github.m3rcury02.liftlog.ui.common.Body
 import io.github.m3rcury02.liftlog.ui.common.ExpressiveShapes
 import io.github.m3rcury02.liftlog.ui.common.IconBadge
 import io.github.m3rcury02.liftlog.ui.common.LiftCard
+import io.github.m3rcury02.liftlog.ui.common.Links
 import io.github.m3rcury02.liftlog.ui.common.Muted
 import io.github.m3rcury02.liftlog.ui.common.SubScreen
 import io.github.m3rcury02.liftlog.ui.common.Sym
 import io.github.m3rcury02.liftlog.ui.common.Tag
+import io.github.m3rcury02.liftlog.ui.common.TonalButton
 import io.github.m3rcury02.liftlog.ui.common.Tone
 import io.github.m3rcury02.liftlog.ui.theme.Lift
 import kotlinx.coroutines.launch
@@ -74,6 +78,9 @@ fun SettingsScreen(
     val mode by container.timer.mode.collectAsStateWithLifecycle()
     var guide by remember { mutableStateOf(false) }
     var preview by remember { mutableStateOf<ImportPreview?>(null) }
+    val sync by container.sync.state.collectAsStateWithLifecycle()
+    val signIn = rememberGoogleSignIn(container.sync)
+    var deleteCopy by remember { mutableStateOf(false) }
 
     fun say(t: String) {
         scope.launch { snackbar.showSnackbar(t) }
@@ -117,7 +124,7 @@ fun SettingsScreen(
                 "Help and gym words",
                 "How a workout works, and what the words mean.",
                 Modifier.testTag("open-help"),
-                onHelp,
+                onClick = onHelp,
             )
         }
 
@@ -174,18 +181,56 @@ fun SettingsScreen(
         )
 
         GroupLabel("Backup")
+        val signedIn = sync.account != null
+        val before = if (signedIn) 3 else 0
+        if (!signedIn) SignInCard(sync, signIn)
         Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+            if (signedIn) {
+                ActionItem(
+                    0,
+                    before + 2,
+                    if (sync.problem == null || sync.busy) R.drawable.ms_cloud_done else R.drawable.ms_cloud_off,
+                    syncTitle(sync),
+                    syncDetail(context, sync),
+                    Modifier.testTag("sync-now"),
+                    tone = if (sync.problem == null || sync.busy) Tone.SECONDARY else Tone.WARN,
+                    trailing = R.drawable.ms_sync,
+                    trailingLabel = "Sync now",
+                ) {
+                    when {
+                        sync.busy -> Unit
+                        sync.problem == SyncProblem.SIGN_IN -> signIn()
+                        else -> container.sync.syncNow()
+                    }
+                }
+                ActionItem(
+                    1,
+                    before + 2,
+                    R.drawable.ms_logout,
+                    "Sign out",
+                    "Stops syncing. Your log stays on this phone and in Google Drive.",
+                    Modifier.testTag("sign-out"),
+                ) { container.sync.signOut() }
+                ActionItem(
+                    2,
+                    before + 2,
+                    R.drawable.ms_delete,
+                    "Delete the copy in Google Drive",
+                    "Your log stays on this phone.",
+                    Modifier.testTag("delete-copy"),
+                ) { deleteCopy = true }
+            }
             ActionItem(
-                0,
-                2,
+                before,
+                before + 2,
                 R.drawable.ms_file_upload,
                 "Export backup",
                 "Saves a file with your plan and every set you logged.",
                 Modifier.testTag("export-backup"),
             ) { exportLauncher.launch("restbell-backup-${WorkoutViewModel.systemToday()}.json") }
             ActionItem(
-                1,
-                2,
+                before + 1,
+                before + 2,
                 R.drawable.ms_file_download,
                 "Import backup",
                 "Brings in a backup file. Only adds: nothing on this phone is changed or deleted.",
@@ -193,7 +238,7 @@ fun SettingsScreen(
             ) { importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
         }
         Muted(
-            "Keep a backup somewhere safe, like Google Drive. Restbell also keeps its own copy before every import or plan change (the last 5).",
+            "A backup file is a copy you keep yourself. Restbell also keeps its own copy on the phone before every import or plan change (the last 5).",
             Modifier.padding(horizontal = 4.dp),
         )
 
@@ -211,8 +256,13 @@ fun SettingsScreen(
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Sym(R.drawable.ms_shield, null, tint = Lift.colors.good, size = 20.dp)
-                    Body("No account and no internet permission: your data stays on this phone unless you export a backup.")
+                    Body(
+                        "No ads and no tracking. Your log stays on this phone, unless you export it or keep a copy in your own Google Drive.",
+                    )
                 }
+                TonalButton("Privacy policy", {
+                    if (!Links.open(context, Links.PRIVACY_POLICY)) say("No app here can open web pages.")
+                }, Modifier.fillMaxWidth().testTag("privacy-policy"), icon = R.drawable.ms_open_in_new)
                 Muted(
                     "Fonts: Atkinson Hyperlegible Next and Mono (Braille Institute), Big Shoulders Display; SIL Open Font License 1.1. " +
                         "Icons: Material Symbols (Google), Apache License 2.0.",
@@ -225,6 +275,12 @@ fun SettingsScreen(
         BatteryGuideDialog {
             container.prefs.batteryGuideShown = true
             guide = false
+        }
+    }
+    if (deleteCopy) {
+        DeleteCopyDialog(onCancel = { deleteCopy = false }) {
+            deleteCopy = false
+            container.sync.deleteCopy()
         }
     }
     preview?.let { p ->
@@ -382,14 +438,17 @@ private fun ActionItem(
     title: String,
     detail: String,
     modifier: Modifier = Modifier,
+    tone: Tone = Tone.SECONDARY,
+    @DrawableRes trailing: Int = R.drawable.ms_chevron_right,
+    trailingLabel: String? = null,
     onClick: () -> Unit,
 ) {
     SegmentedListItem(
         onClick = onClick,
         shapes = ListItemDefaults.segmentedShapes(index, count),
         modifier = modifier,
-        leadingContent = { IconBadge(icon, size = 40.dp, iconSize = 22.dp) },
-        trailingContent = { Sym(R.drawable.ms_chevron_right, null, tint = Lift.colors.muted) },
+        leadingContent = { IconBadge(icon, tone = tone, size = 40.dp, iconSize = 22.dp) },
+        trailingContent = { Sym(trailing, trailingLabel, tint = Lift.colors.muted) },
         supportingContent = { Text(detail) },
         colors = itemColors(),
     ) { Text(title, style = MaterialTheme.typography.titleMedium) }

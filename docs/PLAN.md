@@ -19,7 +19,7 @@ androidApp/
   build.gradle.kts             Compose, Room (KSP), Robolectric for JVM tests
   schemas/                     exported Room schemas (committed)
   debug.keystore               shared debug signing key (DECISIONS P34)
-  src/main/…                   app code, no INTERNET permission
+  src/main/…                   app code
   src/debug/…                  timer test screen, "load sample backup"
   src/test/…                   Robolectric: DAO, migration, repository, Compose UI tests
 .github/workflows/ci.yml       ktlint, shared tests, app unit tests, debug APK artifact

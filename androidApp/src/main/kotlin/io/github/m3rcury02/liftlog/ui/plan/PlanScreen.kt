@@ -580,6 +580,7 @@ private fun sourceText(source: String) =
         "edit" -> "Edited"
         "restore" -> "Restored"
         "rename" -> "Renamed"
+        "sync" -> "Synced from Google Drive"
         else -> "Imported"
     }
 

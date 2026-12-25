@@ -11,16 +11,12 @@ import android.graphics.Path
 import android.graphics.RectF
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.core.content.res.ResourcesCompat
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -30,6 +26,9 @@ import io.github.m3rcury02.liftlog.R
 import io.github.m3rcury02.liftlog.backup.BackupCodec
 import io.github.m3rcury02.liftlog.data.LiftLogDatabase
 import io.github.m3rcury02.liftlog.debug.DebugTools
+import io.github.m3rcury02.liftlog.sync.Access
+import io.github.m3rcury02.liftlog.sync.FakeDrive
+import io.github.m3rcury02.liftlog.sync.FakeGoogle
 import io.github.m3rcury02.liftlog.ui.AppRoot
 import io.github.m3rcury02.liftlog.ui.Screens
 import io.github.m3rcury02.liftlog.ui.WorkoutViewModel
@@ -74,7 +73,7 @@ class StoreScreenshots {
         ShadowAlarmManager.setCanScheduleExactAlarms(true)
         shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         db = Room.inMemoryDatabaseBuilder(context, LiftLogDatabase::class.java).allowMainThreadQueries().build()
-        container = AppContainer(context, db)
+        container = AppContainer(context, db, FakeGoogle(), FakeDrive())
         container.timer.skip()
         container.prefs.batteryGuideShown = true
         container.prefs.trackEffort = false
@@ -206,12 +205,12 @@ class StoreScreenshots {
     }
 
     @Test
-    fun backup() =
-        shot("7-your-data", "No account. Your log\nstays on your phone.", between = {
-            compose.onNodeWithText("No account and no internet", substring = true).performScrollTo()
-            // A little further, past the end of the group above.
-            compose.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 48f) }
+    fun backup() {
+        runBlocking { container.sync.signIn(Access.Granted("t")).join() }
+        shot("7-your-data", "Back up your log.\nSync your phones.", between = {
+            compose.onNodeWithTag("import-backup").performScrollTo()
         }) { AppRoot(container, startScreen = Screens.SETTINGS, vm = vm) }
+    }
 
     private companion object {
         val YELLOW = Color.rgb(0xF6, 0xC2, 0x2B)

@@ -45,7 +45,8 @@ declaration form for SCHEDULE_EXACT_ALARM. If a reviewer asks:
 ## Other App content forms
 - **Privacy policy**: the hosted URL of privacy-policy.md.
 - **Ads**: No, the app contains no ads.
-- **App access**: All functionality is available without special access (no login).
+- **App access**: All functionality is available without special access. Signing in with Google is optional and
+  only adds a backup.
 - **Content rating**: complete the questionnaire. Category: Utility/Productivity or Health &
   Fitness reference; no violence, user-generated content shared with others, gambling or
   location sharing. Expect "Everyone" / PEGI 3.

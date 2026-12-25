@@ -24,6 +24,11 @@ import io.github.m3rcury02.liftlog.data.LiftLogDatabase
 import io.github.m3rcury02.liftlog.data.TestPlans
 import io.github.m3rcury02.liftlog.permissions.OnboardingScreen
 import io.github.m3rcury02.liftlog.plan.PlanValidator
+import io.github.m3rcury02.liftlog.sync.Access
+import io.github.m3rcury02.liftlog.sync.FakeDrive
+import io.github.m3rcury02.liftlog.sync.FakeGoogle
+import io.github.m3rcury02.liftlog.sync.SyncException
+import io.github.m3rcury02.liftlog.sync.SyncProblem
 import io.github.m3rcury02.liftlog.ui.AppRoot
 import io.github.m3rcury02.liftlog.ui.Screens
 import io.github.m3rcury02.liftlog.ui.WorkoutViewModel
@@ -65,6 +70,7 @@ class Screenshots {
 
     private lateinit var db: LiftLogDatabase
     private lateinit var container: AppContainer
+    private val drive = FakeDrive()
     private lateinit var vm: WorkoutViewModel
     private val out = File(System.getProperty("liftlog.screenshotDir") ?: "build/screenshots")
     private var dark by mutableStateOf(false)
@@ -74,7 +80,7 @@ class Screenshots {
         assumeTrue("screenshots are opt-in (-Pscreenshots)", System.getProperty("liftlog.screenshots") == "true")
         val context = ApplicationProvider.getApplicationContext<Context>()
         db = Room.inMemoryDatabaseBuilder(context, LiftLogDatabase::class.java).allowMainThreadQueries().build()
-        container = AppContainer(context, db)
+        container = AppContainer(context, db, FakeGoogle(), drive)
         container.timer.skip()
         container.prefs.batteryGuideShown = true
         runBlocking {
@@ -239,6 +245,50 @@ class Screenshots {
 
     @Test
     fun settings() = shots("settings") { App(Screens.SETTINGS) }
+
+    private fun signIn(problem: SyncProblem? = null) =
+        runBlocking {
+            container.sync.signIn(Access.Granted("t")).join()
+            if (problem != null) {
+                drive.before = { throw SyncException(problem) }
+                container.sync.sync()
+            }
+        }
+
+    @Test
+    fun settingsSignedOut() =
+        shots("settings-backup-out", between = { compose.onNodeWithTag("import-backup").performScrollTo() }) { App(Screens.SETTINGS) }
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-xhdpi")
+    fun settingsSignedOut320() =
+        shots("settings-backup-out-320", between = { compose.onNodeWithTag("export-backup").performScrollTo() }) { App(Screens.SETTINGS) }
+
+    @Test
+    fun settingsSignedIn() {
+        signIn()
+        shots("settings-backup-in", between = { compose.onNodeWithTag("import-backup").performScrollTo() }) { App(Screens.SETTINGS) }
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-xhdpi")
+    fun settingsNotSynced320() {
+        signIn(SyncProblem.DAMAGED)
+        shots("settings-backup-problem-320", between = { compose.onNodeWithTag("delete-copy").performScrollTo() }) { App(Screens.SETTINGS) }
+    }
+
+    @Test
+    fun settingsAbout() =
+        shots("settings-about", between = { compose.onNodeWithTag("privacy-policy").performScrollTo() }) { App(Screens.SETTINGS) }
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-xhdpi")
+    fun setupReadyWithGoogle320() =
+        shots("setup-5-ready-google-320", between = {
+            tap("setup-next", 3)
+            settle()
+            compose.onNodeWithTag("google-sign-in").performScrollTo()
+        }) { OnboardingScreen(container.permissions, container.timer, battery = false, sync = container.sync) {} }
 
     @Test
     fun plan() = shots("plan") { App(Screens.PLAN) }

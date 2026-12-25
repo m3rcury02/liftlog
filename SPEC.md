@@ -23,7 +23,8 @@ away.
 
 ### Not in v1
 - iPhone (but keep the shared logic in a Kotlin Multiplatform module so it can come later)
-- Accounts, cloud sync, servers, ads, analytics. The app has **no INTERNET permission**.
+- Servers, accounts of our own, ads, analytics. (Since DECISIONS P87 the user can sign in with Google to
+  back up and sync through their own Google Drive: 5.2. Nothing else uses the internet.)
 - Calling an LLM from inside the app (the user copies a prompt out and pastes JSON back)
 - Units other than kg
 - Social features
@@ -172,6 +173,20 @@ lifter's real history from the web prototype and must import cleanly.
 - Export: Android share sheet / Storage Access Framework. Import: file picker, validate, show
   what will be added, then merge (skip exact duplicates: same exercise, date, set values).
 - Room migrations must never drop data. Write a migration test for every schema change.
+
+### 5.2 Backup and sync with Google Drive (`liftlog-sync/1`, DECISIONS P87)
+Optional, and off until the user signs in with Google (Settings, or the last setup step).
+
+- One gzipped JSON file in the app's hidden folder in the user's own Drive (`drive.appdata`): plans with their
+  dates and hand edits, the plan in use, exercises, log entries, and the list of deleted entries. Each part
+  has `changed` (epoch ms); it's checked as strictly as a backup.
+- Merge: the latest change of each part wins. Only an entry on the deleted list is ever removed; one that's
+  missing from the copy is kept and uploaded. Merging in any order, or twice, gives the same result.
+- A file that can't be read, or that a newer version wrote, is never merged and never replaced.
+- Syncs when the app is opened and a few minutes after it's left, with a connection; "Sync now" in Settings.
+- Sign out keeps the log on the phone and in Drive. "Delete the copy in Google Drive" removes the copy and
+  signs out; the phone's log stays.
+- Problems are said in plain words in Settings, and one that needs the user puts a dot on Settings.
 
 ## 6. Training engine (port from `reference/lift-log.html`, all in `shared`)
 
@@ -335,4 +350,4 @@ scrolling at 320 dp.
   risky operations.
 - Every milestone ends with: tests passing, a commit, and a short list of what to check on the
   phone.
-- Keep the app small: no network libraries, no analytics, no ad SDKs.
+- Keep the app small: no HTTP libraries, no analytics, no ad SDKs. The only network use is 5.2.
